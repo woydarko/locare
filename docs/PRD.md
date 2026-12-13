@@ -24,6 +24,7 @@ Split screen: on the left a renter chains lightning through a room with the rent
   - Guest onboarding into Fiber with a node running inside the browser: burner identity, faucet funding, channel to the public Bottle node (F-04).
   - Armory: browse rentable gear verified on-chain (Spore DOB in the Locare cluster) with owner status and price (F-05).
   - Rent gear for a run with prepaid per-minute payments; gear works in-game only while paid (F-06, F-07).
+  - Rentals are shared, not exclusive: one listing can be rented by several players at once, and each pays the owner per minute (decided 2026-12-13). Exclusive rental would need rental expiry and a "Rented" status; post-hackathon.
   - Owner stall: list owned gear, set price, open/close the stall, watch earnings (F-08).
   - Stall presence: a listing is rentable only while the owner's stall is open and online; it closes automatically when the owner leaves, and running rentals end gracefully (F-09).
   - Run summary with an honest payment receipt (F-10).

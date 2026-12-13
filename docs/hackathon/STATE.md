@@ -75,6 +75,7 @@ Over-budget warnings sent: none
 - Solo with AI agent; available full days until deadline.
 - Idea B "Sewa Gear" (rent gear per minute in a 2D pixel dungeon). Game must be genuinely playable and comfortable, not only a tech demo.
 - Style: 2D pixel art.
+- Rentals are shared (non-exclusive): several players may rent the same listing at once, each paying per minute (2026-12-13). Say so in README.
 - Earlier option A (buyer-specific listing) chosen for any atomic sale flow; other intake defaults accepted: thin-but-fun game, English UI/docs with Indonesian story in pitch, CKB as main asset, cWBTC stretch.
 
 ## Execution setup (user decision 2026-12-13)
