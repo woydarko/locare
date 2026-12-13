@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest'
+import { validateOwnerInvoice } from './invoice'
+
+const payee = `0x02${'11'.repeat(32)}` as const
+const hash = `0x${'aa'.repeat(32)}` as const
+const parsed = (over: Record<string, unknown> = {}) => ({
+  currency: 'Fibt',
+  amount: '0x5f5e100',
+  data: { timestamp: '0x0', payment_hash: hash, attrs: [{ payee_public_key: payee }] },
+  ...over,
+}) as never
+const expected = { amount: 100_000_000n, payeePubkey: payee, paymentHash: hash } as const
+
+describe('validateOwnerInvoice', () => {
+  it('accepts a matching invoice', () => {
+    expect(validateOwnerInvoice(parsed(), expected)).toEqual({ ok: true })
+  })
+
+  it('rejects amount off by one shannon, wrong currency, payee or hash', () => {
+    const bad = { ok: false, code: 'INVOICE_MISMATCH' }
+    expect(validateOwnerInvoice(parsed({ amount: '0x5f5e101' }), expected)).toEqual(bad)
+    expect(validateOwnerInvoice(parsed({ currency: 'Fibb' }), expected)).toEqual(bad)
+    expect(validateOwnerInvoice(parsed({ data: { timestamp: '0x0', payment_hash: hash, attrs: [{ payee_public_key: `0x03${'22'.repeat(32)}` }] } }), expected)).toEqual(bad)
+    expect(validateOwnerInvoice(parsed({ data: { timestamp: '0x0', payment_hash: `0x${'bb'.repeat(32)}`, attrs: [{ payee_public_key: payee }] } }), expected)).toEqual(bad)
+  })
+
+  it('rejects an invoice without an amount', () => {
+    expect(validateOwnerInvoice(parsed({ amount: undefined }), expected)).toEqual({ ok: false, code: 'INVOICE_MISMATCH' })
+  })
+})

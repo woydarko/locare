@@ -1,0 +1,72 @@
+// Spike S-1..S-3 (plan Task 2). Removed before the demo.
+import { useRef, useState } from 'react'
+import { formatCkb, ckbToShannons } from '@locare/shared/amounts'
+import { loadOrCreateProfile } from '../fiber/profile'
+import { startNode, type StartedNode } from '../fiber/node'
+import { ensureChannel } from '../fiber/channel'
+import { getCapacity } from '../fiber/balance'
+import { createMinuteInvoice, validateOwnerInvoice, type LastHop } from '../fiber/invoice'
+import { payMinuteInvoice } from '../fiber/payment'
+
+async function sha256Hex(hex: string) {
+  const bytes = Uint8Array.from(hex.replace(/^0x/, '').match(/../g)!, (b) => parseInt(b, 16))
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+  return `0x${Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('')}`
+}
+
+function Panel({ id, role, shared, setShared }: {
+  id: 'A' | 'B'; role: string
+  shared: { invoice?: string; paymentHash?: string; lastHop?: LastHop; payee?: string }
+  setShared: (s: { invoice: string; paymentHash: string; lastHop: LastHop; payee: string }) => void
+}) {
+  const started = useRef<StartedNode | null>(null)
+  const [log, setLog] = useState<string[]>([])
+  const say = (m: string) => setLog((l) => [`${new Date().toLocaleTimeString()} ${m}`, ...l].slice(0, 40))
+  const run = (label: string, fn: () => Promise<void>) => async () => {
+    const t0 = performance.now()
+    try { await fn(); say(`${label} ok (${Math.round(performance.now() - t0)} ms)`) } catch (e) { say(`${label} FAILED: ${(e as Error).message}`) }
+  }
+  const node = () => { if (!started.current) throw new Error('start node first'); return started.current }
+
+  return (
+    <section style={{ flex: 1, border: '2px solid #3a3547', padding: 12 }}>
+      <h2>{id}: {role}</h2>
+      <button onClick={run('start', async () => {
+        started.current = await startNode(loadOrCreateProfile(`locare-spike-${id}`))
+        say(`pubkey ${started.current.pubkey}`); say(`fund this address: ${started.current.fundingAddress}`)
+      })}>Start node</button>{' '}
+      <button onClick={run('balance', async () => say(`on-chain ${formatCkb(await getCapacity(node().fundingLock))} CKB`))}>Balance</button>{' '}
+      <button onClick={run('channel', async () => {
+        const c = await ensureChannel(node().node, (s) => say(`channel ${s}`))
+        say(`ready: local ${formatCkb(BigInt(c.local_balance))} / remote ${formatCkb(BigInt(c.remote_balance))} CKB, outpoint ${JSON.stringify(c.channel_outpoint)}`)
+      })}>Ensure channel to Bottle</button>{' '}
+      {id === 'B' && <button onClick={run('invoice', async () => {
+        const inv = await createMinuteInvoice(node().node, ckbToShannons('1'), 'spike', 1)
+        setShared({ ...inv, payee: node().pubkey }); say(`invoice ${inv.paymentHash}`)
+      })}>Create 1 CKB invoice</button>}
+      {id === 'A' && <button disabled={!shared.invoice} onClick={run('pay', async () => {
+        const parsed = (await node().node.parseInvoice({ invoice: shared.invoice! })).invoice
+        const check = validateOwnerInvoice(parsed, { amount: ckbToShannons('1'), payeePubkey: shared.payee as `0x${string}`, paymentHash: shared.paymentHash as `0x${string}` })
+        say(`validate: ${JSON.stringify(check)} attrs=${JSON.stringify(parsed.data.attrs)}`)
+        const p = await payMinuteInvoice(node().node, shared.invoice!, shared.lastHop!, ckbToShannons('1'))
+        say(`payment ${p.status} fee=${p.fee !== undefined ? formatCkb(p.fee) : '?'} preimage=${p.preimage ?? 'none'} ${p.error ?? ''}`)
+        if (p.preimage) say(`proof sha256(preimage)==hash: ${(await sha256Hex(p.preimage)) === p.paymentHash}`)
+      })}>Pay B's invoice</button>}
+      <pre style={{ fontSize: 12, whiteSpace: 'pre-wrap', maxHeight: 360, overflow: 'auto' }}>{log.join('\n')}</pre>
+    </section>
+  )
+}
+
+export default function SpikePage() {
+  const [shared, setShared] = useState<{ invoice?: string; paymentHash?: string; lastHop?: LastHop; payee?: string }>({})
+  return (
+    <main style={{ fontFamily: 'monospace', padding: 16 }}>
+      <h1>Locare spike S-1..S-3 (testnet)</h1>
+      <p>crossOriginIsolated: {String(self.crossOriginIsolated)}. Faucet: https://faucet.nervos.org/ (each node needs more than 501 CKB).</p>
+      <div style={{ display: 'flex', gap: 12 }}>
+        <Panel id="A" role="renter (payer)" shared={shared} setShared={setShared} />
+        <Panel id="B" role="owner (payee)" shared={shared} setShared={setShared} />
+      </div>
+    </main>
+  )
+}

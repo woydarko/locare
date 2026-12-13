@@ -1,0 +1,47 @@
+import type { FiberBrowserNode } from '@fiber-pay/sdk/browser'
+import type { CkbInvoice, HopHint } from '@fiber-pay/sdk'
+import { hexToShannons, shannonsToHex, type HexString } from '@locare/shared/amounts'
+import { BOTTLE } from './bottle'
+import { findReusableChannel } from './channel'
+import { toHex } from './profile'
+
+export type LastHop = HopHint
+
+/** Owner side: one invoice per rental minute; the node keeps the preimage and settles on receipt. */
+export async function createMinuteInvoice(node: FiberBrowserNode, amount: bigint, rentalId: string, minute: number) {
+  const channel = findReusableChannel((await node.listChannels()).channels, BOTTLE.pubkey)
+  if (!channel?.channel_outpoint) throw new Error('NO_CHANNEL')
+  const result = await node.newInvoice({
+    amount: shannonsToHex(amount),
+    currency: 'Fibt',
+    payment_preimage: toHex(crypto.getRandomValues(new Uint8Array(32))),
+    hash_algorithm: 'sha256',
+    allow_trampoline_routing: true,
+    expiry: '0x258',
+    description: `Locare ${rentalId} min ${minute}`,
+  })
+  const lastHop: LastHop = {
+    pubkey: BOTTLE.pubkey,
+    channel_outpoint: channel.channel_outpoint,
+    fee_rate: channel.tlc_fee_proportional_millionths,
+    tlc_expiry_delta: channel.tlc_expiry_delta,
+  }
+  return { invoice: result.invoice_address, paymentHash: result.invoice.data.payment_hash as HexString, lastHop }
+}
+
+const attr = <K extends string>(inv: CkbInvoice, key: K) =>
+  (inv.data.attrs.find((a: object) => key in a) as Record<K, string> | undefined)?.[key]
+
+/** Renter side: refuse to pay anything but the expected minute from the listed owner. */
+export function validateOwnerInvoice(
+  parsed: CkbInvoice,
+  expected: { amount: bigint; payeePubkey: HexString; paymentHash: HexString },
+): { ok: true } | { ok: false; code: 'INVOICE_MISMATCH' } {
+  const fail = { ok: false, code: 'INVOICE_MISMATCH' } as const
+  if (parsed.currency !== 'Fibt' || !parsed.amount) return fail
+  if (hexToShannons(parsed.amount) !== expected.amount) return fail
+  if (parsed.data.payment_hash.toLowerCase() !== expected.paymentHash.toLowerCase()) return fail
+  const payee = attr(parsed, 'payee_public_key')
+  if (!payee || payee.toLowerCase() !== expected.payeePubkey.toLowerCase()) return fail
+  return { ok: true }
+}
