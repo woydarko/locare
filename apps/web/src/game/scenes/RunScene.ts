@@ -29,14 +29,10 @@ export class RunScene extends Phaser.Scene {
     kb.on('keydown-ESC', () => this.pause.toggle())
     kb.on('keydown-P', () => this.pause.toggle())
     kb.on('keydown-Q', () => this.pause.paused && this.pause.quit())
+    // Auto-pause only when the tab is hidden (not on window blur): the split-screen demo clicks the owner window mid-run.
     const onHidden = () => { if (document.hidden) this.pause.onHidden() }
-    const onBlur = () => this.pause.onHidden()
     document.addEventListener('visibilitychange', onHidden)
-    addEventListener('blur', onBlur)
-    this.events.once('shutdown', () => {
-      document.removeEventListener('visibilitychange', onHidden)
-      removeEventListener('blur', onBlur)
-    })
+    this.events.once('shutdown', () => document.removeEventListener('visibilitychange', onHidden))
     gameEvents.emit('run:start')
   }
 

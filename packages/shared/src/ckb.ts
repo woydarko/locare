@@ -76,6 +76,7 @@ async function getCells(rpcUrl: string, searchKey: unknown, limit: number): Prom
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'get_cells', params: [searchKey, 'asc', `0x${limit.toString(16)}`] }),
   })
+  if (!res.ok) throw new Error(`CKB RPC HTTP ${res.status}`)
   const json = (await res.json()) as { result?: { objects: RpcCell[] }; error?: { message: string } }
   if (!json.result) throw new Error(json.error?.message ?? 'CKB RPC error')
   return json.result.objects
@@ -94,6 +95,7 @@ export async function fetchSporeCell(rpcUrl: string, sporeId: string): Promise<S
   return cell ? toSporeCell(cell) : null
 }
 
+// shortcut: first 100 cells only (no last_cursor paging); fine for demo owners, page if an owner holds more.
 /** All Spore cells held by a lock (optionally only one cluster). Uses the indexer directly: CCC findSpores fails to decode some cluster data. */
 export async function fetchSporesByLock(rpcUrl: string, lock: RpcScript, clusterId?: string): Promise<SporeCell[]> {
   const cells = await getCells(rpcUrl, { script: lock, script_type: 'lock', script_search_mode: 'exact', filter: { script: { ...SPORE_V2_TESTNET, args: '0x' } } }, 100)

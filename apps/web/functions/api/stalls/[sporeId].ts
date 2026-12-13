@@ -16,6 +16,7 @@ const PUBKEY = /^(0x)?0[23][0-9a-f]{64}$/
 export const onRequestPut: PagesFunction<Env, 'sporeId'> = async ({ request, env, params }) => {
   const device = await requireDevice(request, env)
   if (device instanceof Response) return device
+  if (!/^0x[0-9a-f]{64}$/.test(String(env.LOCARE_CLUSTER_ID))) return apiError('SERVER_MISCONFIGURED', 'Server is missing required configuration.', 500)
   const sporeId = String(params.sporeId).toLowerCase()
   if (!HEX32.test(sporeId)) return apiError('BAD_REQUEST', 'Invalid spore id.', 400)
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
@@ -33,7 +34,12 @@ export const onRequestPut: PagesFunction<Env, 'sporeId'> = async ({ request, env
   const message = `locare:stall:${sporeId}:${pricePerMin}:${status}:${fiberPubkey}:${nonce}`
   if (!verifyCkbMessage(message, signature, ownerPubkey)) return apiError('BAD_SIGNATURE', 'Signature does not match the listing.', 400)
 
-  const spore = await fetchSpore(env, sporeId)
+  let spore: Awaited<ReturnType<typeof fetchSpore>>
+  try {
+    spore = await fetchSpore(env, sporeId)
+  } catch {
+    return apiError('CHAIN_UNAVAILABLE', 'CKB testnet RPC is unavailable. Try again shortly.', 503)
+  }
   if (!spore) return apiError('NOT_FOUND', 'Spore not found on chain.', 404)
   if (spore.clusterId?.toLowerCase() !== env.LOCARE_CLUSTER_ID.toLowerCase()) return apiError('NOT_LOCARE_GEAR', 'Only Locare gear can be listed.', 403)
   const gear = parseGearContent(spore.content)
@@ -41,16 +47,18 @@ export const onRequestPut: PagesFunction<Env, 'sporeId'> = async ({ request, env
   const ownerLockHash = lockHashFromPubkey(ownerPubkey)
   if (ownerLockHash !== spore.lockHash) return apiError('NOT_OWNER', 'This key does not hold the gear.', 403)
 
-  const existing = await env.DB.prepare('SELECT last_nonce FROM stalls WHERE spore_id = ?').bind(sporeId).first<{ last_nonce: number }>()
-  if (existing && nonce <= existing.last_nonce) return apiError('STALE_NONCE', 'Nonce already used.', 409)
-
   const now = Date.now()
   const pubkey = fiberPubkey.toLowerCase().startsWith('0x') ? fiberPubkey.toLowerCase() : `0x${fiberPubkey.toLowerCase()}`
-  await env.DB.prepare(
-    `INSERT INTO stalls (spore_id, gear_id, rarity, owner_device_id, owner_lock_hash, owner_fiber_pubkey, price_shannons_per_min, status, last_heartbeat_at, last_owner_check_at, last_nonce, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, ?10, ?9)
+  const priceText = price.toString()
+  // Nonce check inside the upsert so two concurrent PUTs with the same nonce cannot both win.
+  const result = await env.DB.prepare(
+    `INSERT INTO stalls (spore_id, gear_id, rarity, owner_device_id, owner_lock_hash, owner_fiber_pubkey, price_shannons_per_min, status, last_owner_check_at, last_nonce, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?9)
      ON CONFLICT (spore_id) DO UPDATE SET owner_device_id = ?4, owner_lock_hash = ?5, owner_fiber_pubkey = ?6, price_shannons_per_min = ?7,
-       status = ?8, last_heartbeat_at = ?9, last_owner_check_at = ?9, last_nonce = ?10, updated_at = ?9`,
-  ).bind(sporeId, gear.gear, gear.rarity, device.deviceId, ownerLockHash, pubkey, pricePerMin, status, now, nonce).run()
-  return Response.json({ sporeId, gearId: gear.gear, pricePerMin, status })
+       status = ?8, last_owner_check_at = ?9, last_nonce = ?10, updated_at = ?9
+     WHERE excluded.last_nonce > stalls.last_nonce`,
+  ).bind(sporeId, gear.gear, gear.rarity, device.deviceId, ownerLockHash, pubkey, priceText, status, now, nonce).run()
+  if (result.meta.changes === 0) return apiError('STALE_NONCE', 'Nonce already used.', 409)
+  await env.DB.prepare('UPDATE devices SET last_seen_at = ? WHERE device_id = ?').bind(now, device.deviceId).run()
+  return Response.json({ sporeId, gearId: gear.gear, pricePerMin: priceText, status })
 }

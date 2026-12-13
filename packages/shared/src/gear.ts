@@ -23,7 +23,7 @@ export function parseGearContent(bytes: Uint8Array): GearContent | null {
   let raw: Record<string, unknown>
   try { raw = JSON.parse(new TextDecoder().decode(bytes)) } catch { return null }
   if (!raw || raw.game !== 'locare' || raw.v !== 1) return null
-  if (typeof raw.gear !== 'string' || !(raw.gear in GEAR_CATALOG)) return null
+  if (typeof raw.gear !== 'string' || !Object.hasOwn(GEAR_CATALOG, raw.gear)) return null
   const gear = raw.gear as GearId
   if (!Number.isInteger(raw.edition) || (raw.edition as number) < 1) return null
   const { rarity, slot } = GEAR_CATALOG[gear]

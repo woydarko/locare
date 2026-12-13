@@ -20,6 +20,7 @@
   - `api_key_hash TEXT NOT NULL UNIQUE` (SHA-256 of the API key; raw key never stored)
   - `ckb_lock_hash TEXT NULL` (set after the device proves control of a CKB address)
   - `created_at INTEGER NOT NULL`
+  - `last_seen_at INTEGER NOT NULL DEFAULT 0` (owner heartbeat; written at most every 5 s per device)
 - `stalls`
   - `spore_id TEXT PRIMARY KEY` (32-byte hex)
   - `gear_id TEXT NOT NULL` (e.g. `storm-spear`), `rarity TEXT NOT NULL`
@@ -28,7 +29,7 @@
   - `owner_fiber_pubkey TEXT NOT NULL`
   - `price_shannons_per_min TEXT NOT NULL` (decimal string, 10,000,000 to 1,000,000,000)
   - `status TEXT NOT NULL CHECK (status IN ('open','closed'))`
-  - `last_heartbeat_at INTEGER NOT NULL` (ms; listing counts as Open only if now - last_heartbeat_at <= 15,000)
+  - (Open status = `status = 'open'` and the owner device's `last_seen_at` within 15,000 ms)
   - `last_owner_check_at INTEGER NOT NULL`, `last_nonce INTEGER NOT NULL DEFAULT 0`
   - `updated_at INTEGER NOT NULL`
 - `rentals`
@@ -65,7 +66,8 @@
 - Enforced in Functions handlers with one `requireDevice()` check plus ownership predicates in SQL `WHERE` clauses.
 
 ## Queries and indexes
-- Armory: `SELECT ... FROM stalls WHERE status='open' AND last_heartbeat_at > ?`. Index `stalls(status, last_heartbeat_at)`.
+- Armory: stalls joined to devices on `owner_device_id`; status computed from `devices.last_seen_at`. Index `stalls(owner_device_id)`.
+- D1 write budget (free tier ~100k rows/day, to re-check on Cloudflare's pricing page): one open owner tab = at most 1 heartbeat row per 5 s (about 17k/day); one rental minute = about 3 row writes (tick request, owner invoice, proof).
 - Owner inbox: `SELECT ... FROM ticks JOIN rentals USING (rental_id) WHERE rentals.owner_device_id=? AND ticks.status='requested'`. Index `rentals(owner_device_id)`, `ticks(status)`.
 - Renter poll: by primary key `(rental_id, minute)`.
 - Earnings: ticks with `status='paid'` joined to rentals by `owner_device_id`.

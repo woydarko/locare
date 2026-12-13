@@ -5,7 +5,8 @@ CREATE TABLE IF NOT EXISTS devices (
   fiber_pubkey TEXT NOT NULL,
   api_key_hash TEXT NOT NULL UNIQUE,
   ckb_lock_hash TEXT,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  last_seen_at INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS devices_pubkey ON devices(fiber_pubkey);
 CREATE TABLE IF NOT EXISTS stalls (
@@ -17,12 +18,11 @@ CREATE TABLE IF NOT EXISTS stalls (
   owner_fiber_pubkey TEXT NOT NULL,
   price_shannons_per_min TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('open','closed')),
-  last_heartbeat_at INTEGER NOT NULL,
   last_owner_check_at INTEGER NOT NULL,
   last_nonce INTEGER NOT NULL DEFAULT 0,
   updated_at INTEGER NOT NULL
 );
-CREATE INDEX IF NOT EXISTS stalls_status_heartbeat ON stalls(status, last_heartbeat_at);
+CREATE INDEX IF NOT EXISTS stalls_owner ON stalls(owner_device_id);
 CREATE TABLE IF NOT EXISTS rentals (
   rental_id TEXT PRIMARY KEY,
   renter_device_id TEXT NOT NULL REFERENCES devices(device_id),

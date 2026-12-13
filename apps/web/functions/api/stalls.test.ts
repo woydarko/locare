@@ -74,15 +74,58 @@ describe('PUT /api/stalls/:sporeId', () => {
   })
 })
 
+describe('PUT /api/stalls failure modes', () => {
+  it('returns 503 CHAIN_UNAVAILABLE when the CKB RPC fails (not 404)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>bad gateway</html>', { status: 502 })))
+    const res = await put(await stallBody(owner))
+    expect(res.status).toBe(503)
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe('CHAIN_UNAVAILABLE')
+  })
+
+  it('returns 500 SERVER_MISCONFIGURED when the cluster id is not configured', async () => {
+    await stubSpore(owner)
+    const body = await stallBody(owner)
+    const res = await call(putStall, { ...env, LOCARE_CLUSTER_ID: '' }, new Request(`https://x/api/stalls/${SPORE}`, { method: 'PUT', headers: { Authorization: `Bearer ${apiKey}` }, body: JSON.stringify(body) }), { sporeId: SPORE })
+    expect(res.status).toBe(500)
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe('SERVER_MISCONFIGURED')
+  })
+
+  it('normalizes the stored price (no leading zeros)', async () => {
+    await stubSpore(owner)
+    const res = await put(await stallBody(owner, { pricePerMin: '0200000000' }))
+    expect(res.status).toBe(200)
+    const row = await env.DB.prepare('SELECT price_shannons_per_min AS p FROM stalls WHERE spore_id = ?').bind(SPORE).first<{ p: string }>()
+    expect(row?.p).toBe('200000000')
+  })
+})
+
+describe('GET /api/owner/inbox', () => {
+  it('requires an API key', async () => {
+    const res = await call(inbox, env, new Request('https://x'))
+    expect(res.status).toBe(401)
+  })
+
+  it('heartbeats only the calling device', async () => {
+    const other = (await (await call(registerDevice, env, new Request('https://x', { method: 'POST', headers: { 'CF-Connecting-IP': '6.6.6.6' }, body: JSON.stringify({ fiberPubkey: FIBER }) }))).json()) as { apiKey: string }
+    const later = Date.now() + 60_000
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(later)
+    await call(inbox, env, new Request('https://x', { headers: { Authorization: `Bearer ${other.apiKey}` } }))
+    const rows = (await (await call(listGear, env, new Request('https://x'))).json()) as Array<Record<string, unknown>>
+    expect(rows.find((r) => r.sporeId === SPORE)?.status).toBe('closed')
+  })
+})
+
 describe('GET /api/gear and heartbeat', () => {
   it('shows the stall open within 15 s of the last heartbeat and closed after', async () => {
+    const base = Date.now() + 600_000
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(1_000_000)
+    vi.setSystemTime(base)
     await call(inbox, env, new Request('https://x', { headers: { Authorization: `Bearer ${apiKey}` } }))
-    vi.setSystemTime(1_014_000)
+    vi.setSystemTime(base + 14_000)
     let rows = (await (await call(listGear, env, new Request('https://x'))).json()) as Array<Record<string, unknown>>
     expect(rows.find((r) => r.sporeId === SPORE)?.status).toBe('open')
-    vi.setSystemTime(1_016_000)
+    vi.setSystemTime(base + 16_000)
     rows = (await (await call(listGear, env, new Request('https://x'))).json()) as Array<Record<string, unknown>>
     expect(rows.find((r) => r.sporeId === SPORE)?.status).toBe('closed')
   })

@@ -9,5 +9,7 @@ const { tx, id } = await spore.createSporeCluster({
 })
 await tx.completeFeeBy(signer)
 const txHash = await signer.sendTransaction(tx)
+console.log(`sent ${txHash}, waiting for commit...`)
+await signer.client.waitTransaction(txHash)
 writeEnv({ LOCARE_CLUSTER_ID: id })
 console.log(JSON.stringify({ clusterId: id, txHash }, null, 2))

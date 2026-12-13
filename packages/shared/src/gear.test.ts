@@ -31,6 +31,11 @@ describe('DOB content', () => {
     expect(parseGearContent(bytes(json.replace('"edition":3', '"edition":-1')))).toBeNull()
   })
 
+  it('rejects inherited object names as gear ids', () => {
+    expect(parseGearContent(bytes(json.replace('storm-spear', 'constructor')))).toBeNull()
+    expect(parseGearContent(bytes(json.replace('storm-spear', 'toString')))).toBeNull()
+  })
+
   it('ignores unknown keys', () => {
     const extra = json.replace('}', ',"note":"hi"}')
     expect(parseGearContent(bytes(extra))).toMatchObject({ gear: 'storm-spear', edition: 3 })

@@ -52,7 +52,7 @@ Testnet-only hackathon product. No real funds. Even so, keys and tokens are hand
 - Invoices from owner clients: the renter's node runs `parseInvoice` before paying and rejects any invoice whose amount, currency (`Fibt`) or payee pubkey differs from the listing; the API also checks these when it can decode the invoice (spike S-4).
 - Injection/XSS: SQL only through prepared statements; React escapes text by default; no `dangerouslySetInnerHTML`; DOB content parsed as JSON and only known fields rendered.
 - Upload restrictions: no file uploads.
-- Rate limits/abuse: per IP and per API key: device registration 5/hour, tick requests 2/minute per rental, inbox polls 1/second per device. Exceeding returns `429` with `RATE_LIMITED`.
+- Rate limits/abuse: per IP and per API key: device registration 5/hour, tick requests 2/minute per rental. Inbox polls are not rate-limited (a `rate_limits` write per poll would cost more D1 writes than it saves); heartbeats write one `devices` row at most every 5 s. Exceeding returns `429` with `RATE_LIMITED`.
 - Headers: `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, plus a Content-Security-Policy: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://testnet.ckbapp.dev https://testnet.ckb.dev wss://bottle.fiber.channel; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'` (fiber-js needs WASM compilation and blob workers; verified in Task 1/2).
 
 ## Privacy
