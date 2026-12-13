@@ -10,6 +10,8 @@
     "typecheck": "tsc -b && tsc -p functions && tsc -p functions/tsconfig.test.json"
   },
   "dependencies": {
+    "@ckb-ccc/core": "^1.24.0",
+    "@ckb-ccc/spore": "^1.6.17",
     "@fiber-pay/sdk": "0.3.1",
     "@locare/shared": "workspace:*",
     "@nervosnetwork/fiber-js": "0.10.1",
