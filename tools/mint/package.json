@@ -1,0 +1,18 @@
+{
+  "name": "mint",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "keygen": "node src/keygen.ts",
+    "cluster": "node src/create-cluster.ts",
+    "gear": "node src/mint-gear.ts",
+    "list": "node src/list.ts",
+    "test": "node --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@ckb-ccc/core": "^1.24.0",
+    "@ckb-ccc/spore": "^1.6.17",
+    "@locare/shared": "workspace:*"
+  }
+}
