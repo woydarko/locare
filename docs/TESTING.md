@@ -64,4 +64,7 @@ Before the demo: the golden path (PRD F-04 -> F-05 -> F-06/F-07 -> F-09 -> F-10)
 ## Results
 - 2026-12-13 19:42 +0700 `pnpm -r test`: Passed (packages/shared 4/4). `pnpm -F web build`: Passed.
 
+- 2026-12-13 19:51 +0700 Task 1 hosted check: `curl` shows COOP `same-origin`, COEP `require-corp`, CSP on https://locare-2mm.pages.dev; `/api/health` -> `{"api":"ok","db":"ok"}`; Chrome: `crossOriginIsolated === true`, `SharedArrayBuffer` available. Spike S-4 header part: Passed (WASM worker + Bottle WSS still to prove in Task 2).
+- 2026-12-13 19:51 +0700 `pnpm -F web test`: Passed (health 2/2).
+
 Record each execution here: date, command, result, failures, untested limitations. Keep Not run distinct from Passed.

@@ -12,7 +12,7 @@ Judges and teammates read this to reproduce the on-chain demo. Testnet only unle
 | Block explorer | https://pudge.explorer.nervos.org/ |
 | Faucet | https://faucet.nervos.org/ (max 300,000 CKB per address per month) |
 | Fiber routing peer | Bottle (public testnet node run by the Fiber team): `/dns4/bottle.fiber.channel/tcp/443/wss/p2p/QmXen3eUHhywmutEzydCsW4hXBoeVmdET2FJvMX69XJ1Eo`, pubkey `0x02b6d4e3ab86a2ca2fad6fae0ecb2e1e559e0b911939872a90abdda6d20302be71` |
-| Web + API hosting | Not deployed yet (Cloudflare Pages + Functions + D1, proposal) |
+| Web + API hosting | Cloudflare Pages project `locare`: https://locare-2mm.pages.dev (first deploy 2026-12-13 19:51 +0700, deployment 823660b1). D1 `locare` id `b7ea1dc8-15ff-413f-8edf-52a572cebd21` (APAC), schema applied (5 tables). |
 
 ## Contracts / programs
 No custom scripts. Existing deployed scripts used:

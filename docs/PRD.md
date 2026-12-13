@@ -123,7 +123,7 @@ Split screen: on the left a renter chains lightning through a room with the rent
 - S-4: Cloudflare Pages with COOP/COEP headers, Functions and D1 runs the browser node from the hosted URL. Owner: builder, before: Plan end.
 - S-5 (optional): keysend with custom_records through Bottle (could remove the invoice relay). Owner: builder.
 - Hosting: Cloudflare Pages + Functions + D1 free tier. Proposal - needs approval (needs a free Cloudflare account). Owner: user, before: Plan end.
-- Art and audio sources. Proposal - needs approval: CC0 asset packs for tiles/characters/SFX, with our own gear sprites and palette pass. Owner: user, before: Build start.
+- Art sources: decided 2026-12-13 - Pixel Art Atlas 1.4M (CC0-1.0) first, matching agy-generated sprites for gaps. Audio sources still open (CC0 SFX/music). Owner: user.
 - Full rules on the CKBoost campaign page (templates/starter code allowed?). Owner: user, before: Build start.
 
 ## Definition of ready

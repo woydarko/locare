@@ -5,5 +5,5 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "locare"
-# Replaced with the real id after `wrangler d1 create locare` (Task 1 Step 4).
-database_id = "00000000-0000-0000-0000-000000000000"
+# Created 2026-12-13 with `wrangler d1 create locare` (region APAC).
+database_id = "b7ea1dc8-15ff-413f-8edf-52a572cebd21"
