@@ -51,9 +51,9 @@ Before the demo: the golden path (PRD F-04 -> F-05 -> F-06/F-07 -> F-09 -> F-10)
 - Reset/isolation: in-memory SQLite per test; demo DB reset with `rm locare.db` before rehearsal 1; browser profiles cleared for "fresh user" checks.
 
 ## Verified commands
-- Unit/integration: Not configured
+- Unit/integration: `pnpm -r test` (Vitest in each workspace package; verified 2026-12-13)
 - End-to-end: Not configured
-- Build/type check: Not configured
+- Build/type check: `pnpm -F web build` (verified 2026-12-13)
 
 ## Release criteria
 - All Must features' happy-path scenarios Passed on the demo environment; permission and secret-scan rows Passed.
@@ -62,4 +62,6 @@ Before the demo: the golden path (PRD F-04 -> F-05 -> F-06/F-07 -> F-09 -> F-10)
 - Owner: builder.
 
 ## Results
-No tests have run yet (Phase 2). Record each execution here: date, command, result, failures, untested limitations. Keep Not run distinct from Passed.
+- 2026-12-13 19:42 +0700 `pnpm -r test`: Passed (packages/shared 4/4). `pnpm -F web build`: Passed.
+
+Record each execution here: date, command, result, failures, untested limitations. Keep Not run distinct from Passed.
