@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { isInvulnerable, nextCombo, type PlayerTimers } from '../logic/combat'
 import { InputBuffer } from '../logic/input-buffer'
+import { rentalState } from '../rental-state'
 import { TUNING } from '../tuning'
 
 type Action = 'attack' | 'dodge' | 'skill'
@@ -36,6 +37,16 @@ export class Player extends Phaser.GameObjects.Rectangle {
     })
   }
 
+  /** Current weapon: the rented gear while its rental is active, otherwise the free Vault Blade. */
+  weapon(): { id: string; range: number; swingMs: number; damage: (comboDamage: number) => number } {
+    if (rentalState.active && rentalState.gearId === 'storm-spear') {
+      const s = TUNING.gear.stormSpear
+      return { id: 'storm-spear', range: s.range, swingMs: s.swingMs, damage: () => s.damage }
+    }
+    const b = TUNING.player.vaultBlade
+    return { id: 'vault-blade', range: b.range, swingMs: b.swingMs, damage: (d) => d }
+  }
+
   get invulnerable() { return isInvulnerable(this.timers, this.scene.time.now) }
   private get dodging() { return this.scene.time.now - this.timers.dodgeStartMs < TUNING.player.dodge.durationMs }
 
@@ -63,8 +74,9 @@ export class Player extends Phaser.GameObjects.Rectangle {
       const { step, damage } = nextCombo(this.combo, now - this.lastSwingMs)
       this.combo = step
       this.lastSwingMs = now
-      this.swingUntil = now + TUNING.player.vaultBlade.swingMs
-      this.onAttack.emit('swing', new Phaser.Math.Vector2(this.x, this.y), this.facing.clone(), damage)
+      const w = this.weapon()
+      this.swingUntil = now + w.swingMs
+      this.onAttack.emit('swing', new Phaser.Math.Vector2(this.x, this.y), this.facing.clone(), w.damage(damage), w)
     }
     // Gear skill (e.g. Rattan Ward block) is wired in Task 13/21; until then it is a buffered no-op.
     if (this.buffer.consume('skill', now)) this.onAttack.emit('skill', this.facing.clone())
