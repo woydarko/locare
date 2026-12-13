@@ -65,3 +65,9 @@ export async function ensureChannel(node: FiberBrowserNode, onState: (s: Channel
     await wait.sleep(3_000)
   }
 }
+
+/** Spendable outbound balance on the Bottle channel (shannons). Type-only SDK import keeps the WASM out of the main bundle. */
+export async function spendable(node: Pick<FiberBrowserNode, 'listChannels'>): Promise<bigint> {
+  const ch = findReusableChannel((await node.listChannels()).channels, BOTTLE.pubkey)
+  return ch ? BigInt(ch.local_balance) : 0n
+}

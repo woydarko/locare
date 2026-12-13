@@ -43,9 +43,3 @@ export async function register(s: FiberSession): Promise<string> {
   s.apiKey = apiKey
   return apiKey
 }
-
-/** Spendable outbound balance on the Bottle channel (shannons). */
-export async function spendable(s: FiberSession): Promise<bigint> {
-  const ch = findReusableChannel((await s.node.listChannels()).channels, BOTTLE.pubkey)
-  return ch ? BigInt(ch.local_balance) : 0n
-}

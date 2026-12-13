@@ -3,7 +3,8 @@ import { formatCkb } from '@locare/shared/amounts'
 import { GEAR_CATALOG, type GearId } from '@locare/shared/gear'
 import { api, ApiError, type Listing } from '../../api/client'
 import { maxAffordableMinutes, maxCost, minuteFeeReserve } from '../../rental/budget'
-import { spendable, type FiberSession } from '../../fiber/session'
+import { spendable } from '../../fiber/channel'
+import type { FiberSession } from '../../fiber/session'
 import { Button } from '../components/Button'
 import { Panel } from '../components/Panel'
 
@@ -16,7 +17,7 @@ export function Budget({ listing, session, onStart, onClose }: { listing: Listin
   const [minutes, setMinutes] = useState(5)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => { void spendable(session).then(setBalance) }, [session])
+  useEffect(() => { void spendable(session.node).then(setBalance) }, [session])
 
   const cap = balance === null ? 0 : maxAffordableMinutes(balance, price)
   const chosen = Math.min(minutes, cap)
