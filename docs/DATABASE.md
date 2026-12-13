@@ -50,6 +50,9 @@
   - `requested_at INTEGER NOT NULL`, `updated_at INTEGER NOT NULL`
   - `PRIMARY KEY (rental_id, minute)`
 
+- `rate_limits` (abuse control, SECURITY.md)
+  - `key TEXT NOT NULL` (e.g. `register:<ip>`), `window_start INTEGER NOT NULL`, `count INTEGER NOT NULL`, `PRIMARY KEY (key, window_start)`
+
 ## Relationships
 - One device has many stalls (as owner) and many rentals (as renter).
 - One stall has many rentals; one rental has 1 to `max_minutes` ticks.
