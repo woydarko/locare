@@ -62,3 +62,7 @@ No custom scripts. Existing deployed scripts used:
 - Admin mint key is a single burner key (cluster owner); multisig is post-hackathon.
 - Burner keys live in the browser; losing the browser profile loses the testnet funds.
 - Rental enforcement is client-side for a single-player game (see SECURITY.md trust assumptions).
+
+## Golden path run 2026-12-13 23:45 +0700
+
+Renter spike-A -> Bottle -> owner spike-B, Storm Spear 1 CKB/min: 2 minutes paid live, fee 0.005 CKB per minute (0.5%), proofs verified. Owner earnings 2 CKB.
