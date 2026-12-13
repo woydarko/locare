@@ -4,9 +4,12 @@ import { createGame } from '../game/GameRoot'
 import { gameEvents } from '../game/events'
 import { Button } from './components/Button'
 import { Onboarding } from './onboarding/Onboarding'
+import { Armory } from './armory/Armory'
+import { Budget, type StartedRental } from './armory/Budget'
 import type { FiberSession } from '../fiber/session'
+import type { Listing } from '../api/client'
 
-type Screen = 'title' | 'run' | 'armory' | 'stall' | 'onboarding'
+type Screen = 'title' | 'run' | 'armory' | 'budget' | 'stall' | 'onboarding'
 
 /** Phaser canvas + React overlays. Fiber code loads only when Armory, Stall or onboarding opens. */
 export function App() {
@@ -15,6 +18,8 @@ export function App() {
   const [screen, setScreen] = useState<Screen>('title')
   const [after, setAfter] = useState<Screen>('armory')
   const [session, setSession] = useState<FiberSession | null>(null)
+  const [listing, setListing] = useState<Listing | null>(null)
+  const [rental, setRental] = useState<StartedRental | null>(null)
 
   useEffect(() => {
     const { game: g, dispose } = createGame(host.current!)
@@ -42,17 +47,22 @@ export function App() {
       {screen === 'title' && (
         <nav className="title-menu" aria-label="Main menu">
           <Button onClick={play} autoFocus>Play</Button>
-          <Button variant="secondary" onClick={() => needFiber('armory')}>Armory</Button>
+          <Button variant="secondary" onClick={() => setScreen('armory')}>Armory</Button>
           <Button variant="secondary" onClick={() => needFiber('stall')}>My Stall</Button>
         </nav>
       )}
       {screen === 'onboarding' && (
         <div className="overlay"><Onboarding onReady={onReady} onClose={() => setScreen('title')} /></div>
       )}
-      {(screen === 'armory' || screen === 'stall') && session && (
-        <div className="overlay">
-          <section className="panel"><p>{screen === 'armory' ? 'Armory' : 'My Stall'}: coming in Task 11/12.</p><Button onClick={() => setScreen('title')}>Back</Button></section>
-        </div>
+      {screen === 'armory' && (
+        <div className="overlay"><Armory onRent={(l) => { setListing(l); needFiber('budget') }} onClose={() => setScreen('title')} /></div>
+      )}
+      {screen === 'budget' && session && listing && (
+        <div className="overlay"><Budget listing={listing} session={session} onClose={() => setScreen('armory')}
+          onStart={(r) => { setRental(r); play() }} /></div>
+      )}
+      {screen === 'stall' && session && (
+        <div className="overlay"><section className="panel"><p>My Stall: coming in Task 12.</p><Button onClick={() => setScreen('title')}>Back</Button></section></div>
       )}
     </>
   )
