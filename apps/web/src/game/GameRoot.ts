@@ -1,0 +1,23 @@
+import Phaser from 'phaser'
+import { computeScale, GAME_HEIGHT, GAME_WIDTH } from './scale'
+import { BootScene } from './scenes/BootScene'
+import { RunScene } from './scenes/RunScene'
+import { SummaryScene } from './scenes/SummaryScene'
+import { TitleScene } from './scenes/TitleScene'
+
+export function createGame(parent: HTMLElement): Phaser.Game {
+  const game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent,
+    width: GAME_WIDTH,
+    height: GAME_HEIGHT,
+    backgroundColor: '#14121A',
+    pixelArt: true,
+    roundPixels: true,
+    physics: { default: 'arcade', arcade: { debug: false } },
+    scale: { mode: Phaser.Scale.NONE, zoom: computeScale(innerWidth, innerHeight) },
+    scene: [BootScene, TitleScene, RunScene, SummaryScene],
+  })
+  addEventListener('resize', () => game.scale.setZoom(computeScale(innerWidth, innerHeight)))
+  return game
+}

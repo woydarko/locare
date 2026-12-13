@@ -1,0 +1,26 @@
+/* Tokens from docs/DESIGN_SYSTEM.md. Components use these variables only. */
+:root {
+  --color-background: #14121a;
+  --color-surface: #221f2b;
+  --color-surface-raised: #2e2a3a;
+  --color-border: #3a3547;
+  --color-text: #f2e9d8;
+  --color-text-muted: #a79f8f;
+  --color-primary: #f2a541;
+  --color-accent: #4fb3a9;
+  --color-success: #7bc96f;
+  --color-warning: #f2c14e;
+  --color-error: #e5534b;
+  --color-focus: #8fd3ff;
+  --rarity-uncommon: #a8d46f;
+  --rarity-rare: #5aa9e6;
+  --rarity-epic: #c17be8;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px; --space-12: 48px;
+  --border-width: 2px;
+  --motion-fast: 120ms; --motion-base: 200ms;
+}
+html, body { margin: 0; height: 100%; background: var(--color-background); color: var(--color-text); }
+#game { position: fixed; inset: 0; display: grid; place-items: center; }
+#game canvas { image-rendering: pixelated; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

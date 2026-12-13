@@ -1,5 +1,7 @@
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
+import { App } from './ui/App'
+import './ui/theme.css'
 
 // Fiber code is loaded only on demand (plan Global Constraints): the spike page is a lazy chunk.
 const SpikePage = lazy(() => import('./dev/SpikePage'))
@@ -12,7 +14,7 @@ createRoot(document.getElementById('root')!).render(
         <SpikePage />
       </Suspense>
     ) : (
-      <h1>Locare</h1>
+      <App />
     )}
   </StrictMode>,
 )

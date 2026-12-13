@@ -10,8 +10,8 @@ beforeAll(async () => {
   proxy = await getPlatformProxy<Env>({ persist: false })
   // D1 exec runs one statement per line: collapse each statement onto one line.
   const schema = readFileSync(new URL('../../schema.sql', import.meta.url), 'utf8')
-    .split('\n').filter((l) => !l.trim().startsWith('--')).join(' ')
-    .split(';').map((s) => s.trim()).filter(Boolean)
+    .split('\n').filter((l: string) => !l.trim().startsWith('--')).join(' ')
+    .split(';').map((s: string) => s.trim()).filter(Boolean)
   for (const stmt of schema) await proxy.env.DB.prepare(stmt).run()
 })
 afterAll(async () => {
