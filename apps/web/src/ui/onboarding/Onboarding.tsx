@@ -88,7 +88,7 @@ export function Onboarding({ onReady, onClose }: { onReady: (s: FiberSession) =>
           <Button onClick={() => { dispatch({ type: 'RETRY' }); if (!session) void start() }}>Retry</Button>
         </div>
       )}
-      {state.step === 'wallet' && !state.error && <p className="muted">Starting your browser Fiber node...</p>}
+      {state.step === 'wallet' && !state.error && <p className="muted">Downloading and starting your browser Fiber node (about 7 MB, first time only)...</p>}
     </Panel>
   )
 }
