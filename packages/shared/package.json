@@ -6,7 +6,8 @@
   "exports": {
     "./amounts": "./src/amounts.ts",
     "./gear": "./src/gear.ts",
-    "./ckb": "./src/ckb.ts"
+    "./ckb": "./src/ckb.ts",
+    "./bottle": "./src/bottle.ts"
   },
   "scripts": {
     "test": "vitest run",

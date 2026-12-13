@@ -90,9 +90,9 @@ All JSON over HTTPS on the same origin. Errors: `{ "error": { "code": "UPPER_SNA
 | `PUT /api/stalls/:sporeId` | Owner (apiKey + CKB signature) | `{ pricePerMin, status, fiberPubkey, nonce, ownerPubkey, signature }` (signature = CCC `signMessage` over `locare:stall:<sporeId>:<pricePerMin>:<status>:<fiberPubkey>:<nonce>`) | listing | `NOT_OWNER`, `NOT_LOCARE_GEAR`, `INVALID_PRICE`, `BAD_SIGNATURE`, `STALE_NONCE` |
 | `GET /api/owner/inbox` | Owner (apiKey) | - | heartbeat ack + `[{ requestId, rentalId, minute, amount }]` | - |
 | `POST /api/owner/invoices` | Owner (apiKey) | `{ requestId, invoice, paymentHash, lastHop }` | `{ ok }` | `UNKNOWN_REQUEST`, `INVOICE_MISMATCH` |
-| `POST /api/rentals` | Renter (apiKey) | `{ sporeId, maxMinutes }` | `{ rentalId, pricePerMin, maxCost }` | `NOT_RENTABLE`, `OWNER_OFFLINE`, `OWNER_CHANGED` |
+| `POST /api/rentals` | Renter (apiKey) | `{ sporeId, maxMinutes }` | `{ rentalId, pricePerMin, maxCost, ownerFiberPubkey }` | `NOT_RENTABLE`, `OWNER_OFFLINE`, `OWNER_CHANGED` |
 | `POST /api/rentals/:id/ticks` | Renter (apiKey) | `{ minute }` | `{ requestId }` | `BUDGET_REACHED`, `OWNER_OFFLINE` |
-| `GET /api/rentals/:id/ticks/:n` | Renter (apiKey) | - | `{ status, invoice?, lastHop? }` | `NOT_FOUND` |
+| `GET /api/rentals/:id/ticks/:n` | Renter (apiKey) | - | `{ status, invoice?, paymentHash?, lastHop? }` | `NOT_FOUND` |
 | `POST /api/rentals/:id/ticks/:n/proof` | Renter (apiKey) | `{ paymentHash, preimage }` | `{ status: "paid" }` | `BAD_PROOF` |
 | `GET /api/stalls/me/earnings` | Owner (apiKey) | - | ticks with status | - |
 | `GET /api/health` | Anyone | - | `{ api, db }` | - |
