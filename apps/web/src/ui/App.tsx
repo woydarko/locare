@@ -7,10 +7,15 @@ import { Onboarding } from './onboarding/Onboarding'
 import { Armory } from './armory/Armory'
 import { Budget, type StartedRental } from './armory/Budget'
 import { Stall } from './stall/Stall'
+import { Summary } from './summary/Summary'
+import { createLiveRental } from '../rental/live'
+import type { RentalSession, ReceiptRow } from '../rental/session'
+import { resetRentalState } from '../game/rental-state'
+import type { GearId } from '@locare/shared/gear'
 import type { FiberSession } from '../fiber/session'
 import type { Listing } from '../api/client'
 
-type Screen = 'title' | 'run' | 'armory' | 'budget' | 'stall' | 'onboarding'
+type Screen = 'title' | 'run' | 'armory' | 'budget' | 'stall' | 'onboarding' | 'starting' | 'summary'
 
 /** Phaser canvas + React overlays. Fiber code loads only when Armory, Stall or onboarding opens. */
 export function App() {
@@ -21,18 +26,41 @@ export function App() {
   const [session, setSession] = useState<FiberSession | null>(null)
   const [listing, setListing] = useState<Listing | null>(null)
   const [rental, setRental] = useState<StartedRental | null>(null)
+  const runtime = useRef<RentalSession | null>(null)
+  const [receipt, setReceipt] = useState<{ gearId: GearId | null; pricePerMin: bigint; rows: ReceiptRow[] } | null>(null)
 
   useEffect(() => {
     const { game: g, dispose } = createGame(host.current!)
     game.current = g
     const onStart = () => setScreen('run')
-    const onEnd = () => setScreen('title')
+    const onEnd = async () => {
+      const r = runtime.current
+      runtime.current = null
+      const rows = r ? await r.end() : []
+      setReceipt((prev) => ({ gearId: prev?.gearId ?? null, pricePerMin: prev?.pricePerMin ?? 0n, rows }))
+      resetRentalState()
+      setScreen('summary')
+    }
+    const onFrame = (delta: number, playing: boolean) => { void runtime.current?.frame(delta, playing) }
+    const onRoom = () => runtime.current?.onRoomCleared()
     gameEvents.on('run:start', onStart)
     gameEvents.on('run:end', onEnd)
-    return () => { gameEvents.off('run:start', onStart); gameEvents.off('run:end', onEnd); dispose() }
+    gameEvents.on('frame', onFrame)
+    gameEvents.on('room:cleared', onRoom)
+    return () => { gameEvents.off('run:start', onStart); gameEvents.off('run:end', onEnd); gameEvents.off('frame', onFrame); gameEvents.off('room:cleared', onRoom); dispose() }
   }, [])
 
-  const play = () => game.current?.scene.start('Run')
+  const play = () => { setReceipt((r) => (runtime.current ? r : { gearId: null, pricePerMin: 0n, rows: [] })); game.current?.scene.start('Run') }
+  const startRental = async (r: StartedRental) => {
+    if (!session) return
+    setRental(r)
+    setScreen('starting')
+    const rt = createLiveRental(session, { rentalId: r.rentalId, gearId: r.listing.gearId as GearId, maxMinutes: r.maxMinutes, pricePerMin: r.pricePerMin }, r.listing.ownerFiberPubkey)
+    runtime.current = rt
+    setReceipt({ gearId: r.listing.gearId as GearId, pricePerMin: r.pricePerMin, rows: [] })
+    await rt.start()
+    game.current?.scene.start('Run')
+  }
   const needFiber = (target: Screen) => { if (session) setScreen(target); else { setAfter(target); setScreen('onboarding') } }
   const onReady = useCallback((s: FiberSession) => { setSession(s); setScreen(after) }, [after])
 
@@ -60,7 +88,13 @@ export function App() {
       )}
       {screen === 'budget' && session && listing && (
         <div className="overlay"><Budget listing={listing} session={session} onClose={() => setScreen('armory')}
-          onStart={(r) => { setRental(r); play() }} /></div>
+          onStart={(r) => void startRental(r)} /></div>
+      )}
+      {screen === 'starting' && (
+        <div className="overlay"><section className="panel"><h2>Paying minute 1...</h2><p className="muted">Your gear unlocks as soon as the first minute is paid over Fiber (a few seconds).</p></section></div>
+      )}
+      {screen === 'summary' && receipt && (
+        <div className="overlay"><Summary gearId={receipt.gearId} pricePerMin={receipt.pricePerMin} rows={receipt.rows} onAgain={play} onArmory={() => setScreen('armory')} /></div>
       )}
       {screen === 'stall' && session && (
         <div className="overlay"><Stall session={session} onClose={() => setScreen('title')} /></div>
