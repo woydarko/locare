@@ -25,6 +25,9 @@
 - Game internal resolution 320x180, integer scaling, nearest-neighbor; every tunable number from GDD lives in `apps/web/src/game/tuning.ts`.
 - UI uses tokens from DESIGN_SYSTEM.md only (CSS variables in `apps/web/src/ui/theme.css`); every screen ships empty/loading/error states.
 - No secrets in repo or bundle; secret names: `ADMIN_MINT_PRIVATE_KEY` (local `.env` for `tools/mint`), `API_KEY_PEPPER` (Cloudflare secret).
+- Fiber code (`apps/web/src/fiber/`, `@fiber-pay/sdk`, fiber-js WASM) is loaded only through dynamic `import()` from Armory, Stall or onboarding; the Play button and the base-kit run never load it (F-01 offline).
+- pnpm override lives in root `package.json` `pnpm.overrides`: `{ "@fiber-pay/sdk>@nervosnetwork/fiber-js": "0.10.1" }`; exact versions, no caret.
+- Content-Security-Policy ships from Task 1: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://testnet.ckbapp.dev https://testnet.ckb.dev wss://bottle.fiber.channel; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'`.
 - Every task is marked **core** or **stretch**. Stretch tasks are cut automatically if Build is behind at 50% (2026-12-15 23:49 +0700).
 
 ## Review Focus
@@ -61,7 +64,7 @@ expect(hexToShannons('0x5f5e100')).toBe(100_000_000n)
 ```
 - [ ] **Step 3:** Run `pnpm -F @locare/shared test` -> FAIL (module missing).
 - [ ] **Step 4:** Implement with `BigInt` only (no floats).
-- [ ] **Step 5:** Run `pnpm -r test` -> PASS; `pnpm -F web build` succeeds. Record both commands in CODE_STYLE.md and TESTING.md "Verified commands" only after they pass.
+- [ ] **Step 5:** Run `pnpm -r test` -> PASS; `pnpm -r typecheck` and `pnpm -F web build` succeed. Record both commands in CODE_STYLE.md and TESTING.md "Verified commands" only after they pass.
 - [ ] **Step 6:** Commit `chore: bootstrap workspace and amounts helpers`.
 
 ### Task 1: Spike S-4 hosted shell with cross-origin isolation (core, 2 h)
@@ -75,7 +78,7 @@ expect(hexToShannons('0x5f5e100')).toBe(100_000_000n)
 
 - [ ] **Step 1: Failing test:** `GET /api/health` returns 200 and `{ api: 'ok', db: 'ok' }` with a local D1.
 - [ ] **Step 2:** Run `pnpm -F web test functions` -> FAIL.
-- [ ] **Step 3:** Implement handler (`SELECT 1` on `env.DB`); `_headers` sets COOP/COEP for `/*`.
+- [ ] **Step 3:** Implement handler (`SELECT 1` on `env.DB`); `_headers` sets COOP/COEP and the Global Constraints CSP for `/*`.
 - [ ] **Step 4:** Tests PASS. The user runs `wrangler login` once (their own account). Then `wrangler d1 create locare`, `wrangler d1 execute locare --remote --file schema.sql`, `wrangler pages deploy dist`.
 - [ ] **Step 5: Verify on the hosted URL:** browser console `crossOriginIsolated === true`; `/api/health` OK. Record URL in DEPLOYMENTS.md. If headers fail: fallback per ARCHITECTURE S-4 and note in STATE.md.
 - [ ] **Step 6:** Commit `feat: cloudflare pages shell with COOP/COEP and health`.
@@ -102,9 +105,9 @@ expect(hexToShannons('0x5f5e100')).toBe(100_000_000n)
   - `findReusableChannel` returns the channel whose `pubkey` (with or without `0x`) equals Bottle's and whose state is not closed; returns `undefined` when only closed channels exist.
   - `validateOwnerInvoice` returns `INVOICE_MISMATCH` when the amount differs by 1 shannon, when currency is not `Fibt`, or when the payee pubkey differs; returns `ok` when all match.
 - [ ] **Step 2:** Run `pnpm -F web test fiber` -> FAIL.
-- [ ] **Step 3:** Implement using the tutorial code paths (`FiberBrowserNode`, `RawKeyCredentialProvider`, `scriptToAddress`, `connectPeer`, `openChannel`, `listChannels`, `newInvoice`, `parseInvoice`, `sendPayment` with `trampoline_hops: [BOTTLE.pubkey]` and the last-hop hint, `waitForPayment`). Confirm exact SDK names against the downloaded tutorial projects; if the SDK differs, update this Interfaces block and say so in the commit.
+- [ ] **Step 3:** Add deps to `apps/web`: `@locare/shared: workspace:*`, exact `@fiber-pay/sdk@0.3.1`, `@nervosnetwork/fiber-js@0.10.1` plus the root `pnpm.overrides` pin. Implement using the tutorial code paths (`FiberBrowserNode`, `RawKeyCredentialProvider`, `scriptToAddress`, `connectPeer`, `openChannel`, `listChannels`, `newInvoice`, `parseInvoice`, `sendPayment` with `trampoline_hops: [BOTTLE.pubkey]` and the last-hop hint, `waitForPayment`). Confirm exact SDK names against the downloaded tutorial projects; if the SDK differs, update this Interfaces block and say so in the commit.
 - [ ] **Step 4:** Unit tests PASS.
-- [ ] **Step 5: Spike run (manual, testnet):** two browser profiles, each funded from the faucet (> 500 CKB), each `ensureChannel` -> `CHANNEL_READY`; profile B creates a 1 CKB minute invoice; profile A pays it -> `Success` with preimage; `sha256(preimage) === paymentHash`. Record in DEPLOYMENTS.md: channel open time, Bottle contribution, fee for a 1 CKB payment, payment latency. Record S-1, S-2, S-3 pass/fail in TESTING.md Results.
+- [ ] **Step 5: Spike run (manual, testnet, from the hosted Pages URL, not only localhost):** deploy `/spike` to Cloudflare Pages first so WASM workers, CSP and WSS to Bottle are proven on the real origin; two browser profiles, each funded from the faucet (> 500 CKB), each `ensureChannel` -> `CHANNEL_READY`; profile B creates a 1 CKB minute invoice; profile A pays it -> `Success` with preimage; `sha256(preimage) === paymentHash`. Record in DEPLOYMENTS.md: channel open time, Bottle contribution, receiving limit of a fresh owner channel (expected about 150 CKB), fee for a 1 CKB payment, payment latency. Record S-1, S-2, S-3 pass/fail in TESTING.md Results.
 - [ ] **Step 6: Gate:** if S-1 fails after the 4 h time box, stop and report to the user with the ARCHITECTURE fallback before Phase B.
 - [ ] **Step 7:** Commit `feat: browser fiber node client (spikes S-1..S-3)`.
 
@@ -196,7 +199,7 @@ expect(hexToShannons('0x5f5e100')).toBe(100_000_000n)
 - Test: `apps/web/functions/api/rentals.test.ts`
 
 **Interfaces:**
-- Produces: endpoints exactly as ARCHITECTURE.md Interfaces; tick states `requested -> invoiced -> paid | failed | not_charged`; a `requested` tick older than 10 s with no invoice reads as `not_charged`; `verifyProof(paymentHash: HexString, preimage: HexString): Promise<boolean>` (SHA-256 via Web Crypto).
+- Produces: endpoints exactly as ARCHITECTURE.md Interfaces, except `POST /api/owner/invoices` takes `{ requestId, invoice, paymentHash, lastHop }` and the API stores `paymentHash` from the owner; tick states `requested -> invoiced -> paid | failed | not_charged`; a `requested` tick older than 10 s with no invoice reads as `not_charged`; `verifyProof(paymentHash: HexString, preimage: HexString): Promise<boolean>` (SHA-256 via Web Crypto).
 
 - [ ] **Step 1: Failing tests:**
   - rental on a closed/stale listing -> 409 `OWNER_OFFLINE`; on a Spore whose lock changed -> 409 `OWNER_CHANGED`.
@@ -204,7 +207,7 @@ expect(hexToShannons('0x5f5e100')).toBe(100_000_000n)
   - **(Review Focus 2)** posting minute 1 twice returns the same `requestId` and creates one row.
   - owner posting an invoice for another owner's request -> 404.
   - tick with no invoice after 10 s reads as `not_charged`.
-  - proof with `sha256(preimage) !== paymentHash` -> 400 `BAD_PROOF`; valid proof -> `paid`.
+  - proof is checked against the payment hash the **owner** posted, never a renter-supplied hash: a renter posting a self-made `{paymentHash, preimage}` pair that differs from the stored hash -> 400 `BAD_PROOF`; `sha256(preimage) !== stored hash` -> 400 `BAD_PROOF`; valid -> `paid`.
   - renter B reading renter A's tick -> 404.
   - owner changes price mid-rental -> tick amount unchanged.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS. **Step 5:** Commit `feat: rentals, minute ticks and payment proofs API`.
@@ -243,7 +246,7 @@ expect(hexToShannons('0x5f5e100')).toBe(100_000_000n)
 
 **Interfaces:**
 - Consumes: `createMinuteInvoice` (Task 2), stalls/inbox/invoices endpoints (Tasks 8-9), `listLocareGear`.
-- Produces: `startInboxLoop(deps: { fetchInbox, createInvoice, postInvoice, now, isHidden }): { stop(): void; state(): { visibilityWarning: boolean } }` (poll every 2 s; one invoice per `requestId`); `acquireTabLock(): Promise<boolean>` via `navigator.locks.request('locare-node', { ifAvailable: true }, ...)`.
+- Produces: `startInboxLoop(deps: { fetchInbox, createInvoice, postInvoice, now, isHidden }): { stop(): void; state(): { visibilityWarning: boolean } }` (poll every 2 s; one invoice per `requestId`); the 2 s timer runs in a dedicated Worker (`apps/web/src/owner/inbox-timer.worker.ts`) that posts ticks to the page, because hidden-tab main-thread timers are throttled; `acquireTabLock(): Promise<boolean>` via `navigator.locks.request('locare-node', { ifAvailable: true }, ...)`.
 
 - [ ] **Step 1: Failing tests:** two inbox responses with the same `requestId` create exactly one invoice; invoice amount equals the request amount; a failing `postInvoice` is retried once on the next poll, not in a tight loop; **(Review Focus 5)** `acquireTabLock` returns false when the lock is held (mocked `navigator.locks`); **(Review Focus 1)** `state().visibilityWarning` is true while `isHidden()` returns true.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement Stall screen per W6: owned gear, price field (0.1-10 step 0.1), Open/Closed toggle (signs the stall update), live earnings, receiving capacity from the Bottle channel's remote balance, "Keep this tab open to earn" banner. **Step 4:** PASS + manual. **Step 5:** Commit `feat: owner stall with invoice inbox loop`.
@@ -275,7 +278,8 @@ expect(hexToShannons('0x5f5e100')).toBe(100_000_000n)
   - a 120,000 ms pause adds 0 active time and no tick.
   - **(Review Focus 3)** a single 30,000 ms delta counts as 0.
   - `maxMinutes: 3`, 150 s played -> exactly 3 payments.
-  - invoice not ready within 10 s -> no payment, `pending` true, gear works until `onRoomCleared`, then `fading` and inactive; no further ticks.
+  - minute 1 fails (no invoice or payment failed) -> `rentalState.active` never becomes true; the run continues with the base kit and nothing is charged.
+  - from minute 2 on: invoice not ready within 10 s -> no payment, `pending` true, gear works until `onRoomCleared`, then `fading` and inactive; no further ticks.
   - **(Review Focus 4)** payment `Failed` -> one immediate retry, then the same graceful fade; no retry loop.
   - invoice failing `validateOwnerInvoice` -> not paid, row `failed`.
   - success posts the proof and increments `rentalState.minutesPaid`.

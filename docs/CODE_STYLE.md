@@ -38,5 +38,5 @@
 ## Verified commands
 - Format: Not configured
 - Lint: Not configured
-- Type check: `pnpm -F web build` (runs `tsc -b` then `vite build`; verified 2026-12-13)
+- Type check: `pnpm -r typecheck` (tsc in each package; verified 2026-12-13); full build `pnpm -F web build`
 Never invent commands or claim checks passed without running them.

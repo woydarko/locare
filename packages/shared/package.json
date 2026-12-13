@@ -7,7 +7,8 @@
     "./amounts": "./src/amounts.ts"
   },
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
   },
   "devDependencies": {
     "typescript": "^7.0.2",

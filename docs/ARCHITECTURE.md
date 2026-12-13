@@ -50,7 +50,7 @@ Technical constraints:
 ### A. Onboarding (PRD F-04)
 1. Client creates (or restores) a profile `{ fiberKey, ckbKey, identifier }` in localStorage and starts `FiberBrowserNode` (testnet, empty bootnodes), as in the tutorials.
 2. Client derives the funding address from `default_funding_lock_script` and shows it with a faucet link; polls `get_cells_capacity` every 5 s.
-3. Client `connectPeer(Bottle)`; reuses an existing channel to Bottle if found, otherwise `openChannel({ pubkey: Bottle, funding_amount: 500 CKB, public: true })`; polls `listChannels()` until `CHANNEL_READY` (up to about 1 min).
+3. (All Fiber code is loaded by dynamic import only when the user opens Armory, Stall or onboarding; Play with the base kit never loads it.) Client `connectPeer(Bottle)`; reuses an existing channel to Bottle if found, otherwise `openChannel({ pubkey: Bottle, funding_amount: 500 CKB, public: true })`; polls `listChannels()` until `CHANNEL_READY` (up to about 1 min).
 4. Client registers its Fiber pubkey with `POST /api/devices` and receives a device API key.
 
 ### B. Owner opens a stall (F-08)
@@ -63,7 +63,7 @@ Technical constraints:
 2. At run start and after each 60 s of active play, renter `POST /api/rentals/:id/ticks { minute }` -> API stores an invoice request for the owner.
 3. Owner client picks the request from its inbox, calls `node.newInvoice({ amount, currency: 'Fibt', payment_preimage: <random 32 bytes>, hash_algorithm: 'sha256', allow_trampoline_routing: true, expiry: '0x258' (10 min), description: 'Locare <rentalId> min <n>' })`, and posts `{ invoice, lastHop }` to `POST /api/owner/invoices`. `lastHop` = Bottle pubkey + the owner's channel outpoint + fee/expiry values, as in the encrypted-data tutorial, so a fresh owner channel does not need to wait for gossip.
 4. Renter polls `GET /api/rentals/:id/ticks/:n` (every 1 s, max 10 s) until the invoice is ready, validates it with `node.parseInvoice` (amount, currency, payee pubkey matches the listing), then `node.sendPayment({ invoice, trampoline_hops: [Bottle], max_fee_amount: <budgeted fee> , last-hop hint })` and `waitForPayment`.
-5. On `Success`, the renter posts `{ paymentHash, preimage }` to `POST /api/rentals/:id/ticks/:n/proof`. API checks `sha256(preimage) == payment_hash` of the owner-signed invoice and stores the tick as Paid. The game enables the gear for the next 60 s of active play plus a 20 s grace (GDD section 10). The proof (invoice + preimage) is itself the receipt.
+5. On `Success`, the renter posts `{ paymentHash, preimage }` to `POST /api/rentals/:id/ticks/:n/proof`. API checks that `paymentHash` equals the hash the owner posted for that tick and that `sha256(preimage)` equals it, then stores the tick as Paid. Gear grace applies only after at least one minute is paid; a failed first minute never enables the gear. The game enables the gear for the next 60 s of active play plus a 20 s grace (GDD section 10). The proof (invoice + preimage) is itself the receipt.
 6. Owner's stall shows earnings from its own `listChannels()` balance changes and from the API tick list.
 
 ### D. Gear minting (F-11)
@@ -89,7 +89,7 @@ All JSON over HTTPS on the same origin. Errors: `{ "error": { "code": "UPPER_SNA
 | `GET /api/gear` | Anyone | - | `[{ sporeId, gearId, rarity, pricePerMin, status, ownerFiberPubkey }]` (status from heartbeat) | `CHAIN_UNAVAILABLE` |
 | `PUT /api/stalls/:sporeId` | Owner (apiKey + CKB signature) | `{ pricePerMin, status, fiberPubkey, nonce, signature }` | listing | `NOT_OWNER`, `INVALID_PRICE`, `BAD_SIGNATURE` |
 | `GET /api/owner/inbox` | Owner (apiKey) | - | heartbeat ack + `[{ requestId, rentalId, minute, amount }]` | - |
-| `POST /api/owner/invoices` | Owner (apiKey) | `{ requestId, invoice, lastHop }` | `{ ok }` | `UNKNOWN_REQUEST`, `INVOICE_MISMATCH` |
+| `POST /api/owner/invoices` | Owner (apiKey) | `{ requestId, invoice, paymentHash, lastHop }` | `{ ok }` | `UNKNOWN_REQUEST`, `INVOICE_MISMATCH` |
 | `POST /api/rentals` | Renter (apiKey) | `{ sporeId, maxMinutes }` | `{ rentalId, pricePerMin, maxCost }` | `NOT_RENTABLE`, `OWNER_OFFLINE`, `OWNER_CHANGED` |
 | `POST /api/rentals/:id/ticks` | Renter (apiKey) | `{ minute }` | `{ requestId }` | `BUDGET_REACHED`, `OWNER_OFFLINE` |
 | `GET /api/rentals/:id/ticks/:n` | Renter (apiKey) | - | `{ status, invoice?, lastHop? }` | `NOT_FOUND` |

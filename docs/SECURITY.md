@@ -53,7 +53,7 @@ Testnet-only hackathon product. No real funds. Even so, keys and tokens are hand
 - Injection/XSS: SQL only through prepared statements; React escapes text by default; no `dangerouslySetInnerHTML`; DOB content parsed as JSON and only known fields rendered.
 - Upload restrictions: no file uploads.
 - Rate limits/abuse: per IP and per API key: device registration 5/hour, tick requests 2/minute per rental, inbox polls 1/second per device. Exceeding returns `429` with `RATE_LIMITED`.
-- Headers: `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, plus a Content-Security-Policy allowing only self, the CKB RPC and Bottle WSS.
+- Headers: `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, plus a Content-Security-Policy: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://testnet.ckbapp.dev https://testnet.ckb.dev wss://bottle.fiber.channel; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'` (fiber-js needs WASM compilation and blob workers; verified in Task 1/2).
 
 ## Privacy
 - Data collected: Fiber pubkeys, CKB lock hashes, rental and payment metadata, prices. Purpose: running rentals and receipts.

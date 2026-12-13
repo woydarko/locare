@@ -40,8 +40,8 @@ Single source of truth for `/hackaton`. Update at every phase change and checkpo
 - AI: n.a. (no AI feature planned)
 
 ## Phase cursor and clock
-Current phase: 4 build (not started: waiting for Herdr setup)
-Last updated: 2026-12-13 19:37 +0700 (plan approved; execution via Herdr subagents)
+Current phase: 4 build
+Last updated: 2026-12-13 19:43 +0700 (Task 0 done; T3 reviewer thread running)
 
 | Phase | Status | Budget | Planned start -> end | Actual end | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -79,7 +79,10 @@ Over-budget warnings sent: none
 
 ## Execution setup (user decision 2026-12-13)
 - Initial commit + worktree `feat/locare-mvp` approved (plan Task 0).
-- Run agents in **Herdr desktop** (terminal workspace manager): orchestrator = Claude Code session running inside a Herdr pane (`HERDR_ENV=1`).
+- Herdr could not be driven from this session (not inside a Herdr pane). Switched to **T3 Code** (user OK): orchestrator = this Claude session; agents run as T3 threads in project `ef0a7d4e-c233-4eed-aa42-f2104a74bdfd`, controlled with `t3 thread start/send/show`.
+- Reviewer thread: `mcp:ed5d2c61-0aaa-40de-9a5d-157004af657c` (claudeAgent / claude-opus-5-5, effort=high).
+- Creative thread: blocked - T3 provider instance `antigravity` is disabled for this project (user must enable it in T3 settings).
+- Worktree: `.claude/worktrees/locare-mvp`, branch `worktree-locare-mvp` (native tool name; plan said feat/locare-mvp).
 - Advisor/reviewer: Claude Opus 5.5, high effort (Herdr agent kind `claude`, or `agy --model claude-opus-5-5-high`).
 - Creative agent (UI, pixel art, assets, audio direction): `agy` with model `gemini-pro-orchestrator` (Orchestrator Carbon; variants `-neon`, `-argon` exist).
 - Herdr skill rule: Herdr can only be controlled from inside a Herdr-managed pane.
@@ -94,6 +97,7 @@ Over-budget warnings sent: none
 | Time | Time left | Core done / total | Cut decision |
 | --- | --- | --- | --- |
 | 2026-12-13 19:01 +0700 | 5d 11h 58m | 0 / 0 | none |
+| 2026-12-13 19:43 +0700 | ~5d 11h | 1 / 22 (Task 0) | none |
 
 ## Unresolved
 - Full rules on CKBoost campaign page (starter code / templates allowed?) - owner: user
