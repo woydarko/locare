@@ -41,7 +41,7 @@ Single source of truth for `/hackaton`. Update at every phase change and checkpo
 
 ## Phase cursor and clock
 Current phase: 4 build
-Last updated: 2026-12-13 20:12 +0700 (Task 2 spikes passed: renter->Bottle->owner 1 CKB in 3.7 s, fee 0.005 CKB)
+Last updated: 2026-12-13 20:22 +0700 (Tasks 3-5 done; repo pushed to GitHub)
 
 | Phase | Status | Budget | Planned start -> end | Actual end | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -83,6 +83,7 @@ Over-budget warnings sent: none
 - Reviewer thread: `mcp:ed5d2c61-0aaa-40de-9a5d-157004af657c` (claudeAgent / claude-opus-5-5, effort=high).
 - Creative thread: `mcp:2552b468-929c-476b-a9db-99f2a754c31c` (antigravity / gemini-pro-orchestrator).
 - Art source: Pixel Art Atlas 1.4M (CC0) first; agy generates matching sprites for gaps.
+- GitHub: https://github.com/woydarko/locare (public), `main` pushed from `worktree-locare-mvp` (user approved 2026-12-13).
 - Worktree: `.claude/worktrees/locare-mvp`, branch `worktree-locare-mvp` (native tool name; plan said feat/locare-mvp).
 - Advisor/reviewer: Claude Opus 5.5, high effort (Herdr agent kind `claude`, or `agy --model claude-opus-5-5-high`).
 - Creative agent (UI, pixel art, assets, audio direction): `agy` with model `gemini-pro-orchestrator` (Orchestrator Carbon; variants `-neon`, `-argon` exist).
@@ -101,6 +102,7 @@ Over-budget warnings sent: none
 | 2026-12-13 19:43 +0700 | ~5d 11h | 1 / 22 (Task 0) | none |
 | 2026-12-13 19:51 +0700 | ~5d 11h | 2 / 22 (Task 1 deployed) | none |
 | 2026-12-13 20:12 +0700 | ~5d 10h | 3 / 22 (Task 2: S-1..S-3 passed) | none; Phase A done ahead of 2026-12-14 14:49 target |
+| 2026-12-13 20:22 +0700 | ~5d 10h | 6 / 22 (Tasks 3-5) | none |
 
 ## Unresolved
 - Full rules on CKBoost campaign page (starter code / templates allowed?) - owner: user
