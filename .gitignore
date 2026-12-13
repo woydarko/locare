@@ -10,3 +10,4 @@ dist/
 .DS_Store
 /fiber-hackathon-links.md
 /fiber-hackathon-resources.md
+*.tsbuildinfo
