@@ -1,7 +1,7 @@
 import { ccc } from '@ckb-ccc/core'
 import { packRawSporeData } from '@ckb-ccc/spore/advanced'
 import { describe, expect, it } from 'vitest'
-import { lockHashFromPubkey, parseSporeClusterId, scriptHash, verifyCkbMessage } from './ckb'
+import { ckbPubkey, lockHashFromPubkey, parseSporeClusterId, scriptHash, signCkbMessage, verifyCkbMessage } from './ckb'
 
 const client = new ccc.ClientPublicTestnet()
 const signer = new ccc.SignerCkbPrivateKey(client, `0x${'11'.repeat(32)}`)
@@ -14,6 +14,17 @@ describe('verifyCkbMessage (matches CCC SignerCkbPrivateKey.signMessage)', () =>
     expect(verifyCkbMessage(msg + 'x', sig.signature, sig.identity)).toBe(false)
     const other = await new ccc.SignerCkbPrivateKey(client, `0x${'22'.repeat(32)}`).signMessage(msg)
     expect(verifyCkbMessage(msg, sig.signature, other.identity)).toBe(false)
+  })
+})
+
+describe('signCkbMessage', () => {
+  it('produces exactly what CCC SignerCkbPrivateKey.signMessage produces', async () => {
+    const msg = 'locare:stall:0x01:100000000:open:0x02ab:7'
+    const ours = signCkbMessage(msg, `0x${'11'.repeat(32)}`)
+    const theirs = await signer.signMessage(msg)
+    expect(ours).toBe(theirs.signature)
+    expect(ckbPubkey(`0x${'11'.repeat(32)}`)).toBe(theirs.identity)
+    expect(verifyCkbMessage(msg, ours, theirs.identity)).toBe(true)
   })
 })
 

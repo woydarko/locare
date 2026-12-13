@@ -43,6 +43,16 @@ export function verifyCkbMessage(message: string, signature: string, pubkey: str
   }
 }
 
+/** Compressed secp256k1 public key (0x-hex) of a CKB private key. */
+export const ckbPubkey = (privateKey: string) => toHex(secp256k1.getPublicKey(fromHex(privateKey), true))
+
+/** Same output as CCC `SignerCkbPrivateKey.signMessage`: 65 bytes r|s|recid over hashCkb("Nervos Message:" + message). */
+export function signCkbMessage(message: string, privateKey: string): string {
+  const digest = hashCkb(new TextEncoder().encode(`Nervos Message:${message}`))
+  const sig = secp256k1.sign(digest, fromHex(privateKey), { prehash: false, format: 'recovered' })
+  return toHex(concat(sig.subarray(1), sig.subarray(0, 1)))
+}
+
 /** SporeData molecule table { content_type: Bytes, content: Bytes, cluster_id: BytesOpt } -> cluster id or null. */
 export function parseSporeClusterId(dataHex: string): string | null {
   const d = fromHex(dataHex)

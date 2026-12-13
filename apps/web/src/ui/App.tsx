@@ -6,6 +6,7 @@ import { Button } from './components/Button'
 import { Onboarding } from './onboarding/Onboarding'
 import { Armory } from './armory/Armory'
 import { Budget, type StartedRental } from './armory/Budget'
+import { Stall } from './stall/Stall'
 import type { FiberSession } from '../fiber/session'
 import type { Listing } from '../api/client'
 
@@ -62,7 +63,7 @@ export function App() {
           onStart={(r) => { setRental(r); play() }} /></div>
       )}
       {screen === 'stall' && session && (
-        <div className="overlay"><section className="panel"><p>My Stall: coming in Task 12.</p><Button onClick={() => setScreen('title')}>Back</Button></section></div>
+        <div className="overlay"><Stall session={session} onClose={() => setScreen('title')} /></div>
       )}
     </>
   )
