@@ -5,9 +5,9 @@ describe('budget', () => {
   it('multiplies price by minutes', () => {
     expect(maxCost(100_000_000n, 5)).toBe(500_000_000n)
   })
-  it('reserves 1% of the minute price for routing fees (measured 0.5%), at least 1 shannon', () => {
+  it('reserves 1% of the minute price for routing fees (measured 0.5%), at least 0.01 CKB', () => {
     expect(minuteFeeReserve(100_000_000n)).toBe(1_000_000n)
-    expect(minuteFeeReserve(50n)).toBe(1n)
+    expect(minuteFeeReserve(10_000_000n)).toBe(1_000_000n)
   })
   it('caps minutes by spendable balance and never above 10', () => {
     expect(maxAffordableMinutes(350_000_000n, 100_000_000n)).toBe(3)

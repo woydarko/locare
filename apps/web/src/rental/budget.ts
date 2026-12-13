@@ -1,7 +1,8 @@
 export const MAX_MINUTES = 10
 
 /** Routing-fee reserve per minute: 1% of the price (Bottle charged 0.5% in the spike), at least 1 shannon. */
-export const minuteFeeReserve = (pricePerMin: bigint) => (pricePerMin / 100n > 0n ? pricePerMin / 100n : 1n)
+// shortcut: fee measured only at 1 CKB (0.5%); 0.01 CKB floor covers a fixed fee part until 0.1 CKB is measured live.
+export const minuteFeeReserve = (pricePerMin: bigint) => (pricePerMin / 100n > 1_000_000n ? pricePerMin / 100n : 1_000_000n)
 
 export const maxCost = (pricePerMin: bigint, minutes: number) => pricePerMin * BigInt(minutes)
 

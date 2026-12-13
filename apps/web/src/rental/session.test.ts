@@ -5,7 +5,7 @@ import { RentalSession, type RentalDeps } from './session'
 const HASH = `0x${'aa'.repeat(32)}`
 const PRE = `0x${'bb'.repeat(32)}`
 
-type Script = { invoiceReady?: (minute: number) => boolean; pay?: (minute: number, attempt: number) => 'Success' | 'Failed'; valid?: boolean }
+type Script = { invoiceReady?: (minute: number) => boolean; pay?: (minute: number, attempt: number) => 'Success' | 'Failed'; valid?: boolean; proofFails?: boolean; onGetTick?: () => void }
 
 function setup(script: Script = {}, maxMinutes = 3) {
   let now = 0
@@ -16,9 +16,9 @@ function setup(script: Script = {}, maxMinutes = 3) {
     now: () => now,
     sleep: async (ms) => { now += ms },
     requestTick: async (minute) => { calls.requested.push(minute); return { requestId: `r${minute}` } },
-    getTick: async (minute) => (script.invoiceReady?.(minute) ?? true)
+    getTick: async (minute) => { script.onGetTick?.(); return (script.invoiceReady?.(minute) ?? true)
       ? { status: 'invoiced', invoice: `fibt1-${minute}`, paymentHash: HASH, lastHop: {} }
-      : { status: 'requested' },
+      : { status: 'requested' } },
     validate: async () => script.valid ?? true,
     pay: async (invoice) => {
       const m = minuteOf(invoice)
@@ -28,7 +28,7 @@ function setup(script: Script = {}, maxMinutes = 3) {
       const r = script.pay?.(m, a) ?? 'Success'
       return r === 'Success' ? { status: 'Success', paymentHash: HASH, preimage: PRE, fee: 500_000n } : { status: 'Failed', paymentHash: HASH, error: 'no route' }
     },
-    postProof: async (minute) => { calls.proof.push(minute) },
+    postProof: async (minute) => { calls.proof.push(minute); if (script.proofFails) throw new Error('503') },
   }
   const session = new RentalSession(deps, { rentalId: 'x', gearId: 'storm-spear', maxMinutes, pricePerMin: 100_000_000n })
   const play = async (ms: number) => { for (let t = 0; t < ms; t += 500) { await session.frame(500, true); now += 500 } }
@@ -108,5 +108,23 @@ describe('RentalSession', () => {
     await session.start()
     expect(calls.proof).toEqual([1])
     expect(rentalState.spent).toBe(100_500_000n)
+  })
+
+  it('keeps a paid minute paid when posting the proof fails', async () => {
+    const { session } = setup({ proofFails: true })
+    await session.start()
+    expect(rentalState.active).toBe(true)
+    expect((await session.end())[0]).toMatchObject({ minute: 1, status: 'paid' })
+  })
+
+  it('never pays after the run ended during the invoice wait, and end() returns that minute', async () => {
+    let session!: RentalSession
+    let ended: Promise<unknown> | null = null
+    const h = setup({ onGetTick: () => { ended ??= session.end() } })
+    session = h.session
+    await session.start()
+    const rows = (await ended) as unknown as Awaited<ReturnType<RentalSession['end']>>
+    expect(h.calls.pay).toEqual([])
+    expect(rows[0]).toMatchObject({ minute: 1, status: 'not_charged', error: 'RUN_ENDED' })
   })
 })

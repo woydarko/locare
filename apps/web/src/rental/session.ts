@@ -4,7 +4,7 @@ import { TUNING } from '../game/tuning'
 import { ActiveTimer } from './active-timer'
 import { minuteFeeReserve } from './budget'
 
-export type ReceiptRow = { minute: number; status: 'paid' | 'failed' | 'not_charged'; paymentHash?: string; preimage?: string; fee?: bigint; error?: string }
+export type ReceiptRow = { minute: number; status: 'paid' | 'failed' | 'not_charged'; paymentHash?: string; preimage?: string; fee?: bigint; error?: string; proofSynced?: boolean }
 type Payment = { status: 'Success' | 'Failed'; paymentHash?: string; preimage?: string; fee?: bigint; error?: string }
 
 export type RentalDeps = {
@@ -28,6 +28,7 @@ export class RentalSession {
   private rows: ReceiptRow[] = []
   private paidMinutes = 0
   private busy = false
+  private inflight: Promise<boolean> | null = null
   private stopped = false
 
   constructor(private deps: RentalDeps, private plan: RentalPlan) {
@@ -35,7 +36,7 @@ export class RentalSession {
   }
 
   async start() {
-    const ok = await this.payMinute(1)
+    const ok = await (this.inflight = this.payMinute(1))
     if (ok) rentalState.active = true
     else { this.stopped = true; rentalState.message = 'Rental did not start. No charge.' }
   }
@@ -49,7 +50,7 @@ export class RentalSession {
     if (this.paidMinutes >= this.plan.maxMinutes) { this.fade('Rental time used'); return }
     this.busy = true
     rentalState.pending = true
-    const ok = await this.payMinute(this.paidMinutes + 1)
+    const ok = await (this.inflight = this.payMinute(this.paidMinutes + 1))
     rentalState.pending = false
     this.busy = false
     if (!ok) this.fade('Rental ended: payment failed. No further charges.')
@@ -60,9 +61,11 @@ export class RentalSession {
     if (rentalState.fading) rentalState.active = false
   }
 
+  /** Stops further charges and waits for an in-flight minute so the receipt is complete. */
   async end(): Promise<ReceiptRow[]> {
     this.stopped = true
     rentalState.active = false
+    await this.inflight
     return [...this.rows]
   }
 
@@ -85,15 +88,20 @@ export class RentalSession {
       if (tick.status !== 'invoiced' || !tick.invoice || !tick.paymentHash) return fail('not_charged', 'NO_INVOICE')
       const expected = { amount: this.plan.pricePerMin, paymentHash: tick.paymentHash }
       if (!(await this.deps.validate(tick.invoice, expected))) return fail('failed', 'INVOICE_MISMATCH')
+      if (this.stopped) return fail('not_charged', 'RUN_ENDED')
       const maxFee = minuteFeeReserve(this.plan.pricePerMin)
       let p = await this.deps.pay(tick.invoice, tick.lastHop, maxFee)
       if (p.status !== 'Success') p = await this.deps.pay(tick.invoice, tick.lastHop, maxFee) // one immediate retry (Review Focus 4)
       if (p.status !== 'Success' || !p.preimage) return fail('failed', p.error ?? 'PAYMENT_FAILED', { paymentHash: tick.paymentHash })
-      await this.deps.postProof(minute, tick.paymentHash, p.preimage)
-      this.rows.push({ minute, status: 'paid', paymentHash: tick.paymentHash, preimage: p.preimage, fee: p.fee })
+      // Paid is paid: record it before the best-effort proof post, which must never fail the minute.
+      const row: ReceiptRow = { minute, status: 'paid', paymentHash: tick.paymentHash, preimage: p.preimage, fee: p.fee, proofSynced: false }
+      this.rows.push(row)
       this.paidMinutes = minute
       rentalState.minutesPaid = minute
       rentalState.spent += this.plan.pricePerMin + (p.fee ?? 0n)
+      for (let attempt = 0; attempt < 3 && !row.proofSynced; attempt++) {
+        try { await this.deps.postProof(minute, tick.paymentHash, p.preimage); row.proofSynced = true } catch { await this.deps.sleep(500 * (attempt + 1)) }
+      }
       return true
     } catch (e) {
       return fail('failed', (e as Error).message)

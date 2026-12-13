@@ -36,8 +36,8 @@ export function App() {
     const onEnd = async () => {
       const r = runtime.current
       runtime.current = null
-      const rows = r ? await r.end() : []
-      setReceipt((prev) => ({ gearId: prev?.gearId ?? null, pricePerMin: prev?.pricePerMin ?? 0n, rows }))
+      const rows = r ? await r.end() : null
+      setReceipt((prev) => ({ gearId: prev?.gearId ?? null, pricePerMin: prev?.pricePerMin ?? 0n, rows: rows ?? prev?.rows ?? [] }))
       resetRentalState()
       setScreen('summary')
     }
@@ -59,6 +59,14 @@ export function App() {
     runtime.current = rt
     setReceipt({ gearId: r.listing.gearId as GearId, pricePerMin: r.pricePerMin, rows: [] })
     await rt.start()
+    // Skipped by "Play without gear" meanwhile: the run already started.
+    if (runtime.current === rt) game.current?.scene.start('Run')
+  }
+  const playWithoutGear = () => {
+    const rt = runtime.current
+    runtime.current = null
+    void rt?.end().then((rows) => setReceipt((r) => (r ? { ...r, rows } : r)))
+    resetRentalState()
     game.current?.scene.start('Run')
   }
   const needFiber = (target: Screen) => { if (session) setScreen(target); else { setAfter(target); setScreen('onboarding') } }
@@ -91,7 +99,7 @@ export function App() {
           onStart={(r) => void startRental(r)} /></div>
       )}
       {screen === 'starting' && (
-        <div className="overlay"><section className="panel"><h2>Paying minute 1...</h2><p className="muted">Your gear unlocks as soon as the first minute is paid over Fiber (a few seconds).</p></section></div>
+        <div className="overlay"><section className="panel"><h2>Paying minute 1...</h2><p className="muted">Your gear unlocks as soon as the first minute is paid over Fiber (a few seconds).</p><Button variant="secondary" onClick={playWithoutGear}>Play without gear</Button></section></div>
       )}
       {screen === 'summary' && receipt && (
         <div className="overlay"><Summary gearId={receipt.gearId} pricePerMin={receipt.pricePerMin} rows={receipt.rows} onAgain={play} onArmory={() => setScreen('armory')} /></div>

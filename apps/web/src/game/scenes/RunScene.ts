@@ -16,6 +16,7 @@ export class RunScene extends Phaser.Scene {
   private meter!: RentalMeter
   private activeMs = 0
   private spearCount = 0
+  private cleared = false
   private pause = createPauseController((e) => this.onPauseEvent(e))
   private overlay?: Phaser.GameObjects.Container
   constructor() { super('Run') }
@@ -24,6 +25,7 @@ export class RunScene extends Phaser.Scene {
     this.pause = createPauseController((e) => this.onPauseEvent(e))
     this.activeMs = 0
     this.spearCount = 0
+    this.cleared = false
     this.physics.world.setBounds(16, 16, GAME_WIDTH - 32, GAME_HEIGHT - 32)
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH - 32, GAME_HEIGHT - 32, 0x2e2a3a).setStrokeStyle(2, 0x3a3547)
     this.add.text(4, 2, 'WASD move  J attack  K/Space dodge  L skill  Esc/P pause', { fontFamily: 'monospace', fontSize: '8px', color: '#A79F8F' })
@@ -55,7 +57,7 @@ export class RunScene extends Phaser.Scene {
       this.spearCount = r.count
       if (r.chain) this.chain(hits[0])
     }
-    if (this.dummies.every((d) => d.hp <= 0)) gameEvents.emit('room:cleared')
+    if (!this.cleared && this.dummies.every((d) => d.hp <= 0)) { this.cleared = true; gameEvents.emit('room:cleared') }
   }
 
   private inArc(origin: Phaser.Math.Vector2, facing: Phaser.Math.Vector2, d: Dummy, range: number) {
