@@ -1,0 +1,65 @@
+# Testing
+
+## Goals and scope
+Before the demo: the golden path (PRD F-04 -> F-05 -> F-06/F-07 -> F-09 -> F-10) works end to end on testnet from a clean browser profile; the game (F-01, F-02, F-03, F-12) is fun and stable without any network; security rules in SECURITY.md hold (permissions, signatures, receipts, secrets).
+
+## Test layers
+- Unit (Vitest, proposal): rental budget math, tick scheduling (active-play timer, pause), receipt signing/verification, price and hash validation, DOB content parsing, gear effect rules, `tuning.ts` invariants.
+- Integration (Vitest + Miniflare/local D1, proposal): API routes (permission checks, rate limits, tick state machine, heartbeat expiry, proof verification).
+- Spikes (manual, scripted where possible): S-1..S-5 against testnet + Bottle, results recorded below.
+- End-to-end (Playwright, proposal): title -> run starts without wallet; Armory renders listings from a mocked API; full rental flow on testnet run manually in rehearsals (real payments cannot be fully automated reliably).
+- Manual: playtests (fun, controls, readability), accessibility (keyboard, contrast, reduced motion), demo rehearsals x5.
+
+## Acceptance test matrix
+| Feature/risk | Scenario | Expected result | Layer | Status |
+| --- | --- | --- | --- | --- |
+| F-01 | Fresh profile, click Play | Run starts < 60 s, no wallet prompt | E2E | Not run |
+| F-01 | Network disconnected after load | Run playable to the end | Manual | Not run |
+| F-02 | Dodge through an enemy attack during i-frames | No damage taken | Unit (combat rules) + Manual | Not run |
+| F-02 | Busiest room frame time | < 16.7 ms average on demo laptop | Manual (profiler) | Not run |
+| F-03 | Screen shake Off | No camera shake | Manual | Not run |
+| F-04 | Funded burner completes onboarding | Channel to Bottle reaches CHANNEL_READY, spendable balance shown | Manual (testnet) | Not run |
+| F-04 | Faucet not yet arrived | "Waiting for funds", no channel opened | Unit (state machine) | Not run |
+| F-05 | Spore outside Locare cluster | Never listed | Unit + Integration | Not run |
+| F-05 | Owner moved the item | Listing removed on refresh; rental blocked | Integration | Not run |
+| F-06 | Budget 3 min, play 2.5 min | At most 3 ticks, never more than budget | Unit | Not run |
+| F-06 | Pause 2 min | No tick during pause | Unit | Not run |
+| F-07 | Tick not accepted in 20 s | Gear stays until room cleared, then fades; no more ticks | Unit + Manual | Not run |
+| F-07 | Tampered receipt | Rejected by client; gear not enabled | Unit | Not run |
+| F-08 | Owner sets price and Open | Listing visible within 5 s | Integration | Not run |
+| F-08 | Non-owner tries to list | `NOT_OWNER`, nothing stored | Integration | Not run |
+| F-08 | Price outside 0.1-10 CKB | `INVALID_PRICE` | Integration | Not run |
+| F-09 | Owner closes tab during an active rental | Listing Closed within 15 s; next minute not charged; gear fades after room | Integration + Manual | Not run |
+| F-06 | Renter pays owner invoice through Bottle with last-hop hint | Payment Success; owner balance +amount (spike S-1) | Spike (testnet) | Not run |
+| F-10 | Run with 3 paid minutes | Summary lists 3 hashes with statuses matching SDK records | Manual + Unit (formatting) | Not run |
+| F-11 | Mint storm-spear to address A | Spore in A's cells with Locare cluster ID | Manual (testnet) | Not run |
+| F-12 | Volume 0 | No sound on tick | Manual | Not run |
+| Permissions | Renter reads another device's rental | 404, no data leaked | Integration | Not run |
+| Permissions | Missing/invalid API key | 401 | Integration | Not run |
+| Isolation | Owner reads earnings of another owner | Empty/denied | Integration | Not run |
+| Invoice integrity | Owner client returns invoice with wrong amount/hash | Rejected, tick fails safely | Integration | Not run |
+| Abuse | 6 registrations from one IP in an hour | 6th gets 429 | Integration | Not run |
+| Secrets | Built web bundle | No admin key or API pepper; only the user's locally generated keys at runtime | Script (grep) | Not run |
+| Proof | Renter posts preimage that does not hash to the payment hash | `BAD_PROOF`, tick not paid | Integration | Not run |
+| Spike S-2 | Two identities (profiles/machines) online at once | Both nodes run; payments both ways | Spike | Not run |
+| Spike S-3 | Bottle auto-accept, contribution, fee per minute | Numbers recorded in DEPLOYMENTS.md | Spike | Not run |
+| Spike S-4 | Hosted URL on Cloudflare Pages with COOP/COEP | Browser node connects to Bottle from the hosted site | Spike | Not run |
+
+## Fixtures and environments
+- Synthetic users: burner identities "renter-1", "owner-1", "owner-2" created per environment; never reused on mainnet.
+- External services: unit/integration tests mock the browser node behind the `fiber/` module interface and run the API on local D1; spikes and rehearsals use real browser nodes, Bottle and CKB testnet.
+- Reset/isolation: in-memory SQLite per test; demo DB reset with `rm locare.db` before rehearsal 1; browser profiles cleared for "fresh user" checks.
+
+## Verified commands
+- Unit/integration: Not configured
+- End-to-end: Not configured
+- Build/type check: Not configured
+
+## Release criteria
+- All Must features' happy-path scenarios Passed on the demo environment; permission and secret-scan rows Passed.
+- Any failing Must scenario has either a fix or a documented fallback in STATE.md and is disclosed in the README "real vs mocked" section.
+- 5 demo rehearsals logged in `docs/DEMO.md`.
+- Owner: builder.
+
+## Results
+No tests have run yet (Phase 2). Record each execution here: date, command, result, failures, untested limitations. Keep Not run distinct from Passed.

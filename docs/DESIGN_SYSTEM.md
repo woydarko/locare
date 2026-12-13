@@ -1,0 +1,179 @@
+# Design System
+
+## Design direction
+- Brand attributes: **warm** (torchlight, parchment, coins), **crisp** (pixel-perfect, readable at a glance), **trustworthy** (receipts and statuses always visible and honest).
+- Supported devices: desktop browsers (Chrome, Edge, Firefox latest) at 1280x720 and up, keyboard + mouse. Menus must stay usable down to 390 px width (layout must not break), but gameplay is desktop-only.
+- References (borrow, do not copy): classic top-down action-adventure readability (clear silhouettes, telegraphed attacks); cozy pixel games' warm UI panels; Fiber tutorial pages' channel-stage progress lists (for onboarding).
+
+## UI tokens
+Proposal - needs approval. Contrast values are to be verified with a checker in Phase 5.
+| Token | Value | Usage |
+| --- | --- | --- |
+| color.background | #14121A | Page and game letterbox |
+| color.surface | #221F2B | Panels, cards |
+| color.surface.raised | #2E2A3A | Hovered/selected cards, dialogs |
+| color.border | #3A3547 | Panel borders (2 px, pixel style) |
+| color.text | #F2E9D8 | Primary copy (parchment) |
+| color.text.muted | #A79F8F | Secondary copy |
+| color.primary | #F2A541 | Main actions, torchlight accent |
+| color.accent | #4FB3A9 | Info, pickups, "Authentic" badge |
+| color.success | #7BC96F | Paid, Ready |
+| color.warning | #F2C14E | Pending |
+| color.error | #E5534B | Failed, danger telegraphs (always with a text label) |
+| color.focus | #8FD3FF | Focus ring (2 px outline + 2 px offset) |
+| rarity.uncommon / rare / epic | #A8D46F / #5AA9E6 / #C17BE8 | Always paired with the rarity word |
+| font.display | "Pixelify Sans" 700, 32/40 px | Titles (OFL, self-hosted) |
+| font.body | "Pixelify Sans" 400, 16/24 px | Body copy |
+| font.mono | "JetBrains Mono" 400, 13/20 px | Payment hashes, addresses |
+| space.unit | 4 px (scale 4, 8, 12, 16, 24, 32, 48) | All spacing |
+| radius.control | 0 px (square pixel corners) | Buttons, inputs, cards |
+| border.width | 2 px | All pixel borders |
+
+## Layout rules
+- Game canvas: internal 320x180, integer scale to the largest fit (x4 at 1280x720, x6 at 1920x1080), centered, letterboxed with `color.background`.
+- Overlay screens (React) sit above the canvas in a centered column, max width 960 px, 24 px gutters; breakpoints 390, 768, 1280.
+- Grid: Armory uses a responsive card grid (1 column < 768, 2 columns < 1280, 3 columns >= 1280).
+- Mobile behavior: menus stack vertically; a notice says "Best played on desktop with a keyboard".
+
+## Components
+All states: default, hover, focus, disabled, loading, success, error.
+- **Primary button**: `color.primary` fill, `color.background` text, 2 px border, 12x24 px padding; hover lightens 8%; focus ring `color.focus`; disabled 40% opacity + `aria-disabled`; loading shows a 3-dot pixel spinner and keeps width.
+- **Secondary button**: transparent, `color.border` outline, `color.text`.
+- **Gear card**: 16x16 sprite at 4x, name, rarity word + color chip, effect one-liner, price "1.0 CKB / min", owner status pill (Open = success, Closed = muted), "Authentic" badge (accent) with tooltip "Verified on CKB: Locare collection".
+- **Status pill**: icon + word, never color alone.
+- **Stage list** (onboarding/channel opening): ordered steps with done/current/pending markers and plain-language labels.
+- **Form field**: label above, helper text below, error text in `color.error` with an icon, `aria-describedby` linking.
+- **Toast**: bottom-right, 4 s, used for payment confirmations outside a run.
+- **HUD rental meter** (in Phaser, not React): 16x16 gear icon + ring that fills over 60 s of active play; coin float "+1 min"; amber pulse when pending.
+
+## Accessibility
+- Keyboard: every menu reachable by Tab/Shift+Tab and arrow keys; Enter confirms; Esc closes dialogs and pauses the game; visible focus ring always.
+- Contrast: text >= 4.5:1, large text >= 3:1, verified with a contrast checker in Phase 5 (results recorded below).
+- Semantic labels: buttons have text; icons have `aria-label`; payment statuses are text.
+- Motion: respect `prefers-reduced-motion` (disable screen shake and menu slide animations by default when set); settings toggles for screen shake and flashes.
+
+## Screen states
+| Screen | Empty | Loading | Error | Populated |
+| --- | --- | --- | --- | --- |
+| Armory | "No gear for rent right now. Play with the Vault Blade." | Skeleton cards | "Rentals unavailable. You can still play." + retry | Gear grid |
+| Onboarding | - | Stage list with current step | Step-specific fix ("Faucet funds not arrived yet: retry") | Ready summary |
+| My Stall | "You don't own Locare gear yet." | Skeleton | "Cannot reach chain" / "Cannot receive yet" with fix | Gear list + earnings |
+| Run summary | - | "Finalizing payments..." | Lists failed minutes honestly | Score + receipt |
+
+## Approval
+Design owner: user. Source of truth: this file and `docs/GDD.md` (art direction). Status: Proposal - needs approval.
+
+---
+
+## Hackathon UI addendum
+
+### 1. Screen inventory
+| Screen | PRD journey / feature | Purpose | Key components | States | Wireframe |
+| --- | --- | --- | --- | --- | --- |
+| Title | J1 / F-01 | Start playing fast | Logo, Play, Armory, My Stall, Settings | default | W1 |
+| Run (HUD) | J1, J2 / F-01, F-02, F-07 | Play | Hearts, floor/room, rental meter, pause | playing, paused, pending, faded | W2 |
+| Armory | J2 / F-05 | Choose gear to rent | Gear cards, filter by slot, preview | empty, loading, error, populated | W3 |
+| Budget + Onboarding | J2 / F-04, F-06 | Set max minutes; join Fiber if needed | Slider, cost box, stage list, faucet link | waiting funds, opening, ready, error | W4 |
+| Run summary | J2 / F-10 | Score and receipt | Stats, payment list, Play again | finalizing, done, partial failure | W5 |
+| My Stall | J3, J4 / F-08, F-09 | Owner listing and earnings (tab must stay open) | Gear list, price field, Open/Closed toggle, live earnings, receiving capacity | empty, receiving full, populated, live | W6 |
+| Settings | F-03, F-12 | Audio and comfort | Sliders, toggles | default | - |
+
+### 2. Flow
+Golden path: Title -> Armory -> select Storm Spear -> Budget (5 min) -> Onboarding (if first time) -> Run (meter ticks each minute) -> Boss -> Summary with receipt -> Title.
+Owner path: Title -> My Stall -> Onboarding -> set price -> Open -> keep tab open -> coins drop in live per paid minute -> Closed.
+Main failure branch: tick not accepted -> HUD amber pulse -> room cleared -> gear fades -> run continues -> Summary lists the failed minute.
+
+### 3. Wireframes (ASCII, golden path first)
+W3 Armory:
+```
++--------------------------------------------------------------+
+| LOCARE  ARMORY                          Channel: 42.0 CKB  [x]|
+| [All] [Weapons] [Trinkets]                                    |
+| +------------------+ +------------------+ +------------------+|
+| | [spear 64px]     | | [keris 64px]     | | [shield 64px]    ||
+| | Storm Spear      | | Ember Keris      | | Rattan Ward      ||
+| | EPIC             | | RARE             | | RARE             ||
+| | Chain lightning  | | Fire trail dodge | | Reflect shots    ||
+| | 1.0 CKB / min    | | 0.8 CKB / min    | | 0.5 CKB / min    ||
+| | (o) Open  [Auth] | | (o) Open  [Auth] | | ( ) Closed       ||
+| | [ Rent ]         | | [ Rent ]         | | [ unavailable ]  ||
+| +------------------+ +------------------+ +------------------+|
++--------------------------------------------------------------+
+```
+W4 Budget + Onboarding:
+```
+Rent Storm Spear              Max minutes: [-] 5 [+]
+Max cost: 5.0 CKB + fees ~0.05 CKB   Your channel: 42.0 CKB
+[ Start run ]
+-- first time only --
+Join Fiber (about 2 min)
+ [x] Create game wallet
+ [>] Get test CKB  (address ckt1...  [Copy] [Open faucet])  Waiting for funds...
+ [ ] Connect to Fiber network (Bottle)
+ [ ] Open payment channel (500 CKB locked; 400 spendable, refundable on close)
+```
+W2 Run HUD:
+```
+<3<3<3<3<3<3                 Floor 2 - Room 3
+(game 320x180)
+[spear] (ring 0:42)  4 min paid  4.0 CKB
+```
+W5 Summary:
+```
+VAULT CLEARED   Time 3:58   Score 12,400   Rooms 15/15
+Rented: Storm Spear  Minutes paid 4  Spent 4.00 CKB  Fees 0.02 CKB
+ min 1  Success  0x9f3a...  | min 2  Success  0x1b77...
+ min 3  Paid     0x6c20...  | min 4  Not charged (owner closed stall)
+Proof: each paid minute's preimage hashes to its payment hash [details]
+[ Play again ]  [ Armory ]
+```
+W6 My Stall:
+```
+MY STALL   Status: (o) Open ( ) Closed   Can receive: 120 CKB   Keep this tab open to earn
+Storm Spear #3   Price [1.0] CKB/min   Rented now: yes
+Earnings today: 12.0 CKB   Renting now: Storm Spear (renter 0x02ab..)
+ 12:01 min 4  Paid  1.0 | 12:00 min 3  Paid  1.0 ...
+```
+
+### 4. Type scale
+Pixelify Sans (OFL, self-hosted, fallback `ui-monospace, monospace`): h1 32/40, h2 24/32, h3 20/28, h4 18/24, body 16/24, small 14/20, caption 12/16. Weights 400 and 700 only. Max line length 70 characters. In-game text uses a bitmap pixel font at 1x internal resolution (CC0 font, to be chosen).
+
+### 5. Color roles
+See UI tokens. Decision: dark theme only. Contrast checks (to run in Phase 5): text on background, text.muted on surface, primary button text on primary, error text on surface, warning text on surface.
+
+### 6. Spacing and grid
+Base 4 px; scale 4/8/12/16/24/32/48; container 960 px; breakpoints 390/768/1280; mobile-first CSS.
+
+### 7. Icons and imagery
+One pixel icon set drawn at 16x16 (coin, heart, lock, check, clock, warning, chain-link for Fiber). Gear sprites 16x16 original. Base tiles/characters from CC0 packs (license verified and listed in `apps/web/public/assets/LICENSES.md`). Logo: "LOCARE" pixel wordmark with a coin replacing the O.
+
+### 8. Motion
+Tokens: `motion.fast` 120 ms, `motion.base` 200 ms, easing `steps(4)` for pixel UI, `ease-out` for overlays. Animate: card hover lift (2 px), coin float, stage list progress, toasts. Reduced motion: no lifts, no slides, instant swaps; game screen shake off. Wow moment: split screen, each paid minute fires a coin from the renter's HUD and drops it into the owner's earnings counter at the same moment (W2 + W6).
+
+### 9. Voice and copy
+Tone: friendly guild clerk, short and clear. Buttons are verbs ("Rent", "Start run", "Open stall"). Errors: what happened + what to do ("Payment for minute 3 didn't go through. Your gear stays until this room is cleared. No more charges."). Never say "transaction failed" without a next step. Wallet copy: "game wallet (test network only)". Payment states: "Paid", "Pending", "Not charged", "Failed".
+
+### 10. Demo conditions
+Laptop 1920x1080 browser at 100% zoom, screen recording at 1080p; two browser profiles side by side for renter and owner (or two machines). Network: hotel/home Wi-Fi; recorded fallback video ready. Text legible at 1080p recording (min 16 px UI text).
+
+### 11. Component inventory
+UI library: none (plain React + CSS variables for tokens). Custom components in `apps/web/src/ui/components/`: Button, GearCard, StatusPill, StageList, Slider, Toast, Panel, ReceiptList. Game HUD components in `apps/web/src/game/hud/`.
+
+### 12. Do / Don't
+- Do use tokens only (CSS variables / `theme.ts`); no inline hex colors.
+- Do keep pixel art at integer scale with nearest-neighbor filtering.
+- Do pair every status color with a word or icon.
+- Do ship empty/loading/error states with every screen.
+- Do keep the payment UI out of the player's way during combat.
+- Don't add a UI component library or new fonts without approval.
+- Don't show raw errors or stack traces to players.
+- Don't block gameplay on network calls.
+- Don't animate anything when reduced motion is on, except essential state changes.
+- Don't use red/green alone to signal success/failure.
+
+### 13. Design decisions log
+| Date | Decision | Reason |
+| --- | --- | --- |
+| 2026-12-13 | Dark theme only, warm torchlight palette | Matches dungeon setting, single theme saves time |
+| 2026-12-13 | React overlays + Phaser canvas | Forms easier in DOM; game in canvas |
+| 2026-12-13 | Pixelify Sans for UI | Pixel look with better readability than 8x8 fonts (Proposal) |
