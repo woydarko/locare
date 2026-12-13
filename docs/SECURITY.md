@@ -31,7 +31,7 @@ Testnet-only hackathon product. No real funds. Even so, keys and tokens are hand
 | View earnings | no | no | own stalls only |
 
 - Ownership checks: every stall update and rental start re-reads the Spore cell from CKB and compares lock hash and cluster ID.
-- Recovery and revocation: lost browser profile = lost burner keys and testnet funds (documented). A Fiber pubkey can be registered only once (`409 ALREADY_REGISTERED`), because pubkeys are public and re-registration would let anyone take over a device; the client stores its API key next to its profile. A device key can be revoked by deleting its row.
+- Recovery and revocation: lost browser profile = lost burner keys and testnet funds (documented). Every registration creates a new device row and key; the Fiber pubkey sent at registration is public and unverified, so it is never used for authorization (payee identity comes from the CKB-signed stall listing). The API fails closed with `SERVER_MISCONFIGURED` if `API_KEY_PEPPER` is missing or shorter than 32 characters. A device key can be revoked by deleting its row.
 
 ### Trust assumptions (stated honestly to judges)
 - The API never holds money, keys or preimages before payment; it only relays invoice requests and stores proofs. A malicious API could deny service or hide listings, not steal funds.

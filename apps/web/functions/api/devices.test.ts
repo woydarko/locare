@@ -27,13 +27,22 @@ describe('POST /api/devices', () => {
     expect(res.status).toBe(200)
   })
 
-  it('refuses to re-register a known pubkey (pubkeys are public) and keeps the original key valid', async () => {
+  it('lets the same pubkey register again (lost response, other tab) with a new key; old key stays valid', async () => {
     const first = (await (await register({ fiberPubkey: pubkey(7) }, '7.7.7.7')).json()) as { apiKey: string }
     const again = await register({ fiberPubkey: pubkey(7) }, '8.8.8.8')
-    expect(again.status).toBe(409)
-    expect(await again.json()).toEqual({ error: { code: 'ALREADY_REGISTERED', message: expect.any(String) } })
-    const who = await requireDevice(new Request('https://x', { headers: { Authorization: `Bearer ${first.apiKey}` } }), env)
-    expect(who).toMatchObject({ fiberPubkey: pubkey(7) })
+    expect(again.status).toBe(200)
+    const second = (await again.json()) as { apiKey: string }
+    expect(second.apiKey).not.toBe(first.apiKey)
+    for (const key of [first.apiKey, second.apiKey]) {
+      const who = await requireDevice(new Request('https://x', { headers: { Authorization: `Bearer ${key}` } }), env)
+      expect(who).toMatchObject({ fiberPubkey: pubkey(7) })
+    }
+  })
+
+  it('rejects unknown body fields', async () => {
+    const res = await register({ fiberPubkey: pubkey(30), deviceId: 'x' }, '4.4.4.4')
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: { code: 'BAD_REQUEST', message: expect.any(String) } })
   })
 
   it('rejects a malformed pubkey with BAD_PUBKEY', async () => {
@@ -47,6 +56,14 @@ describe('POST /api/devices', () => {
     for (let i = 0; i < 6; i++) statuses.push((await register({ fiberPubkey: pubkey(20 + i) }, '3.3.3.3')).status)
     expect(statuses.slice(0, 5)).toEqual([200, 200, 200, 200, 200])
     expect(statuses[5]).toBe(429)
+  })
+})
+
+describe('server configuration', () => {
+  it('fails closed with SERVER_MISCONFIGURED when the pepper is missing or short', async () => {
+    const res = await onRequestPost({ env: { ...env, API_KEY_PEPPER: 'short' }, request: new Request('https://x', { method: 'POST', body: '{}' }) } as never)
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({ error: { code: 'SERVER_MISCONFIGURED', message: expect.any(String) } })
   })
 })
 

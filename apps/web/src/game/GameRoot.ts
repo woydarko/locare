@@ -5,7 +5,7 @@ import { RunScene } from './scenes/RunScene'
 import { SummaryScene } from './scenes/SummaryScene'
 import { TitleScene } from './scenes/TitleScene'
 
-export function createGame(parent: HTMLElement): Phaser.Game {
+export function createGame(parent: HTMLElement): { game: Phaser.Game; dispose: () => void } {
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
@@ -18,6 +18,16 @@ export function createGame(parent: HTMLElement): Phaser.Game {
     scale: { mode: Phaser.Scale.NONE, zoom: computeScale(innerWidth, innerHeight) },
     scene: [BootScene, TitleScene, RunScene, SummaryScene],
   })
-  addEventListener('resize', () => game.scale.setZoom(computeScale(innerWidth, innerHeight)))
-  return game
+  const onResize = () => game.scale.setZoom(computeScale(innerWidth, innerHeight))
+  const noMenu = (e: Event) => e.preventDefault()
+  addEventListener('resize', onResize)
+  parent.addEventListener('contextmenu', noMenu)
+  return {
+    game,
+    dispose: () => {
+      removeEventListener('resize', onResize)
+      parent.removeEventListener('contextmenu', noMenu)
+      game.destroy(true)
+    },
+  }
 }

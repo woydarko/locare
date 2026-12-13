@@ -3,7 +3,7 @@ import { isInvulnerable, nextCombo, type PlayerTimers } from '../logic/combat'
 import { InputBuffer } from '../logic/input-buffer'
 import { TUNING } from '../tuning'
 
-type Action = 'attack' | 'dodge'
+type Action = 'attack' | 'dodge' | 'skill'
 
 /** Greybox player: real movement, dodge-roll and combo rules; sprites arrive with the art pass. */
 export class Player extends Phaser.GameObjects.Rectangle {
@@ -17,7 +17,7 @@ export class Player extends Phaser.GameObjects.Rectangle {
   private dodgeDir = new Phaser.Math.Vector2()
   private buffer = new InputBuffer<Action>(TUNING.player.inputBufferMs)
   private keys: Record<string, Phaser.Input.Keyboard.Key>
-  readonly onAttack = new Phaser.Events.EventEmitter() // 'swing' (origin, facing, damage)
+  readonly onAttack = new Phaser.Events.EventEmitter() // 'swing' (origin, facing, damage), 'skill' (facing)
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 10, 12, 0x5aa9e6)
@@ -25,11 +25,15 @@ export class Player extends Phaser.GameObjects.Rectangle {
     scene.add.existing(this)
     scene.physics.add.existing(this)
     this.body.setCollideWorldBounds(true)
-    this.keys = scene.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,K,SPACE') as Record<string, Phaser.Input.Keyboard.Key>
+    this.keys = scene.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,K,L,SPACE') as Record<string, Phaser.Input.Keyboard.Key>
     scene.input.keyboard!.on('keydown-J', () => this.buffer.push('attack', scene.time.now))
     scene.input.keyboard!.on('keydown-K', () => this.buffer.push('dodge', scene.time.now))
     scene.input.keyboard!.on('keydown-SPACE', () => this.buffer.push('dodge', scene.time.now))
-    scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => p.leftButtonDown() && this.buffer.push('attack', scene.time.now))
+    scene.input.keyboard!.on('keydown-L', () => this.buffer.push('skill', scene.time.now))
+    scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (p.leftButtonDown()) this.buffer.push('attack', scene.time.now)
+      if (p.rightButtonDown()) this.buffer.push('skill', scene.time.now)
+    })
   }
 
   get invulnerable() { return isInvulnerable(this.timers, this.scene.time.now) }
@@ -62,6 +66,8 @@ export class Player extends Phaser.GameObjects.Rectangle {
       this.swingUntil = now + TUNING.player.vaultBlade.swingMs
       this.onAttack.emit('swing', new Phaser.Math.Vector2(this.x, this.y), this.facing.clone(), damage)
     }
+    // Gear skill (e.g. Rattan Ward block) is wired in Task 13/21; until then it is a buffered no-op.
+    if (this.buffer.consume('skill', now)) this.onAttack.emit('skill', this.facing.clone())
     const slow = now < this.swingUntil ? 0.35 : 1
     this.body.setVelocity(input.x * TUNING.player.speed * slow, input.y * TUNING.player.speed * slow)
     this.setAlpha(this.invulnerable ? 0.5 + 0.5 * Math.sin(now / 40) : 1)

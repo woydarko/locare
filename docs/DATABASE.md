@@ -16,7 +16,7 @@
 ## Schema
 - `devices`
   - `device_id TEXT PRIMARY KEY` (random UUID)
-  - `fiber_pubkey TEXT NOT NULL UNIQUE` (33-byte compressed secp256k1, hex)
+  - `fiber_pubkey TEXT NOT NULL` (33-byte compressed secp256k1, hex; unverified and informational only, never used for authorization; indexed, not unique)
   - `api_key_hash TEXT NOT NULL UNIQUE` (SHA-256 of the API key; raw key never stored)
   - `ckb_lock_hash TEXT NULL` (set after the device proves control of a CKB address)
   - `created_at INTEGER NOT NULL`

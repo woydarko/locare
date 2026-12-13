@@ -1,11 +1,13 @@
 -- Locare D1 schema (docs/DATABASE.md). Applied with: wrangler d1 execute locare --file schema.sql
+-- devices.fiber_pubkey is unverified and informational only (pubkeys are public); never used for authorization.
 CREATE TABLE IF NOT EXISTS devices (
   device_id TEXT PRIMARY KEY,
-  fiber_pubkey TEXT NOT NULL UNIQUE,
+  fiber_pubkey TEXT NOT NULL,
   api_key_hash TEXT NOT NULL UNIQUE,
   ckb_lock_hash TEXT,
   created_at INTEGER NOT NULL
 );
+CREATE INDEX IF NOT EXISTS devices_pubkey ON devices(fiber_pubkey);
 CREATE TABLE IF NOT EXISTS stalls (
   spore_id TEXT PRIMARY KEY,
   gear_id TEXT NOT NULL,

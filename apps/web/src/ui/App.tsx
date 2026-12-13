@@ -5,8 +5,8 @@ import { createGame } from '../game/GameRoot'
 export function App() {
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const game = createGame(host.current!)
-    return () => game.destroy(true)
+    const { dispose } = createGame(host.current!)
+    return dispose
   }, [])
   return <div id="game" ref={host} />
 }
