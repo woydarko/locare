@@ -5,7 +5,7 @@ Before the demo: the golden path (PRD F-04 -> F-05 -> F-06/F-07 -> F-09 -> F-10)
 
 ## Test layers
 - Unit (Vitest, proposal): rental budget math, tick scheduling (active-play timer, pause), receipt signing/verification, price and hash validation, DOB content parsing, gear effect rules, `tuning.ts` invariants.
-- Integration (Vitest + Miniflare/local D1, proposal): API routes (permission checks, rate limits, tick state machine, heartbeat expiry, proof verification).
+- Integration (Vitest + `wrangler` `getPlatformProxy` local D1 with `schema.sql` loaded; handlers called directly, Pages routing not exercised): API routes (permission checks, rate limits, tick state machine, heartbeat expiry, proof verification).
 - Spikes (manual, scripted where possible): S-1..S-5 against testnet + Bottle, results recorded below.
 - End-to-end (Playwright, proposal): title -> run starts without wallet; Armory renders listings from a mocked API; full rental flow on testnet run manually in rehearsals (real payments cannot be fully automated reliably).
 - Manual: playtests (fun, controls, readability), accessibility (keyboard, contrast, reduced motion), demo rehearsals x5.
@@ -69,6 +69,6 @@ Before the demo: the golden path (PRD F-04 -> F-05 -> F-06/F-07 -> F-09 -> F-10)
 
 - 2026-12-13 19:56 +0700 Task 2 partial: `pnpm -F web test` Passed (7/7: health 2, channel 2, invoice 3); typecheck Passed. Hosted https://locare-2mm.pages.dev/?spike in Chrome: two FiberBrowserNode instances (A renter, B owner) started in about 4.3 s each (WASM worker + CSP OK). Note: SDK default fiber-js loader uses a @vite-ignore bare import and fails in browsers; we pass `wasmFactory: () => new Fiber()`. Spike chunk 16.7 MB (7.5 MB gzip), lazy-loaded only. S-1/S-2/S-3 payments: Not run (waiting for faucet funds).
 
-- 2026-12-13 20:12 +0700 Spikes S-1, S-2, S-3: Passed on the hosted site (see DEPLOYMENTS.md measurements). Found and fixed: (1) `openChannel` right after `connectPeer` fails with "waiting for peer to send Init message" -> `retryWhilePeerInitPending` (tests added); (2) node pubkeys and invoice `payee_public_key` come without `0x` -> validator compares bare hex (test added). `pnpm -F web test`: Passed 11/11.
+- 2026-12-13 20:12 +0700 Spikes S-1 and S-3: Passed on the hosted site; S-2: **Partial** (both nodes ran in one tab of one Chrome profile and only A->B was paid; two profiles/machines and B->A still to test before the demo) (see DEPLOYMENTS.md measurements). Found and fixed: (1) `openChannel` right after `connectPeer` fails with "waiting for peer to send Init message" -> `retryWhilePeerInitPending` (tests added); (2) node pubkeys and invoice `payee_public_key` come without `0x` -> validator compares bare hex (test added). `pnpm -F web test`: Passed 11/11.
 
 Record each execution here: date, command, result, failures, untested limitations. Keep Not run distinct from Passed.

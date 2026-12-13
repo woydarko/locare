@@ -13,7 +13,14 @@ export function fromHex(hex: string): Uint8Array {
 /** Burner identity kept in localStorage (testnet only, see SECURITY.md). */
 export function loadOrCreateProfile(storageKey: string): Profile {
   const saved = localStorage.getItem(storageKey)
-  if (saved) return JSON.parse(saved) as Profile
+  if (saved) {
+    // Never silently replace a damaged profile: it may own a funded channel.
+    let p: Partial<Profile>
+    try { p = JSON.parse(saved) } catch { throw new Error('PROFILE_CORRUPT') }
+    const key = /^0x[0-9a-f]{64}$/
+    if (!key.test(String(p.fiberKey)) || !key.test(String(p.ckbKey)) || typeof p.identifier !== 'string') throw new Error('PROFILE_CORRUPT')
+    return p as Profile
+  }
   const profile: Profile = {
     fiberKey: toHex(crypto.getRandomValues(new Uint8Array(32))),
     ckbKey: toHex(crypto.getRandomValues(new Uint8Array(32))),

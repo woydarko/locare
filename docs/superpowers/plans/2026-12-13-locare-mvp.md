@@ -71,7 +71,7 @@ expect(hexToShannons('0x5f5e100')).toBe(100_000_000n)
 
 **Files:**
 - Create: `apps/web/public/_headers`, `apps/web/wrangler.toml`, `apps/web/functions/api/health.ts`, `apps/web/schema.sql` (full schema from DATABASE.md)
-- Test: `apps/web/functions/api/health.test.ts` (vitest-pool-workers)
+- Test: `apps/web/functions/api/health.test.ts` (Vitest + `wrangler` `getPlatformProxy` local D1 with `schema.sql` loaded in `beforeAll`; Tasks 5, 8, 9 follow the same pattern and call handlers directly)
 
 **Interfaces:**
 - Produces: `GET /api/health` -> `{ api: 'ok', db: 'ok' | 'error' }`; D1 binding name `DB`.
@@ -273,7 +273,7 @@ expect(hexToShannons('0x5f5e100')).toBe(100_000_000n)
 - Consumes: `payMinuteInvoice`, `validateOwnerInvoice` (Task 2); rentals API (Task 9); `rentalState` (Task 13); `gameEvents` (Task 3).
 - Produces: `ActiveTimer` with `tick(deltaMs: number, playing: boolean): void` and `elapsedMs`; `RentalSession` with `start(): Promise<void>`, `onRoomCleared(): void`, `end(): Promise<ReceiptRow[]>`; `ReceiptRow = { minute: number; status: 'paid' | 'failed' | 'not_charged'; paymentHash?: HexString; preimage?: HexString; fee?: bigint }`.
 
-- [ ] **Step 1: Failing tests** (fake clock, fake API, fake node):
+- [ ] **Step 1: Failing tests** (fake clock, fake API, fake node; `maxFee` per minute = 1% of the minute price, measured fee was 0.5%):
   - minute 1 paid at run start; minute 2 at 60,000 ms of active play.
   - a 120,000 ms pause adds 0 active time and no tick.
   - **(Review Focus 3)** a single 30,000 ms delta counts as 0.

@@ -8,16 +8,22 @@ export type ChannelStage =
   | 'AWAITING_TX_SIGNATURES' | 'AWAITING_CHANNEL_READY' | 'CHANNEL_READY'
 
 const DEAD = new Set(['CLOSED', 'SHUTTING_DOWN', 'STALE'])
-const bare = (k: string) => k.replace(/^0x/, '').toLowerCase()
+const bare = (k: string) => k.replace(/^0x/i, '').toLowerCase()
+const stateOf = (c: Channel) => String(c.state.state_name)
+const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
+/** Live channel to the peer, preferring one that is already CHANNEL_READY. */
 export function findReusableChannel(channels: Channel[], peerPubkey: HexString): Channel | undefined {
-  return channels.find((c) => bare(c.pubkey) === bare(peerPubkey) && !DEAD.has(String(c.state.state_name)))
+  const live = channels.filter((c) => bare(c.pubkey) === bare(peerPubkey) && !DEAD.has(stateOf(c)))
+  return live.find((c) => stateOf(c) === 'CHANNEL_READY') ?? live[0]
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
 /** connectPeer resolves before the peer's Init message arrives; channel RPCs fail until it does. */
-export async function retryWhilePeerInitPending<T>(fn: () => Promise<T>, opts = { attempts: 15, delayMs: 2_000 }): Promise<T> {
+export async function retryWhilePeerInitPending<T>(
+  fn: () => Promise<T>,
+  opts: { attempts: number; delayMs: number; sleep?: (ms: number) => Promise<void> } = { attempts: 15, delayMs: 2_000 },
+): Promise<T> {
+  const sleep = opts.sleep ?? realSleep
   for (let i = 1; ; i++) {
     try {
       return await fn()
@@ -28,20 +34,34 @@ export async function retryWhilePeerInitPending<T>(fn: () => Promise<T>, opts = 
   }
 }
 
-/** Connect to Bottle, reuse or open a 500 CKB public channel, and poll until CHANNEL_READY. */
-export async function ensureChannel(node: FiberBrowserNode, onState: (s: ChannelStage) => void): Promise<Channel> {
+type WaitOptions = { deadlineMs: number; now: () => number; sleep: (ms: number) => Promise<void> }
+const DEFAULT_WAIT: WaitOptions = { deadlineMs: 180_000, now: () => Date.now(), sleep: realSleep }
+
+/**
+ * Connect to Bottle, reuse or open a 500 CKB public channel, and poll until CHANNEL_READY.
+ * Throws CHANNEL_TIMEOUT after the deadline and CHANNEL_FAILED if an opened channel dies.
+ */
+export async function ensureChannel(node: FiberBrowserNode, onState: (s: ChannelStage) => void, wait: WaitOptions = DEFAULT_WAIT): Promise<Channel> {
+  const started = wait.now()
   await node.connectPeer({ address: BOTTLE.address, pubkey: BOTTLE.pubkey })
   if (!findReusableChannel((await node.listChannels()).channels, BOTTLE.pubkey)) {
-    await retryWhilePeerInitPending(() =>
-      node.openChannel({ pubkey: BOTTLE.pubkey, funding_amount: shannonsToHex(CHANNEL_FUNDING), public: true }),
+    await retryWhilePeerInitPending(
+      () => node.openChannel({ pubkey: BOTTLE.pubkey, funding_amount: shannonsToHex(CHANNEL_FUNDING), public: true }),
+      { attempts: 15, delayMs: 2_000, sleep: wait.sleep },
     )
   }
+  let seen = false
   for (;;) {
-    const channel = findReusableChannel((await node.listChannels()).channels, BOTTLE.pubkey)
+    const channels = (await node.listChannels()).channels
+    const channel = findReusableChannel(channels, BOTTLE.pubkey)
     if (channel) {
-      onState(String(channel.state.state_name) as ChannelStage)
-      if (String(channel.state.state_name) === 'CHANNEL_READY') return channel
+      seen = true
+      onState(stateOf(channel) as ChannelStage)
+      if (stateOf(channel) === 'CHANNEL_READY') return channel
+    } else if (seen) {
+      throw new Error('CHANNEL_FAILED')
     }
-    await sleep(3_000)
+    if (wait.now() - started > wait.deadlineMs) throw new Error('CHANNEL_TIMEOUT')
+    await wait.sleep(3_000)
   }
 }

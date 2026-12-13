@@ -10,7 +10,7 @@ export type LastHop = HopHint
 /** Owner side: one invoice per rental minute; the node keeps the preimage and settles on receipt. */
 export async function createMinuteInvoice(node: FiberBrowserNode, amount: bigint, rentalId: string, minute: number) {
   const channel = findReusableChannel((await node.listChannels()).channels, BOTTLE.pubkey)
-  if (!channel?.channel_outpoint) throw new Error('NO_CHANNEL')
+  if (!channel?.channel_outpoint || String(channel.state.state_name) !== 'CHANNEL_READY') throw new Error('NO_READY_CHANNEL')
   const result = await node.newInvoice({
     amount: shannonsToHex(amount),
     currency: 'Fibt',
