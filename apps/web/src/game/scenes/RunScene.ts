@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import type { Enemy } from '../entities/Enemy'
 import { Player } from '../entities/Player'
+import { VaultWarden } from '../entities/VaultWarden'
 import { gameEvents } from '../events'
 import { RentalMeter } from '../hud/RentalMeter'
 import { chainTargets, stormSpearHit } from '../logic/gear-effects'
@@ -31,13 +32,15 @@ export class RunScene extends Phaser.Scene {
   private hearts: Phaser.GameObjects.Image[] = []
   private label!: Phaser.GameObjects.Text
   private ended = false
+  private boss?: VaultWarden
+  private bossBar?: Phaser.GameObjects.Rectangle
   private pause = createPauseController((e) => this.onPauseEvent(e))
   private overlay?: Phaser.GameObjects.Container
   constructor() { super('Run') }
 
   create() {
     this.pause = createPauseController((e) => this.onPauseEvent(e))
-    Object.assign(this, { activeMs: 0, spearCount: 0, floor: 0, roomIndex: 0, projectiles: [], pickups: [], hearts: [], colliders: [], ended: false })
+    Object.assign(this, { activeMs: 0, spearCount: 0, floor: 0, roomIndex: 0, projectiles: [], pickups: [], hearts: [], colliders: [], ended: false, boss: undefined, bossBar: undefined })
     // A restarted scene must not touch the previous run's room: its layer died with the old scene.
     this.room = undefined
     this.events.once('shutdown', () => { this.room?.destroy(); this.room = undefined })
@@ -64,7 +67,7 @@ export class RunScene extends Phaser.Scene {
 
   private get playerPos() { return new Phaser.Math.Vector2(this.player.x, this.player.y) }
 
-  private enterRoom() {
+  private enterRoom(bossHall = false) {
     const floor = this.plan.floors[this.floor]
     this.room?.destroy()
     for (const c of this.colliders) c.destroy()
@@ -73,14 +76,40 @@ export class RunScene extends Phaser.Scene {
     for (const p of this.pickups) p.sprite.destroy()
     this.projectiles = []
     this.pickups = []
-    const room = new RoomController(this, floor.rooms[this.roomIndex], floor.name, this.plan.seed + this.floor * 100 + this.roomIndex)
+    const plan = bossHall ? { template: 0, waves: [], heart: 'none' as const } : floor.rooms[this.roomIndex]
+    const room = new RoomController(this, plan, floor.name, this.plan.seed + this.floor * 100 + this.roomIndex)
     this.room = room
     this.colliders.push(this.physics.add.collider(this.player, room.layer))
     this.player.setPosition(ROOM_ENTRY.x, ROOM_ENTRY.y)
-    this.label.setText(`${floor.name} ${this.roomIndex + 1}/${floor.rooms.length}`)
+    this.label.setText(bossHall ? 'Vault Warden' : `${floor.name} ${this.roomIndex + 1}/${floor.rooms.length}`)
     this.cameras.main.fadeIn(250)
+    if (bossHall) return
     if (this.roomIndex === 0) this.banner(`Floor ${this.floor + 1}: ${floor.name}`)
     this.room!.spawnWave(this.playerPos)
+  }
+
+  private enterBossRoom() {
+    this.enterRoom(true)
+    this.boss = new VaultWarden(this, 240, 88)
+    this.colliders.push(this.physics.add.collider(this.boss, this.room!.layer))
+    this.add.rectangle(GAME_WIDTH / 2, 172, 122, 6, 0x0b0a0f).setDepth(100)
+    this.bossBar = this.add.rectangle(GAME_WIDTH / 2 - 60, 172, 120, 4, 0xd94a4a).setOrigin(0, 0.5).setDepth(101)
+    this.banner('The Vault Warden')
+  }
+
+  private updateBoss(now: number, pos: Phaser.Math.Vector2) {
+    const b = this.boss
+    if (!b?.active) return
+    const ev = b.tick(now, pos)
+    if (ev.hurt) this.hurtPlayer(ev.hurt)
+    if (ev.summon) for (let i = 0; i < ev.summon; i++) this.room!.addEnemy('mossCrawler', b.x + (i ? 24 : -24), b.y + 20)
+    if (ev.ring) {
+      for (let i = 0; i < TUNING.boss.ringProjectiles; i++) {
+        const a = (i / TUNING.boss.ringProjectiles) * Math.PI * 2
+        this.spawnProjectile(b.x, b.y, new Phaser.Math.Vector2(Math.cos(a), Math.sin(a)), 55, 1, 'warden-orb')
+      }
+    }
+    this.bossBar?.setSize((120 * b.hp) / b.maxHp, 4)
   }
 
   private banner(text: string) {
@@ -92,7 +121,7 @@ export class RunScene extends Phaser.Scene {
     const floor = this.plan.floors[this.floor]
     if (this.roomIndex + 1 < floor.rooms.length) this.roomIndex++
     else if (this.floor + 1 < this.plan.floors.length) { this.floor++; this.roomIndex = 0 }
-    else return this.endRun('victory') // the Vault Warden boss room plugs in here (Task 19)
+    else if (!this.boss) return this.enterBossRoom()
     this.enterRoom()
   }
 
@@ -103,6 +132,10 @@ export class RunScene extends Phaser.Scene {
     const hits = this.room!.enemies.filter((e) => e.active && this.inArc(origin, facing, e, w.range))
     let landed = false
     for (const e of hits) landed = this.damageEnemy(e, damage, origin) || landed
+    if (this.boss?.active && this.inArc(origin, facing, this.boss, w.range + 10)) {
+      landed = true
+      if (this.boss.hit(damage) === 'killed') this.bossDefeated()
+    }
     if (landed && w.id === 'storm-spear') {
       const r = stormSpearHit(this.spearCount, rentalState.active)
       this.spearCount = r.count
@@ -126,7 +159,17 @@ export class RunScene extends Phaser.Scene {
     return true
   }
 
-  private inArc(origin: Phaser.Math.Vector2, facing: Phaser.Math.Vector2, e: Enemy, range: number) {
+  private bossDefeated() {
+    const b = this.boss!
+    b.setActive(false) // further swings during the slow-mo must not re-trigger the victory
+    b.body.setVelocity(0, 0)
+    this.cameras.main.shake(400, 0.01)
+    for (const e of this.room!.enemies) e.destroy()
+    this.time.timeScale = 0.4 // short victory slow-mo
+    this.time.delayedCall(500, () => { this.time.timeScale = 1; b.destroy(); this.bossBar?.destroy(); this.endRun('victory') })
+  }
+
+  private inArc(origin: Phaser.Math.Vector2, facing: Phaser.Math.Vector2, e: { x: number; y: number }, range: number) {
     const to = new Phaser.Math.Vector2(e.x - origin.x, e.y - origin.y)
     if (to.length() > range + 8) return false
     if (to.length() < 8) return true
@@ -156,10 +199,14 @@ export class RunScene extends Phaser.Scene {
   }
 
   private fire(e: Enemy, dir: Phaser.Math.Vector2) {
-    const sprite = this.physics.add.sprite(e.x, e.y, 'projectiles').play('projectiles:wisp-orb').setDepth(4)
+    this.spawnProjectile(e.x, e.y, dir, 70, e.damage, 'wisp-orb')
+  }
+
+  private spawnProjectile(x: number, y: number, dir: Phaser.Math.Vector2, speed: number, damage: number, anim: string) {
+    const sprite = this.physics.add.sprite(x, y, 'projectiles').play(`projectiles:${anim}`).setDepth(4)
     sprite.body!.setCircle(3, 1, 1)
-    sprite.setVelocity(dir.x * 70, dir.y * 70)
-    const p = { sprite, damage: e.damage, bornMs: this.time.now }
+    sprite.setVelocity(dir.x * speed, dir.y * speed)
+    const p = { sprite, damage, bornMs: this.time.now }
     this.colliders.push(this.physics.add.collider(sprite, this.room!.layer, () => sprite.destroy()))
     this.projectiles.push(p)
   }
@@ -191,6 +238,8 @@ export class RunScene extends Phaser.Scene {
       h.sprite.destroy()
       return false
     })
+    this.updateBoss(now, pos)
+    if (this.boss) return // the boss hall ends with the boss, not with a door
     const step = this.room!.progress(pos)
     if (step === 'cleared') {
       gameEvents.emit('room:cleared')

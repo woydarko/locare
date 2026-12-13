@@ -55,13 +55,17 @@ export class RoomController {
     }))
     for (const kind of kinds as EnemyKind[]) {
       const p = spots.splice(Math.floor(this.rng() * spots.length), 1)[0] ?? { x: 240, y: 88 }
-      const e = new Enemy(this.scene, kind, p.x, p.y)
-      this.colliders.push(this.scene.physics.add.collider(e, this.layer))
-      // Enemies push each other apart instead of stacking on one tile.
-      if (this.enemies.length) this.colliders.push(this.scene.physics.add.collider(e, this.enemies.filter((o) => o.active)))
-      this.enemies.push(e)
+      this.addEnemy(kind, p.x, p.y)
     }
     return true
+  }
+
+  addEnemy(kind: EnemyKind, x: number, y: number) {
+    const e = new Enemy(this.scene, kind, x, y)
+    this.colliders.push(this.scene.physics.add.collider(e, this.layer))
+    // Enemies push each other apart instead of stacking on one tile.
+    if (this.enemies.length) this.colliders.push(this.scene.physics.add.collider(e, this.enemies.filter((o) => o.active)))
+    this.enemies.push(e)
   }
 
   /** Call every frame after kills; returns 'wave' when a new wave spawned, 'cleared' once when the room is done. */
