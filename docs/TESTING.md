@@ -73,4 +73,6 @@ Before the demo: the golden path (PRD F-04 -> F-05 -> F-06/F-07 -> F-09 -> F-10)
 
 - 2026-12-13 23:08 +0700 Task 7 on testnet: cluster + 3 gear minted (DEPLOYMENTS.md). `pnpm -F mint run list --owner <B>` lists 3 Locare gear via indexer; server `fetchSpore` reads cluster id and owner lock correctly (live check). `pnpm -r test`: shared 14/14, web 49/49; typecheck Passed.
 
+- 2026-12-13 23:31 +0700 Tasks 9-12: `pnpm -r test` shared 16/16, web 80/80; typecheck Passed. Live (Chrome, https://locare-2mm.pages.dev/?as=spike-B): onboarding restored the spike-B channel and registered the device; My Stall listed the 3 minted gear from CKB (can receive 149 CKB); Open on Storm Spear produced a browser CKB signature (noble, byte-identical to CCC) that the API verified against the on-chain Spore lock; `/api/gear` showed storm-spear open at 1 CKB/min. Found and fixed: Fiber WASM leaked into the main bundle via a value import (main chunk 18.5 MB -> 1.85 MB); `?as=` lowercased identity names.
+
 Record each execution here: date, command, result, failures, untested limitations. Keep Not run distinct from Passed.
