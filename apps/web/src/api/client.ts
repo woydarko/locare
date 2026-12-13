@@ -4,9 +4,11 @@ export class ApiError extends Error {
 }
 
 let apiKey: string | null = null
+let reRegister: (() => Promise<string>) | null = null
 export const setApiKey = (key: string | null) => { apiKey = key }
+export const setReRegister = (fn: (() => Promise<string>) | null) => { reRegister = fn }
 
-async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function req<T>(method: string, path: string, body?: unknown, retried = false): Promise<T> {
   const res = await fetch(path, {
     method,
     headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}) },
@@ -15,6 +17,10 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
   const json = await res.json().catch(() => ({}))
   if (!res.ok) {
     const e = (json as { error?: { code: string; message: string } }).error
+    if (res.status === 401 && e?.code === 'UNAUTHORIZED' && reRegister && !retried && path !== '/api/devices') {
+      await reRegister()
+      return req<T>(method, path, body, true)
+    }
     throw new ApiError(e?.code ?? 'HTTP_ERROR', e?.message ?? `Request failed (${res.status})`, res.status)
   }
   return json as T

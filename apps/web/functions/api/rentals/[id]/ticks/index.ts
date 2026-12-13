@@ -27,9 +27,10 @@ export const onRequestPost: PagesFunction<Env, 'id'> = async ({ request, env, pa
   ).bind(rental.spore_id).first<{ status: string; last_seen_at: number }>()
   if (!owner || effectiveStatus(owner.status, owner.last_seen_at) !== 'open') return apiError('OWNER_OFFLINE', 'The owner closed their stall.', 409)
 
-  const requestId = crypto.randomUUID()
   const now = Date.now()
-  await env.DB.prepare(`INSERT INTO ticks (rental_id, minute, request_id, status, requested_at, updated_at) VALUES (?, ?, ?, 'requested', ?, ?)`)
-    .bind(rental.rental_id, minute, requestId, now, now).run()
-  return Response.json({ requestId })
+  // Atomic: a concurrent request for the same minute gets the same requestId (never a 500, never two rows).
+  await env.DB.prepare(`INSERT INTO ticks (rental_id, minute, request_id, status, requested_at, updated_at) VALUES (?, ?, ?, 'requested', ?, ?) ON CONFLICT (rental_id, minute) DO NOTHING`)
+    .bind(rental.rental_id, minute, crypto.randomUUID(), now, now).run()
+  const row = await env.DB.prepare('SELECT request_id FROM ticks WHERE rental_id = ? AND minute = ?').bind(rental.rental_id, minute).first<{ request_id: string }>()
+  return Response.json({ requestId: row!.request_id })
 }

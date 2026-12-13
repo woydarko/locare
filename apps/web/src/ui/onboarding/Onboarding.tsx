@@ -28,7 +28,7 @@ export function Onboarding({ onReady, onClose }: { onReady: (s: FiberSession) =>
       lib.current ??= await import('../../fiber/session')
       const s = await lib.current.startSession()
       setSession(s)
-      dispatch({ type: 'NODE_STARTED', hasReadyChannel: !!s.channel, registered: !!s.apiKey })
+      dispatch({ type: 'NODE_STARTED', hasReadyChannel: !!s.channel, hasPendingChannel: s.pendingChannel, registered: !!s.apiKey })
     } catch (e) { fail(e) }
   }, [])
 

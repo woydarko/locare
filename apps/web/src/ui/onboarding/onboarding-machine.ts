@@ -1,7 +1,7 @@
 export type OnboardingStep = 'wallet' | 'funds' | 'connect' | 'channel' | 'register' | 'ready'
 export type OnboardingState = { step: OnboardingStep; channelProgress: number; balance: bigint | null; error: string | null }
 export type OnboardingEvent =
-  | { type: 'NODE_STARTED'; hasReadyChannel: boolean; registered: boolean }
+  | { type: 'NODE_STARTED'; hasReadyChannel: boolean; hasPendingChannel: boolean; registered: boolean }
   | { type: 'BALANCE'; shannons: bigint }
   | { type: 'CONNECTED' }
   | { type: 'CHANNEL_STATE'; state: string }
@@ -17,7 +17,9 @@ export const initialOnboarding: OnboardingState = { step: 'wallet', channelProgr
 export function onboardingReducer(s: OnboardingState, e: OnboardingEvent): OnboardingState {
   switch (e.type) {
     case 'NODE_STARTED':
-      return { ...s, error: null, step: e.hasReadyChannel ? (e.registered ? 'ready' : 'register') : 'funds', channelProgress: e.hasReadyChannel ? 6 : 0 }
+      if (e.hasReadyChannel) return { ...s, error: null, step: e.registered ? 'ready' : 'register', channelProgress: 6 }
+      // A channel still opening (reload mid-open) already locked its 500 CKB: resume watching it, never ask for funds again.
+      return { ...s, error: null, step: e.hasPendingChannel ? 'channel' : 'funds', channelProgress: 0 }
     case 'BALANCE':
       return { ...s, balance: e.shannons, step: s.step === 'funds' && e.shannons >= FUNDS_NEEDED ? 'connect' : s.step }
     case 'CONNECTED':

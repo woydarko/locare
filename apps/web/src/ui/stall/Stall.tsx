@@ -42,7 +42,7 @@ export function Stall({ session, onClose }: { session: FiberSession; onClose: ()
 
   useEffect(() => {
     ensureOwnerLoop(session)
-    const off = onOwnerLoop((s) => { setHidden(s.visibilityWarning); if (s.answered) void refresh() })
+    const off = onOwnerLoop((s) => { setHidden(s.visibilityWarning); setError(s.error ? `Stall offline: ${s.error}` : null); if (s.answered) void refresh() })
     void refresh()
     const id = setInterval(refresh, 10_000)
     return () => { off(); clearInterval(id) }

@@ -8,7 +8,7 @@ import { Panel } from '../components/Panel'
 
 type Row = Listing & { authentic: boolean | null }
 
-/** Armory (PRD F-05): API listings, each re-checked on CKB (Locare cluster, still held by the listing owner). */
+/** Armory (PRD F-05): API listings, each re-checked on CKB (in the Locare cluster, same gear id). Ownership is re-checked by the API at rental start. Refreshes every 10 s. */
 export function Armory({ onRent, onClose }: { onRent: (l: Listing) => void; onClose: () => void }) {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [error, setError] = useState(false)
@@ -24,7 +24,7 @@ export function Armory({ onRent, onClose }: { onRent: (l: Listing) => void; onCl
       }
     } catch { setError(true) }
   }
-  useEffect(() => { void load() }, [])
+  useEffect(() => { void load(); const id = setInterval(load, 10_000); return () => clearInterval(id) }, [])
 
   const visible = rows?.filter((r) => r.authentic !== false)
   return (

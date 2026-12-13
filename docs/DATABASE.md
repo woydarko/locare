@@ -45,7 +45,7 @@
   - `rental_id TEXT NOT NULL REFERENCES rentals(rental_id)`
   - `minute INTEGER NOT NULL` (1-based)
   - `request_id TEXT NOT NULL UNIQUE`
-  - `status TEXT NOT NULL CHECK (status IN ('requested','invoiced','paid','failed','not_charged'))`
+  - `status TEXT NOT NULL CHECK (status IN ('requested','invoiced','paid','failed','not_charged'))` (the API sets requested, invoiced, paid, not_charged; `failed` exists only in the client receipt: an invoiced tick without a proof stays `invoiced` = unpaid)
   - `invoice TEXT NULL`, `last_hop TEXT NULL` (JSON), `payment_hash TEXT NULL UNIQUE`
   - `preimage TEXT NULL` (stored only after payment; it is the public proof of payment)
   - `requested_at INTEGER NOT NULL`, `updated_at INTEGER NOT NULL`

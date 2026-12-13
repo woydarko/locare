@@ -17,7 +17,7 @@ export function Budget({ listing, session, onStart, onClose }: { listing: Listin
   const [minutes, setMinutes] = useState(5)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => { void spendable(session.node).then(setBalance) }, [session])
+  useEffect(() => { void spendable(session.node).then(setBalance).catch(() => setError('Cannot read your channel balance. Close and retry.')) }, [session])
 
   const cap = balance === null ? 0 : maxAffordableMinutes(balance, price)
   const chosen = Math.min(minutes, cap)
@@ -37,7 +37,7 @@ export function Budget({ listing, session, onStart, onClose }: { listing: Listin
         <input type="range" min={1} max={Math.max(1, cap)} value={chosen || 1} disabled={cap === 0} onChange={(e) => setMinutes(Number(e.target.value))} aria-valuetext={`${chosen} minutes`} />
         <strong>{chosen}</strong>
       </label>
-      <p>Max cost: {formatCkb(maxCost(price, chosen))} CKB + fees about {formatCkb(minuteFeeReserve(price) * BigInt(chosen))} CKB. You pay only for minutes you actually play; menus and pause are free.</p>
+      <p>Max cost: {formatCkb(maxCost(price, chosen))} CKB + fees about {formatCkb(minuteFeeReserve(price) * BigInt(chosen))} CKB. The first minute is paid when the run starts, then one minute per minute of play. Menus and pause are free.</p>
       <p className="muted">Your channel: {balance === null ? 'checking...' : `${formatCkb(balance)} CKB`}</p>
       {cap === 0 && balance !== null && <p className="error">Not enough channel balance for one minute.</p>}
       {error && <p className="error" role="alert">{error}</p>}

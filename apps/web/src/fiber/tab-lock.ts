@@ -11,3 +11,16 @@ export function acquireTabLock(identity: string): Promise<boolean> {
     })
   })
 }
+
+const held = new Map<string, Promise<boolean>>()
+
+/** Memoized per identity: a retry in the tab that already holds the lock still gets `true`. */
+export function holdTabLock(identity: string): Promise<boolean> {
+  let p = held.get(identity)
+  if (!p) {
+    p = acquireTabLock(identity)
+    held.set(identity, p)
+    void p.then((ok) => { if (!ok) held.delete(identity) })
+  }
+  return p
+}

@@ -6,24 +6,27 @@ import { ensureChannel, findReusableChannel, type ChannelStage } from './channel
 import { apiKeyStorageKey, identityName, profileStorageKey } from './identity'
 import { startNode, type StartedNode } from './node'
 import { loadOrCreateProfile } from './profile'
-import { acquireTabLock } from './tab-lock'
-import { api, setApiKey } from '../api/client'
+import { holdTabLock } from './tab-lock'
+import { api, setApiKey, setReRegister } from '../api/client'
 
-export type FiberSession = StartedNode & { identity: string; apiKey: string | null; channel: Channel | null; ckbKey: `0x${string}` }
+export type FiberSession = StartedNode & { identity: string; apiKey: string | null; channel: Channel | null; pendingChannel: boolean; ckbKey: `0x${string}` }
 let current: Promise<FiberSession> | null = null
 
 /** Start (once per tab) the browser Fiber node for this identity. */
 export function startSession(): Promise<FiberSession> {
   current ??= (async () => {
     const identity = identityName()
-    if (!(await acquireTabLock(identity))) throw new Error('TAB_LOCKED')
+    if (!(await holdTabLock(identity))) throw new Error('TAB_LOCKED')
     const profile = loadOrCreateProfile(profileStorageKey(identity))
     const started = await startNode(profile)
     const channels = (await started.node.listChannels()).channels
     const ready = findReusableChannel(channels, BOTTLE.pubkey)
     const apiKey = localStorage.getItem(apiKeyStorageKey(identity))
     setApiKey(apiKey)
-    return { ...started, identity, apiKey, ckbKey: profile.ckbKey, channel: ready && String(ready.state.state_name) === 'CHANNEL_READY' ? ready : null }
+    const session: FiberSession = { ...started, identity, apiKey, ckbKey: profile.ckbKey, channel: ready && String(ready.state.state_name) === 'CHANNEL_READY' ? ready : null, pendingChannel: !!ready && String(ready.state.state_name) !== 'CHANNEL_READY' }
+    // A dead stored key (DB reset, lost row) silently re-registers once.
+    setReRegister(() => register(session))
+    return session
   })()
   current.catch(() => { current = null })
   return current

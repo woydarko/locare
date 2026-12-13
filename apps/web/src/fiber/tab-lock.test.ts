@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { acquireTabLock } from './tab-lock'
+import { acquireTabLock, holdTabLock } from './tab-lock'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -20,5 +20,11 @@ describe('acquireTabLock', () => {
     expect(await acquireTabLock('locare-main')).toBe(true)
     expect(await acquireTabLock('locare-main')).toBe(false)
     expect(await acquireTabLock('locare-owner')).toBe(true)
+  })
+
+  it('keeps saying yes to the tab that already holds the lock (retry after a failed start)', async () => {
+    vi.stubGlobal('navigator', { locks: fakeLocks() })
+    expect(await holdTabLock('x')).toBe(true)
+    expect(await holdTabLock('x')).toBe(true)
   })
 })
