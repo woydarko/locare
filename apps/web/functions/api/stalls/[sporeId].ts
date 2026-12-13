@@ -1,7 +1,7 @@
 import { parseGearContent } from '@locare/shared/gear'
 import { requireDevice } from '../_lib/auth'
 import { fetchSpore } from '../_lib/chain'
-import { lockHashFromPubkey, verifyCkbMessage } from '../_lib/ckb'
+import { lockHashFromPubkey, verifyCkbMessage } from '@locare/shared/ckb'
 import type { Env } from '../_lib/env'
 import { apiError } from '../_lib/errors'
 

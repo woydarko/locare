@@ -29,7 +29,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
 async function stubSpore(holder: ccc.Signer, clusterId = env.LOCARE_CLUSTER_ID) {
   const lock = (await holder.getRecommendedAddressObj()).script
   const data = ccc.hexFrom(packRawSporeData({ contentType: 'application/json', content: ccc.bytesFrom('{"game":"locare","gear":"storm-spear","v":1,"rarity":"epic","slot":"weapon","edition":1}', 'utf8'), clusterId }))
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ jsonrpc: '2.0', id: 1, result: { objects: [{ output: { lock: { code_hash: lock.codeHash, hash_type: lock.hashType, args: lock.args } }, output_data: data }], last_cursor: '0x' } })))
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ jsonrpc: '2.0', id: 1, result: { objects: [{ output: { lock: { code_hash: lock.codeHash, hash_type: lock.hashType, args: lock.args }, type: { code_hash: '0x685a60219309029d01310311dba953d67029170ca4848a4ff638e57002130a0d', hash_type: 'data1', args: SPORE } }, output_data: data }], last_cursor: '0x' } })))
 }
 
 async function stallBody(signer: ccc.Signer, over: Partial<{ pricePerMin: string; status: string; nonce: number }> = {}) {

@@ -4,8 +4,8 @@ compatibility_date = "2026-12-01"
 
 [vars]
 CKB_RPC_URL = "https://testnet.ckbapp.dev/"
-# Set after `pnpm -F mint cluster` (Task 7).
-LOCARE_CLUSTER_ID = ""
+# Created 2026-12-13 by tools/mint (tx 0xb13e444e...).
+LOCARE_CLUSTER_ID = "0x38327c2b44839cd3620de2c37118df86ebb360d39fe541bf61f97544e247749f"
 
 [[d1_databases]]
 binding = "DB"

@@ -237,7 +237,20 @@ importers:
         version: 4.173.1(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)))
 
   packages/shared:
+    dependencies:
+      '@noble/curves':
+        specifier: ^2.5.0
+        version: 2.5.0
+      '@noble/hashes':
+        specifier: ^2.5.0
+        version: 2.5.0
     devDependencies:
+      '@ckb-ccc/core':
+        specifier: ^1.24.0
+        version: 1.24.0(typescript@7.0.2)
+      '@ckb-ccc/spore':
+        specifier: ^1.6.17
+        version: 1.6.17(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

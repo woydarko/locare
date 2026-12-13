@@ -71,4 +71,6 @@ Before the demo: the golden path (PRD F-04 -> F-05 -> F-06/F-07 -> F-09 -> F-10)
 
 - 2026-12-13 20:12 +0700 Spikes S-1 and S-3: Passed on the hosted site; S-2: **Partial** (both nodes ran in one tab of one Chrome profile and only A->B was paid; two profiles/machines and B->A still to test before the demo) (see DEPLOYMENTS.md measurements). Found and fixed: (1) `openChannel` right after `connectPeer` fails with "waiting for peer to send Init message" -> `retryWhilePeerInitPending` (tests added); (2) node pubkeys and invoice `payee_public_key` come without `0x` -> validator compares bare hex (test added). `pnpm -F web test`: Passed 11/11.
 
+- 2026-12-13 23:08 +0700 Task 7 on testnet: cluster + 3 gear minted (DEPLOYMENTS.md). `pnpm -F mint run list --owner <B>` lists 3 Locare gear via indexer; server `fetchSpore` reads cluster id and owner lock correctly (live check). `pnpm -r test`: shared 14/14, web 49/49; typecheck Passed.
+
 Record each execution here: date, command, result, failures, untested limitations. Keep Not run distinct from Passed.

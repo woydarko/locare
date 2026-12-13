@@ -20,19 +20,21 @@ No custom scripts. Existing deployed scripts used:
 | --- | --- | --- | --- | --- |
 | Spore V2 type script | from `@ckb-ccc/spore` testnet predefined config | n/a (deployed by Spore) | n/a | https://github.com/sporeprotocol/spore-contract |
 | Cluster V2 type script | from `@ckb-ccc/spore` testnet predefined config | n/a | n/a | same |
-| Locare cluster cell | Not created yet | - | - | `tools/mint` |
-| Gear Spores (launch set) | Not minted yet | - | - | `tools/mint` |
+| Locare cluster cell ("Locare Gear") | cluster id `0x38327c2b44839cd3620de2c37118df86ebb360d39fe541bf61f97544e247749f` | [0xb13e444e...](https://pudge.explorer.nervos.org/transaction/0xb13e444eac4435e799368ce2e4672c6a624b12153a7f230e846ea953685db63c) | n/a | `tools/mint/src/create-cluster.ts` |
+| Storm Spear #1 | spore `0xe24da81cb1f2ce00bf40a8f0b3b5b912ee1a491146f9d97b1e50e0012320d719` | [0xa1e907d1...](https://pudge.explorer.nervos.org/transaction/0xa1e907d141c8b92f62dadcec816fe93f344a991619f70ba837aff2add6594b0a) | n/a | `tools/mint/src/mint-gear.ts` |
+| Ember Keris #1 | spore `0x3ffa09e94dd544e5da90241661696d119bafeea09b005cdc11cc736f29fcb00d` | [0xbd866dfa...](https://pudge.explorer.nervos.org/transaction/0xbd866dfa56720339611bb5b5985291631cab4dad16681e3eaaf34d6496c8d86a) | n/a | same |
+| Rattan Ward #1 | spore `0xb4f343fbb8b5445097fd37dd65013e321feae5833a003ad54ad8ebec88e6497e` | [0x9ac7ac18...](https://pudge.explorer.nervos.org/transaction/0x9ac7ac1835535f9365e729460738566fdc033bbe54dca4573a48b59c227df793) | n/a | same |
 
 ## Roles and keys (names only)
 | Role | Address | Key storage |
 | --- | --- | --- |
-| Admin / cluster owner (mints gear) | Not created yet | `ADMIN_MINT_PRIVATE_KEY` in builder's local `.env` (burner, testnet) |
-| Demo owner 1 / 2 | Not created yet | Browser burner (BrowserStorage) |
+| Admin / cluster owner (mints gear) | `ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqtev06dffra50hm0zjqshdry023t4dynjcxh8wa6` (funded 10,000 CKB from faucet) | `ADMIN_MINT_PRIVATE_KEY` in `tools/mint/.env` on the builder's machine (gitignored burner, testnet) |
+| Demo owner 1 (spike B, holds the 3 launch gear) | `ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdkz238yqqsvxdm58sjgjkcmuq82dlg8qc42flhf` | Browser burner (localStorage key `locare-spike-B`) |
 | Demo renter | Not created yet | Browser burner (BrowserStorage) |
 
 ## Demo state
 - Pre-funded wallets: none yet. Faucet requests pending (request in the first hour of Build for admin, owner-1, owner-2, renter-1; each browser identity needs more than 500 CKB to open its channel).
-- Seed data already on-chain: none yet (cluster + 3 launch gear Spores planned).
+- Seed data already on-chain: Locare cluster + 3 launch gear Spores (above), minted 2026-12-13 23:08 +0700.
 - Reference transactions for the demo script: none yet.
 
 ## Spike measurements (2026-12-13 20:12 +0700, hosted https://locare-2mm.pages.dev/?spike, Chrome)
@@ -49,7 +51,8 @@ No custom scripts. Existing deployed scripts used:
 - Fallback if RPC or chain is down: recorded full-run video; Armory cached listing for display; game playable without network.
 
 ## Frontend config
-- Env var names (not values): `VITE_CKB_RPC_URL`, `VITE_BOTTLE_ADDRESS`, `VITE_BOTTLE_PUBKEY`, `VITE_LOCARE_CLUSTER_ID`; server secret `API_KEY_PEPPER`.
+- Env var names (not values): `VITE_CKB_RPC_URL`, `VITE_LOCARE_CLUSTER_ID` (defaults in code); Functions vars in `wrangler.toml` `[vars]`: `CKB_RPC_URL`, `LOCARE_CLUSTER_ID`; server secret `API_KEY_PEPPER`.
+- Known issue: CCC `spore.findSpores({ clusterId })` throws `table: invalid buffer size, expected 0, but got 64` on testnet; Locare reads Spores through the indexer (`get_cells`) with `@locare/shared/ckb` instead.
 - Network switch / add-network prompt tested with a fresh wallet: n/a (burner keys, no wallet extension).
 - ABI / IDL committed at: n/a (no custom contracts); DOB content schema in `docs/GDD.md` section 9.
 

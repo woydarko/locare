@@ -65,3 +65,37 @@ export function parseSporeContent(dataHex: string): Uint8Array {
   const len = view.getUint32(start, true)
   return d.subarray(start + 4, start + 4 + len)
 }
+
+export type SporeCell = { sporeId: string; lockHash: string; clusterId: string | null; content: Uint8Array }
+
+type RpcCell = { output: { lock: RpcScript; type?: RpcScript | null }; output_data: string }
+
+async function getCells(rpcUrl: string, searchKey: unknown, limit: number): Promise<RpcCell[]> {
+  const res = await fetch(rpcUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'get_cells', params: [searchKey, 'asc', `0x${limit.toString(16)}`] }),
+  })
+  const json = (await res.json()) as { result?: { objects: RpcCell[] }; error?: { message: string } }
+  if (!json.result) throw new Error(json.error?.message ?? 'CKB RPC error')
+  return json.result.objects
+}
+
+const toSporeCell = (cell: RpcCell): SporeCell => ({
+  sporeId: cell.output.type!.args,
+  lockHash: scriptHash(cell.output.lock),
+  clusterId: parseSporeClusterId(cell.output_data),
+  content: parseSporeContent(cell.output_data),
+})
+
+/** Live Spore cell by id (exact Spore V2 type script), or null. */
+export async function fetchSporeCell(rpcUrl: string, sporeId: string): Promise<SporeCell | null> {
+  const [cell] = await getCells(rpcUrl, { script: { ...SPORE_V2_TESTNET, args: sporeId }, script_type: 'type', script_search_mode: 'exact' }, 1)
+  return cell ? toSporeCell(cell) : null
+}
+
+/** All Spore cells held by a lock (optionally only one cluster). Uses the indexer directly: CCC findSpores fails to decode some cluster data. */
+export async function fetchSporesByLock(rpcUrl: string, lock: RpcScript, clusterId?: string): Promise<SporeCell[]> {
+  const cells = await getCells(rpcUrl, { script: lock, script_type: 'lock', script_search_mode: 'exact', filter: { script: { ...SPORE_V2_TESTNET, args: '0x' } } }, 100)
+  return cells.map(toSporeCell).filter((s) => !clusterId || s.clusterId?.toLowerCase() === clusterId.toLowerCase())
+}

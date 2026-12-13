@@ -41,7 +41,7 @@ Single source of truth for `/hackaton`. Update at every phase change and checkpo
 
 ## Phase cursor and clock
 Current phase: 4 build
-Last updated: 2026-12-13 22:59 +0700 (Tasks 6, 8 done; Task 7 code done, waiting for admin faucet)
+Last updated: 2026-12-13 23:08 +0700 (Task 7 done: cluster + 3 gear minted on testnet)
 
 | Phase | Status | Budget | Planned start -> end | Actual end | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -104,6 +104,7 @@ Over-budget warnings sent: none
 | 2026-12-13 20:12 +0700 | ~5d 10h | 3 / 22 (Task 2: S-1..S-3 passed) | none; Phase A done ahead of 2026-12-14 14:49 target |
 | 2026-12-13 20:22 +0700 | ~5d 10h | 6 / 22 (Tasks 3-5) | none |
 | 2026-12-13 22:59 +0700 | ~5d 9h | 8 / 22 (Tasks 6, 8; Task 7 code only) | none |
+| 2026-12-13 23:08 +0700 | ~5d 9h | 9 / 22 (Task 7 minted) | none |
 
 ## Unresolved
 - Full rules on CKBoost campaign page (starter code / templates allowed?) - owner: user
