@@ -22,6 +22,7 @@ export function createGame(parent: HTMLElement): { game: Phaser.Game; dispose: (
   const noMenu = (e: Event) => e.preventDefault()
   addEventListener('resize', onResize)
   parent.addEventListener('contextmenu', noMenu)
+  if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game // dev-only hook for automated play tests
   return {
     game,
     dispose: () => {
