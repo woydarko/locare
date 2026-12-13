@@ -16,3 +16,26 @@ describe('findReusableChannel', () => {
     expect(findReusableChannel([ch('0x03' + 'ab'.repeat(32), 'CHANNEL_READY')], BOTTLE.pubkey)).toBeUndefined()
   })
 })
+
+import { retryWhilePeerInitPending } from './channel'
+
+describe('retryWhilePeerInitPending', () => {
+  const initError = new Error("Invalid parameter: Peer Pubkey(02b6)'s feature not found, waiting for peer to send Init message")
+
+  it('retries while the peer Init handshake is pending, then returns', async () => {
+    let calls = 0
+    const result = await retryWhilePeerInitPending(async () => { calls++; if (calls < 3) throw initError; return 'opened' }, { attempts: 5, delayMs: 1 })
+    expect(result).toBe('opened')
+    expect(calls).toBe(3)
+  })
+
+  it('gives up after the attempt limit', async () => {
+    await expect(retryWhilePeerInitPending(async () => { throw initError }, { attempts: 3, delayMs: 1 })).rejects.toThrow(/Init message/)
+  })
+
+  it('does not retry other errors', async () => {
+    let calls = 0
+    await expect(retryWhilePeerInitPending(async () => { calls++; throw new Error('insufficient capacity') }, { attempts: 5, delayMs: 1 })).rejects.toThrow('insufficient capacity')
+    expect(calls).toBe(1)
+  })
+})

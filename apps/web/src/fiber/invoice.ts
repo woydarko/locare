@@ -29,6 +29,8 @@ export async function createMinuteInvoice(node: FiberBrowserNode, amount: bigint
   return { invoice: result.invoice_address, paymentHash: result.invoice.data.payment_hash as HexString, lastHop }
 }
 
+const bare = (k: string) => k.replace(/^0x/i, '').toLowerCase()
+
 const attr = <K extends string>(inv: CkbInvoice, key: K) =>
   (inv.data.attrs.find((a: object) => key in a) as Record<K, string> | undefined)?.[key]
 
@@ -40,8 +42,8 @@ export function validateOwnerInvoice(
   const fail = { ok: false, code: 'INVOICE_MISMATCH' } as const
   if (parsed.currency !== 'Fibt' || !parsed.amount) return fail
   if (hexToShannons(parsed.amount) !== expected.amount) return fail
-  if (parsed.data.payment_hash.toLowerCase() !== expected.paymentHash.toLowerCase()) return fail
+  if (bare(parsed.data.payment_hash) !== bare(expected.paymentHash)) return fail
   const payee = attr(parsed, 'payee_public_key')
-  if (!payee || payee.toLowerCase() !== expected.payeePubkey.toLowerCase()) return fail
+  if (!payee || bare(payee) !== bare(expected.payeePubkey)) return fail
   return { ok: true }
 }

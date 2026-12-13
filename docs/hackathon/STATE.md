@@ -41,7 +41,7 @@ Single source of truth for `/hackaton`. Update at every phase change and checkpo
 
 ## Phase cursor and clock
 Current phase: 4 build
-Last updated: 2026-12-13 19:51 +0700 (Task 1 deployed: https://locare-2mm.pages.dev)
+Last updated: 2026-12-13 20:12 +0700 (Task 2 spikes passed: renter->Bottle->owner 1 CKB in 3.7 s, fee 0.005 CKB)
 
 | Phase | Status | Budget | Planned start -> end | Actual end | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -100,6 +100,7 @@ Over-budget warnings sent: none
 | 2026-12-13 19:01 +0700 | 5d 11h 58m | 0 / 0 | none |
 | 2026-12-13 19:43 +0700 | ~5d 11h | 1 / 22 (Task 0) | none |
 | 2026-12-13 19:51 +0700 | ~5d 11h | 2 / 22 (Task 1 deployed) | none |
+| 2026-12-13 20:12 +0700 | ~5d 10h | 3 / 22 (Task 2: S-1..S-3 passed) | none; Phase A done ahead of 2026-12-14 14:49 target |
 
 ## Unresolved
 - Full rules on CKBoost campaign page (starter code / templates allowed?) - owner: user

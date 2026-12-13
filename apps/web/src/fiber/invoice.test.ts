@@ -24,6 +24,12 @@ describe('validateOwnerInvoice', () => {
     expect(validateOwnerInvoice(parsed({ data: { timestamp: '0x0', payment_hash: `0x${'bb'.repeat(32)}`, attrs: [{ payee_public_key: payee }] } }), expected)).toEqual(bad)
   })
 
+  it('matches payee pubkeys with or without 0x (the node reports them bare)', () => {
+    const bareAttrs = parsed({ data: { timestamp: '0x0', payment_hash: hash, attrs: [{ payee_public_key: payee.slice(2) }] } })
+    expect(validateOwnerInvoice(bareAttrs, expected)).toEqual({ ok: true })
+    expect(validateOwnerInvoice(parsed(), { ...expected, payeePubkey: payee.slice(2) as never })).toEqual({ ok: true })
+  })
+
   it('rejects an invoice without an amount', () => {
     expect(validateOwnerInvoice(parsed({ amount: undefined }), expected)).toEqual({ ok: false, code: 'INVOICE_MISMATCH' })
   })
