@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { preloadAudio } from '../audio/sound'
 
 const ATLASES = ['sprites/player', 'sprites/moss-crawler', 'sprites/lantern-wisp', 'sprites/rust-hound', 'sprites/shield-golem', 'vfx/projectiles', 'vfx/telegraphs', 'vfx/particles', 'vfx/weapon-fx', 'vfx/props', 'ui/heart', 'ui/keycaps', 'ui/icons', 'ui/coin']
 const FPS: Record<string, number> = { telegraph: 12, dash: 16, lunge: 14, slam: 10, roll: 16, death: 8, hurt: 12 }
@@ -11,6 +12,7 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('heart-hud', '/assets/ui/heart-hud.png', { frameWidth: 8, frameHeight: 8 })
     this.load.spritesheet('cellar', '/assets/tiles/cellar.png', { frameWidth: 16, frameHeight: 16 })
     this.load.image('logo', '/assets/ui/logo-locare.png')
+    preloadAudio(this)
   }
   create() {
     // One animation per frame prefix: "<atlas>:<prefix>" (e.g. "moss-crawler:walk").

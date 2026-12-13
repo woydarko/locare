@@ -3,6 +3,10 @@ import type { Enemy } from '../entities/Enemy'
 import { Player } from '../entities/Player'
 import { VaultWarden } from '../entities/VaultWarden'
 import { gameEvents } from '../events'
+import { getSettings } from '../../settings'
+import { playMusic, sfx, stopMusic } from '../audio/sound'
+import { damageNumber, puff, shake } from '../fx/effects'
+import { HIT_STOP_MS } from '../fx/juice'
 import { RentalMeter } from '../hud/RentalMeter'
 import { chainTargets, stormSpearHit } from '../logic/gear-effects'
 import { buildRun, type RunPlan } from '../logic/run-builder'
@@ -33,6 +37,8 @@ export class RunScene extends Phaser.Scene {
   private label!: Phaser.GameObjects.Text
   private ended = false
   private boss?: VaultWarden
+  private frozenUntil = 0
+  private prompts: Record<'move' | 'attack' | 'dodge', Phaser.GameObjects.Container> | null = null
   private bossBar?: Phaser.GameObjects.Rectangle
   private pause = createPauseController((e) => this.onPauseEvent(e))
   private overlay?: Phaser.GameObjects.Container
@@ -40,7 +46,7 @@ export class RunScene extends Phaser.Scene {
 
   create() {
     this.pause = createPauseController((e) => this.onPauseEvent(e))
-    Object.assign(this, { activeMs: 0, spearCount: 0, floor: 0, roomIndex: 0, projectiles: [], pickups: [], hearts: [], colliders: [], ended: false, boss: undefined, bossBar: undefined })
+    Object.assign(this, { activeMs: 0, spearCount: 0, floor: 0, roomIndex: 0, projectiles: [], pickups: [], hearts: [], colliders: [], ended: false, boss: undefined, bossBar: undefined, frozenUntil: 0, prompts: null })
     // A restarted scene must not touch the previous run's room: its layer died with the old scene.
     this.room = undefined
     this.events.once('shutdown', () => { this.room?.destroy(); this.room = undefined })
@@ -52,7 +58,13 @@ export class RunScene extends Phaser.Scene {
     for (let i = 0; i < TUNING.player.hearts; i++) this.hearts.push(this.add.image(8 + i * 9, 8, 'heart-hud', 0).setDepth(100))
     this.label = this.add.text(GAME_WIDTH - 4, 3, '', { fontFamily: 'monospace', fontSize: '8px', color: '#F2E9D8' }).setOrigin(1, 0).setDepth(100)
     this.player.onAttack.on('swing', (origin: Phaser.Math.Vector2, facing: Phaser.Math.Vector2, damage: number, w: Weapon) => this.swing(origin, facing, damage, w))
+    this.events.on('player:dodge', () => { sfx(this, 'dodge'); puff(this, this.player.x, this.player.y + 4, 'dust'); this.usedPrompt('dodge') })
+    const onPhase3 = () => playMusic(this, 'music-boss-phase3', true)
+    gameEvents.on('boss:phase3', onPhase3)
+    this.events.once('shutdown', () => { gameEvents.off('boss:phase3', onPhase3); stopMusic() })
+    playMusic(this, 'music-dungeon')
     this.enterRoom()
+    this.showPrompts()
 
     const kb = this.input.keyboard!
     kb.on('keydown-ESC', () => !this.ended && this.pause.toggle())
@@ -83,6 +95,7 @@ export class RunScene extends Phaser.Scene {
     this.player.setPosition(ROOM_ENTRY.x, ROOM_ENTRY.y)
     this.label.setText(bossHall ? 'Vault Warden' : `${floor.name} ${this.roomIndex + 1}/${floor.rooms.length}`)
     this.cameras.main.fadeIn(250)
+    if (this.floor + this.roomIndex > 0 || bossHall) sfx(this, 'door-lock', 0.7)
     if (bossHall) return
     if (this.roomIndex === 0) this.banner(`Floor ${this.floor + 1}: ${floor.name}`)
     this.room!.spawnWave(this.playerPos)
@@ -95,6 +108,7 @@ export class RunScene extends Phaser.Scene {
     this.add.rectangle(GAME_WIDTH / 2, 172, 122, 6, 0x0b0a0f).setDepth(100)
     this.bossBar = this.add.rectangle(GAME_WIDTH / 2 - 60, 172, 120, 4, 0xd94a4a).setOrigin(0, 0.5).setDepth(101)
     this.banner('The Vault Warden')
+    playMusic(this, 'music-boss')
   }
 
   private updateBoss(now: number, pos: Phaser.Math.Vector2) {
@@ -112,6 +126,26 @@ export class RunScene extends Phaser.Scene {
     this.bossBar?.setSize((120 * b.hp) / b.maxHp, 4)
   }
 
+  /** Room-1 key prompts (F-03): each disappears once used, unless the player asked to always show them. */
+  private showPrompts() {
+    const row = (x: number, keys: string[], label: string) => this.add.container(x, 160, [
+      ...keys.map((k, i) => this.add.image(i * 17, 0, 'keycaps', `${k}-up`)),
+      this.add.text(keys.length * 17 - 6, 0, label, { fontFamily: 'monospace', fontSize: '8px', color: '#F2E9D8' }).setOrigin(0, 0.5),
+    ]).setDepth(90)
+    this.prompts = { move: row(28, ['w', 'a', 's', 'd'], 'move'), attack: row(150, ['j'], 'attack'), dodge: row(228, ['k'], 'dodge') }
+  }
+
+  private usedPrompt(which: 'move' | 'attack' | 'dodge') {
+    const p = this.prompts?.[which]
+    if (!p?.visible || getSettings().alwaysShowPrompts) return
+    this.tweens.add({ targets: p, alpha: 0, duration: 400, onComplete: () => p.setVisible(false) })
+  }
+
+  private hitStop(ms: number) {
+    this.frozenUntil = Math.max(this.frozenUntil, this.time.now + ms)
+    this.physics.pause()
+  }
+
   private banner(text: string) {
     const t = this.add.text(GAME_WIDTH / 2, 60, text, { fontFamily: 'monospace', fontSize: '12px', color: '#F2C14E' }).setOrigin(0.5).setDepth(150)
     this.tweens.add({ targets: t, alpha: 0, delay: 1200, duration: 600, onComplete: () => t.destroy() })
@@ -126,6 +160,8 @@ export class RunScene extends Phaser.Scene {
   }
 
   private swing(origin: Phaser.Math.Vector2, facing: Phaser.Math.Vector2, damage: number, w: Weapon) {
+    sfx(this, 'swing')
+    this.usedPrompt('attack')
     const fx = w.id === 'storm-spear' ? 'spear-thrust' : damage === 2 ? 'vault-lunge' : 'vault-slash'
     const s = this.add.sprite(origin.x + facing.x * w.range * 0.6, origin.y + facing.y * w.range * 0.6, 'weapon-fx').play(`weapon-fx:${fx}`).setRotation(Math.atan2(facing.y, facing.x)).setDepth(6)
     s.once('animationcomplete', () => s.destroy())
@@ -134,7 +170,10 @@ export class RunScene extends Phaser.Scene {
     for (const e of hits) landed = this.damageEnemy(e, damage, origin) || landed
     if (this.boss?.active && this.inArc(origin, facing, this.boss, w.range + 10)) {
       landed = true
+      sfx(this, 'hit')
+      damageNumber(this, this.boss.x, this.boss.y - 10, damage)
       if (this.boss.hit(damage) === 'killed') this.bossDefeated()
+      else this.hitStop(HIT_STOP_MS.hit)
     }
     if (landed && w.id === 'storm-spear') {
       const r = stormSpearHit(this.spearCount, rentalState.active)
@@ -147,14 +186,21 @@ export class RunScene extends Phaser.Scene {
   private damageEnemy(e: Enemy, damage: number, from: Phaser.Math.Vector2): boolean {
     const r = e.hit(damage, from, this.time.now)
     if (r === 'blocked') {
-      this.add.sprite(e.x - (e.x - from.x) * 0.3, e.y - (e.y - from.y) * 0.3, 'particles').play('particles:spark').once('animationcomplete', function (this: Phaser.GameObjects.Sprite) { this.destroy() })
+      puff(this, e.x - (e.x - from.x) * 0.3, e.y - (e.y - from.y) * 0.3, 'spark')
+      sfx(this, 'reflect', 0.6)
       return false
     }
+    puff(this, e.x, e.y, 'spark')
+    damageNumber(this, e.x, e.y, damage)
     if (r === 'killed') {
-      const soul = this.add.sprite(e.x, e.y, 'particles').play('particles:soul-wisp')
-      soul.once('animationcomplete', () => soul.destroy())
+      puff(this, e.x, e.y, 'soul-wisp')
       e.destroy()
-      this.cameras.main.shake(70, 0.004)
+      sfx(this, 'kill')
+      shake(this, 'kill')
+      this.hitStop(HIT_STOP_MS.kill)
+    } else {
+      sfx(this, 'hit')
+      this.hitStop(HIT_STOP_MS.hit)
     }
     return true
   }
@@ -163,7 +209,8 @@ export class RunScene extends Phaser.Scene {
     const b = this.boss!
     b.setActive(false) // further swings during the slow-mo must not re-trigger the victory
     b.body.setVelocity(0, 0)
-    this.cameras.main.shake(400, 0.01)
+    shake(this, 'boss')
+    sfx(this, 'kill')
     for (const e of this.room!.enemies) e.destroy()
     this.time.timeScale = 0.4 // short victory slow-mo
     this.time.delayedCall(500, () => { this.time.timeScale = 1; b.destroy(); this.bossBar?.destroy(); this.endRun('victory') })
@@ -189,12 +236,15 @@ export class RunScene extends Phaser.Scene {
       from = { x: to.x, y: to.y }
       this.damageEnemy(to, s.chainDamage, origin)
     }
-    this.cameras.main.shake(80, 0.004)
+    sfx(this, 'lightning')
+    shake(this, 'kill')
   }
 
   private hurtPlayer(halfHearts: number) {
     if (!this.player.hurt(halfHearts, this.time.now)) return
-    this.cameras.main.shake(100, 0.006)
+    sfx(this, 'hurt')
+    shake(this, 'hurt')
+    if (getSettings().flashes) this.cameras.main.flash(80, 217, 74, 74)
     if (this.player.hearts <= 0) this.endRun('death')
   }
 
@@ -218,7 +268,7 @@ export class RunScene extends Phaser.Scene {
       const ev = e.tick(now, pos)
       if (ev.fire) this.fire(e, ev.fire)
       if (ev.slam) {
-        this.cameras.main.shake(90, 0.005)
+        shake(this, 'hurt')
         if (Phaser.Math.Distance.Between(e.x, e.y, pos.x, pos.y) <= 24) this.hurtPlayer(e.damage)
       }
       if (e.contact(pos)) this.hurtPlayer(e.damage)
@@ -235,6 +285,7 @@ export class RunScene extends Phaser.Scene {
     this.pickups = this.pickups.filter((h) => {
       if (Phaser.Math.Distance.Between(h.sprite.x, h.sprite.y, pos.x, pos.y) > 10) return true
       this.player.hearts = Math.min(TUNING.player.hearts * 2, this.player.hearts + h.halfHearts)
+      sfx(this, 'pickup')
       h.sprite.destroy()
       return false
     })
@@ -243,6 +294,7 @@ export class RunScene extends Phaser.Scene {
     const step = this.room!.progress(pos)
     if (step === 'cleared') {
       gameEvents.emit('room:cleared')
+      sfx(this, 'door-open')
       if (this.room!.plan.heart !== 'none') {
         const half = this.room!.plan.heart === 'half'
         this.pickups.push({ sprite: this.add.sprite(160, 88, 'heart', half ? 'half' : 'full').setDepth(3), halfHearts: half ? 1 : 2 })
@@ -260,6 +312,7 @@ export class RunScene extends Phaser.Scene {
     this.ended = true
     const outcome: RunOutcome = { result, floor: this.plan.floors[this.floor].name, room: this.roomIndex + 1 }
     this.registry.set('outcome', outcome)
+    stopMusic()
     this.physics.pause()
     this.cameras.main.fadeOut(result === 'death' ? 700 : 400)
     this.cameras.main.once('camerafadeoutcomplete', () => { gameEvents.emit('run:end', outcome); this.scene.start('Summary') })
@@ -292,9 +345,12 @@ export class RunScene extends Phaser.Scene {
     gameEvents.emit('frame', delta, playing)
     if (!playing) return
     this.activeMs += Math.min(delta, TUNING.rental.maxDeltaMs)
+    this.meter.update(this.activeMs, time)
+    if (time < this.frozenUntil) return // hit-stop
+    if (this.physics.world.isPaused) this.physics.resume()
+    if (this.player.body.velocity.lengthSq() > 0) this.usedPrompt('move')
     this.player.update(time)
     this.updateCombat(time)
     this.updateHearts()
-    this.meter.update(this.activeMs, time)
   }
 }

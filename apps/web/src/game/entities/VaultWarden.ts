@@ -1,5 +1,7 @@
 import Phaser from 'phaser'
+import { sfx } from '../audio/sound'
 import { gameEvents } from '../events'
+import { shake } from '../fx/effects'
 import { BossScheduler, bossPhase, type BossAttack } from '../logic/boss'
 import { TUNING } from '../tuning'
 
@@ -36,6 +38,7 @@ export class VaultWarden extends Phaser.Physics.Arcade.Sprite {
     if (phase !== this.phase) {
       this.phase = phase
       this.scheduler.phase = phase
+      shake(this.scene, 'boss')
       if (phase === 3) { this.setTint(0xff8f7a); gameEvents.emit('boss:phase3') } // armor cracks + music layer
     }
     const a = this.attack
@@ -61,7 +64,7 @@ export class VaultWarden extends Phaser.Physics.Arcade.Sprite {
       if (at.kind === 'ring') out.ring = true
       if (at.kind === 'summon') out.summon = at.spawn
       if (at.kind === 'sweep') {
-        this.scene.cameras.main.shake(90, 0.006)
+        shake(this.scene, 'hurt')
         const to = new Phaser.Math.Vector2(player.x - this.x, player.y - this.y)
         if (to.length() <= SWEEP_RADIUS && Math.abs(Phaser.Math.Angle.Wrap(to.angle() - this.facing.angle())) <= SWEEP_HALF_ARC) out.hurt = 2
       }
@@ -77,6 +80,7 @@ export class VaultWarden extends Phaser.Physics.Arcade.Sprite {
     this.facing.set(player.x - this.x, player.y - this.y).normalize() // locked for the whole attack
     this.body.setVelocity(0, 0)
     this.play('shield-golem:telegraph')
+    sfx(this.scene, 'telegraph')
     if (a.kind === 'sweep') {
       const g = this.scene.add.graphics().setDepth(-1)
       g.fillStyle(0xd94a4a, 0.35).slice(this.x, this.y, SWEEP_RADIUS, this.facing.angle() - SWEEP_HALF_ARC, this.facing.angle() + SWEEP_HALF_ARC).fillPath()

@@ -8,6 +8,7 @@ import { Armory } from './armory/Armory'
 import { Budget, type StartedRental } from './armory/Budget'
 import { Stall } from './stall/Stall'
 import { Summary } from './summary/Summary'
+import { Settings } from './settings/Settings'
 import { createLiveRental } from '../rental/live'
 import type { RentalSession, ReceiptRow } from '../rental/session'
 import { resetRentalState } from '../game/rental-state'
@@ -15,7 +16,7 @@ import type { GearId } from '@locare/shared/gear'
 import type { FiberSession } from '../fiber/session'
 import type { Listing } from '../api/client'
 
-type Screen = 'title' | 'run' | 'armory' | 'budget' | 'stall' | 'onboarding' | 'starting' | 'summary'
+type Screen = 'title' | 'run' | 'armory' | 'budget' | 'stall' | 'onboarding' | 'starting' | 'summary' | 'settings'
 
 /** Phaser canvas + React overlays. Fiber code loads only when Armory, Stall or onboarding opens. */
 export function App() {
@@ -86,8 +87,10 @@ export function App() {
           <Button onClick={play} autoFocus>Play</Button>
           <Button variant="secondary" onClick={() => setScreen('armory')}>Armory</Button>
           <Button variant="secondary" onClick={() => needFiber('stall')}>My Stall</Button>
+          <Button variant="secondary" onClick={() => setScreen('settings')}>Settings</Button>
         </nav>
       )}
+      {screen === 'settings' && <div className="overlay"><Settings onClose={() => setScreen('title')} /></div>}
       {screen === 'onboarding' && (
         <div className="overlay"><Onboarding onReady={onReady} onClose={() => setScreen('title')} /></div>
       )}

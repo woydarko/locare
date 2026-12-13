@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { ENEMY_STATS, desiredVelocity, enemyStep, frontalBlock, spawnEnemy, type EnemyKind, type EnemyState } from '../logic/enemy-ai'
+import { sfx } from '../audio/sound'
 import { TUNING } from '../tuning'
 
 const TEXTURE: Record<EnemyKind, string> = { mossCrawler: 'moss-crawler', lanternWisp: 'lantern-wisp', rustHound: 'rust-hound', shieldGolem: 'shield-golem' }
@@ -88,6 +89,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   private telegraph() {
     const tex = TEXTURE[this.kind]
     this.play(`${tex}:telegraph`)
+    sfx(this.scene, 'telegraph', 0.4)
     if (this.kind === 'lanternWisp') this.setTint(0xfff2a8)
     if (this.kind === 'rustHound') {
       const a = Math.atan2(this.ai.attackDir.y, this.ai.attackDir.x)

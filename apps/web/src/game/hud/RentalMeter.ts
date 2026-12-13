@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { formatCkb } from '@locare/shared/amounts'
+import { sfx } from '../audio/sound'
 import { rentalState } from '../rental-state'
 import { TUNING } from '../tuning'
 
@@ -27,6 +28,7 @@ export class RentalMeter {
     this.icon?.setAlpha(rentalState.active ? 1 : 0.4)
     if (rentalState.minutesPaid > this.lastMinutes) {
       this.lastMinutes = rentalState.minutesPaid
+      sfx(this.scene, 'coin', 0.6) // one soft chime per paid minute (F-12)
       const float = this.scene.add.text(30, 158, '+1 min', { fontFamily: 'monospace', fontSize: '8px', color: '#F2C14E' }).setDepth(100)
       this.scene.tweens.add({ targets: float, y: 146, alpha: 0, duration: 900, onComplete: () => float.destroy() })
     }
