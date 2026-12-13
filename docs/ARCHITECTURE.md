@@ -87,7 +87,7 @@ All JSON over HTTPS on the same origin. Errors: `{ "error": { "code": "UPPER_SNA
 | --- | --- | --- | --- | --- |
 | `POST /api/devices` | Client | `{ fiberPubkey }` | `{ apiKey }` | `BAD_PUBKEY`, `RATE_LIMITED` |
 | `GET /api/gear` | Anyone | - | `[{ sporeId, gearId, rarity, pricePerMin, status, ownerFiberPubkey }]` (status from heartbeat) | `CHAIN_UNAVAILABLE` |
-| `PUT /api/stalls/:sporeId` | Owner (apiKey + CKB signature) | `{ pricePerMin, status, fiberPubkey, nonce, signature }` | listing | `NOT_OWNER`, `INVALID_PRICE`, `BAD_SIGNATURE` |
+| `PUT /api/stalls/:sporeId` | Owner (apiKey + CKB signature) | `{ pricePerMin, status, fiberPubkey, nonce, ownerPubkey, signature }` (signature = CCC `signMessage` over `locare:stall:<sporeId>:<pricePerMin>:<status>:<fiberPubkey>:<nonce>`) | listing | `NOT_OWNER`, `NOT_LOCARE_GEAR`, `INVALID_PRICE`, `BAD_SIGNATURE`, `STALE_NONCE` |
 | `GET /api/owner/inbox` | Owner (apiKey) | - | heartbeat ack + `[{ requestId, rentalId, minute, amount }]` | - |
 | `POST /api/owner/invoices` | Owner (apiKey) | `{ requestId, invoice, paymentHash, lastHop }` | `{ ok }` | `UNKNOWN_REQUEST`, `INVOICE_MISMATCH` |
 | `POST /api/rentals` | Renter (apiKey) | `{ sporeId, maxMinutes }` | `{ rentalId, pricePerMin, maxCost }` | `NOT_RENTABLE`, `OWNER_OFFLINE`, `OWNER_CHANGED` |

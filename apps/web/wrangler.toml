@@ -2,6 +2,11 @@ name = "locare"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
 
+[vars]
+CKB_RPC_URL = "https://testnet.ckbapp.dev/"
+# Set after `pnpm -F mint cluster` (Task 7).
+LOCARE_CLUSTER_ID = ""
+
 [[d1_databases]]
 binding = "DB"
 database_name = "locare"
