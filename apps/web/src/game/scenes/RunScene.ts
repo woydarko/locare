@@ -8,7 +8,7 @@ import { playMusic, sfx, stopMusic } from '../audio/sound'
 import { damageNumber, puff, shake } from '../fx/effects'
 import { HIT_STOP_MS } from '../fx/juice'
 import { RentalMeter } from '../hud/RentalMeter'
-import { chainTargets, stormSpearHit } from '../logic/gear-effects'
+import { chainTargets, reflects, stormSpearHit } from '../logic/gear-effects'
 import { buildRun, type RunPlan } from '../logic/run-builder'
 import { createPauseController } from '../pause'
 import { rentalState } from '../rental-state'
@@ -17,7 +17,8 @@ import { TUNING } from '../tuning'
 import { ROOM_ENTRY, RoomController } from './RoomController'
 
 type Weapon = { id: string; range: number; swingMs: number }
-type Projectile = { sprite: Phaser.Physics.Arcade.Sprite; damage: number; bornMs: number }
+type Projectile = { sprite: Phaser.Physics.Arcade.Sprite; damage: number; bornMs: number; reflected?: boolean }
+type TrailSpot = { sprite: Phaser.GameObjects.Sprite; untilMs: number; nextTickMs: number }
 export type RunOutcome = { result: 'victory' | 'death' | 'quit'; floor: string; room: number }
 
 /** A full run: 3 seeded floors of rooms, waves of telegraphing enemies, hearts, rental meter. */
@@ -38,6 +39,7 @@ export class RunScene extends Phaser.Scene {
   private ended = false
   private boss?: VaultWarden
   private frozenUntil = 0
+  private trail: TrailSpot[] = []
   private prompts: Record<'move' | 'attack' | 'dodge', Phaser.GameObjects.Container> | null = null
   private bossBar?: Phaser.GameObjects.Rectangle
   private pause = createPauseController((e) => this.onPauseEvent(e))
@@ -46,7 +48,7 @@ export class RunScene extends Phaser.Scene {
 
   create() {
     this.pause = createPauseController((e) => this.onPauseEvent(e))
-    Object.assign(this, { activeMs: 0, spearCount: 0, floor: 0, roomIndex: 0, projectiles: [], pickups: [], hearts: [], colliders: [], ended: false, boss: undefined, bossBar: undefined, frozenUntil: 0, prompts: null })
+    Object.assign(this, { activeMs: 0, spearCount: 0, floor: 0, roomIndex: 0, projectiles: [], pickups: [], hearts: [], colliders: [], ended: false, boss: undefined, bossBar: undefined, frozenUntil: 0, prompts: null, trail: [] })
     // A restarted scene must not touch the previous run's room: its layer died with the old scene.
     this.room = undefined
     this.events.once('shutdown', () => { this.room?.destroy(); this.room = undefined })
@@ -58,7 +60,13 @@ export class RunScene extends Phaser.Scene {
     for (let i = 0; i < TUNING.player.hearts; i++) this.hearts.push(this.add.image(8 + i * 9, 8, 'heart-hud', 0).setDepth(100))
     this.label = this.add.text(GAME_WIDTH - 4, 3, '', { fontFamily: 'monospace', fontSize: '8px', color: '#F2E9D8' }).setOrigin(1, 0).setDepth(100)
     this.player.onAttack.on('swing', (origin: Phaser.Math.Vector2, facing: Phaser.Math.Vector2, damage: number, w: Weapon) => this.swing(origin, facing, damage, w))
-    this.events.on('player:dodge', () => { sfx(this, 'dodge'); puff(this, this.player.x, this.player.y + 4, 'dust'); this.usedPrompt('dodge') })
+    this.events.on('player:dodge', () => {
+      sfx(this, 'dodge')
+      puff(this, this.player.x, this.player.y + 4, 'dust')
+      this.usedPrompt('dodge')
+      // Ember Keris: the roll leaves a fire trail (a few spots along the path).
+      if (rentalState.active && rentalState.gearId === 'ember-keris') for (let i = 0; i < 3; i++) this.time.delayedCall(i * 100, () => this.dropFire())
+    })
     const onPhase3 = () => playMusic(this, 'music-boss-phase3', true)
     gameEvents.on('boss:phase3', onPhase3)
     this.events.once('shutdown', () => { gameEvents.off('boss:phase3', onPhase3); stopMusic() })
@@ -86,6 +94,8 @@ export class RunScene extends Phaser.Scene {
     this.colliders = []
     for (const p of this.projectiles) p.sprite.destroy()
     for (const p of this.pickups) p.sprite.destroy()
+    for (const t of this.trail) t.sprite.destroy()
+    this.trail = []
     this.projectiles = []
     this.pickups = []
     const plan = bossHall ? { template: 0, waves: [], heart: 'none' as const } : floor.rooms[this.roomIndex]
@@ -141,6 +151,23 @@ export class RunScene extends Phaser.Scene {
     this.tweens.add({ targets: p, alpha: 0, duration: 400, onComplete: () => p.setVisible(false) })
   }
 
+  private dropFire() {
+    const k = TUNING.gear.emberKeris
+    const sprite = this.add.sprite(this.player.x, this.player.y + 2, 'weapon-fx').play({ key: 'weapon-fx:fire-trail', repeat: -1 }).setDepth(1)
+    this.trail.push({ sprite, untilMs: this.time.now + k.trailMs, nextTickMs: this.time.now + k.trailTickMs })
+  }
+
+  private updateTrail(now: number) {
+    this.trail = this.trail.filter((t) => {
+      if (now >= t.untilMs) { t.sprite.destroy(); return false }
+      if (now >= t.nextTickMs) {
+        t.nextTickMs += TUNING.gear.emberKeris.trailTickMs
+        for (const e of this.room!.enemies) if (e.active && Phaser.Math.Distance.Between(e.x, e.y, t.sprite.x, t.sprite.y) < 12) this.damageEnemy(e, TUNING.gear.emberKeris.damage, new Phaser.Math.Vector2(t.sprite.x, t.sprite.y))
+      }
+      return true
+    })
+  }
+
   private hitStop(ms: number) {
     this.frozenUntil = Math.max(this.frozenUntil, this.time.now + ms)
     this.physics.pause()
@@ -162,7 +189,7 @@ export class RunScene extends Phaser.Scene {
   private swing(origin: Phaser.Math.Vector2, facing: Phaser.Math.Vector2, damage: number, w: Weapon) {
     sfx(this, 'swing')
     this.usedPrompt('attack')
-    const fx = w.id === 'storm-spear' ? 'spear-thrust' : damage === 2 ? 'vault-lunge' : 'vault-slash'
+    const fx = w.id === 'storm-spear' ? 'spear-thrust' : w.id === 'ember-keris' ? 'keris-stab' : damage === 2 ? 'vault-lunge' : 'vault-slash'
     const s = this.add.sprite(origin.x + facing.x * w.range * 0.6, origin.y + facing.y * w.range * 0.6, 'weapon-fx').play(`weapon-fx:${fx}`).setRotation(Math.atan2(facing.y, facing.x)).setDepth(6)
     s.once('animationcomplete', () => s.destroy())
     const hits = this.room!.enemies.filter((e) => e.active && this.inArc(origin, facing, e, w.range))
@@ -275,6 +302,21 @@ export class RunScene extends Phaser.Scene {
     }
     this.projectiles = this.projectiles.filter((p) => {
       if (!p.sprite.active || now - p.bornMs > 4_000) { p.sprite.destroy(); return false }
+      if (p.reflected) {
+        const target = [...this.room!.enemies, ...(this.boss?.active ? [this.boss] : [])].find((e) => e.active && Phaser.Math.Distance.Between(e.x, e.y, p.sprite.x, p.sprite.y) < 10)
+        if (!target) return true
+        if (target === this.boss) { this.boss.hit(TUNING.gear.rattanWard.reflectDamage) === 'killed' ? this.bossDefeated() : sfx(this, 'hit') }
+        else this.damageEnemy(target as Enemy, TUNING.gear.rattanWard.reflectDamage, new Phaser.Math.Vector2(p.sprite.x, p.sprite.y))
+        p.sprite.destroy()
+        return false
+      }
+      const v = p.sprite.body!.velocity
+      if (this.player.blocking && Phaser.Math.Distance.Between(p.sprite.x, p.sprite.y, pos.x, pos.y) < 14 && reflects(this.player.facing, { x: v.x, y: v.y })) {
+        p.reflected = true
+        p.sprite.setVelocity(-v.x * 1.4, -v.y * 1.4).play('projectiles:reflected-orb')
+        sfx(this, 'reflect')
+        return true
+      }
       if (Phaser.Math.Distance.Between(p.sprite.x, p.sprite.y, pos.x, pos.y) < 7 && !this.player.invulnerable) {
         this.hurtPlayer(p.damage)
         p.sprite.destroy()
@@ -289,6 +331,7 @@ export class RunScene extends Phaser.Scene {
       h.sprite.destroy()
       return false
     })
+    this.updateTrail(now)
     this.updateBoss(now, pos)
     if (this.boss) return // the boss hall ends with the boss, not with a door
     const step = this.room!.progress(pos)

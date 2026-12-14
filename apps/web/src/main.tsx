@@ -1,6 +1,8 @@
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './ui/App'
+import '@fontsource/pixelify-sans/400.css'
+import '@fontsource/pixelify-sans/700.css'
 import './ui/theme.css'
 
 // Fiber code is loaded only on demand (plan Global Constraints): the spike page is a lazy chunk.
