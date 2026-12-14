@@ -41,7 +41,7 @@ Single source of truth for `/hackaton`. Update at every phase change and checkpo
 
 ## Phase cursor and clock
 Current phase: 4 build
-Last updated: 2026-12-13 23:45 +0700 (Tasks 13-16 done; golden path live, walking skeleton deployed ahead of 2026-12-15 17:00 target)
+Last updated: 2026-12-14 12:02 +0700 (Phase C done: enemies, rooms, boss, juice/audio, art pass)
 
 | Phase | Status | Budget | Planned start -> end | Actual end | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -108,6 +108,7 @@ Over-budget warnings sent: none
 | 2026-12-13 23:08 +0700 | ~5d 9h | 9 / 22 (Task 7 minted) | none |
 | 2026-12-13 23:31 +0700 | ~5d 8h | 13 / 22 (Tasks 9-12) | none; next Tasks 13-16 (rental runtime, summary, walking skeleton by 2026-12-15 17:00) |
 | 2026-12-13 23:45 +0700 | ~5d 7h | 17 / 22 (Tasks 13-16; golden path live) | none; next Phase C Tasks 17-21 (enemies, rooms, boss, juice/audio, art) |
+| 2026-12-14 12:02 +0700 | ~4d 19h | 22 / 22 core (Tasks 0-21) | none; next: human playtest + balance, review fixes, stretch S1-S6 if time |
 
 ## Unresolved
 - Full rules on CKBoost campaign page (starter code / templates allowed?) - owner: user
