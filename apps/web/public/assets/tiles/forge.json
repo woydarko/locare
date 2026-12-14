@@ -1,0 +1,92 @@
+{
+  "tileWidth": 16,
+  "tileHeight": 16,
+  "columns": 8,
+  "rows": 4,
+  "image": "forge.png",
+  "tiles": {
+    "0": "void",
+    "1": "floor_plain",
+    "2": "floor_cracked",
+    "3": "floor_moss",
+    "4": "floor_pebble",
+    "5": "floor_grate",
+    "6": "wall_top_n",
+    "7": "wall_top_n_moss",
+    "8": "wall_s",
+    "9": "wall_w",
+    "10": "wall_e",
+    "11": "wall_corner_nw",
+    "12": "wall_corner_ne",
+    "13": "wall_corner_sw",
+    "14": "wall_corner_se",
+    "15": "wall_inner_nw",
+    "16": "wall_inner_ne",
+    "17": "wall_inner_sw",
+    "18": "wall_inner_se",
+    "19": "wall_block",
+    "20": "pillar",
+    "21": "door_n_open",
+    "22": "door_n_locked",
+    "23": "door_s_open",
+    "24": "door_s_locked",
+    "25": "door_w_open",
+    "26": "door_w_locked",
+    "27": "door_e_open",
+    "28": "door_e_locked",
+    "29": "pit_center",
+    "30": "pit_edge_n",
+    "31": "wall_torch_n"
+  },
+  "categories": {
+    "walkable": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      21,
+      23,
+      25,
+      27
+    ],
+    "solid": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      22,
+      24,
+      26,
+      28,
+      31
+    ],
+    "pit": [
+      29,
+      30
+    ],
+    "doorsOpen": [
+      21,
+      23,
+      25,
+      27
+    ],
+    "doorsLocked": [
+      22,
+      24,
+      26,
+      28
+    ]
+  }
+}

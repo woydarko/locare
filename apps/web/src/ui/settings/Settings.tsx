@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { closeChannel } from '../../fiber/close'
+import { CloseTimeout, closeChannel, waitClosed } from '../../fiber/close'
 import type { FiberSession } from '../../fiber/session'
 import { rentalState } from '../../game/rental-state'
 import { Button } from '../components/Button'
@@ -44,17 +44,20 @@ const CLOSE_ERRORS: Record<string, string> = {
 
 /** F-14: cooperative channel close; the refund lands on the player's own CKB address. */
 function CloseChannel({ session }: { session: FiberSession }) {
-  const [state, setState] = useState<'idle' | 'confirm' | 'closing' | { tx: string } | { error: string }>('idle')
-  const close = async () => {
+  const [state, setState] = useState<'idle' | 'confirm' | 'closing' | { tx: string | null } | { error: string; retryId?: string }>('idle')
+  const [chState, setChState] = useState<string | null>(null)
+  const clock = { now: Date.now, sleep: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), onState: setChState }
+  const run = async (op: () => Promise<{ txHash: string | null }>) => {
     setState('closing')
     try {
-      const { txHash } = await closeChannel(session.node, { rentalActive: rentalState.active, now: Date.now, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) })
-      setState({ tx: txHash })
+      setState({ tx: (await op()).txHash })
     } catch (e) {
       const code = (e as Error).message
-      setState({ error: CLOSE_ERRORS[code] ?? `Close failed: ${code}` })
+      setState({ error: CLOSE_ERRORS[code] ?? `Close failed: ${code}`, retryId: e instanceof CloseTimeout ? e.channelId : undefined })
     }
   }
+  const close = () => run(() => closeChannel(session.node, { rentalActive: rentalState.active, ...clock }))
+  const recheck = (id: string) => run(() => waitClosed(session.node, id, { ...clock, deadlineMs: 120_000 }))
   return (
     <section aria-label="Channel">
       <h3>Channel</h3>
@@ -65,11 +68,18 @@ function CloseChannel({ session }: { session: FiberSession }) {
           <div className="row"><Button onClick={() => void close()}>Close channel</Button><Button variant="secondary" onClick={() => setState('idle')}>Keep it open</Button></div>
         </>
       )}
-      {state === 'closing' && <p className="muted">Closing with Bottle... this can take a few minutes.</p>}
+      {state === 'closing' && <p className="muted">Closing with Bottle... this can take a few minutes.{chState ? ` Channel state: ${chState}.` : ''}</p>}
       {typeof state === 'object' && 'tx' in state && (
-        <p>Closed. Refund: <a href={`https://testnet.explorer.nervos.org/transaction/${state.tx}`} target="_blank" rel="noreferrer">{state.tx.slice(0, 10)}...{state.tx.slice(-6)}</a></p>
+        <p>Closed. Refund: {state.tx
+          ? <a href={`https://testnet.explorer.nervos.org/transaction/${state.tx}`} target="_blank" rel="noreferrer">{state.tx.slice(0, 10)}...{state.tx.slice(-6)}</a>
+          : <a href={`https://testnet.explorer.nervos.org/address/${session.fundingAddress}`} target="_blank" rel="noreferrer">see your address on the explorer</a>}</p>
       )}
-      {typeof state === 'object' && 'error' in state && <p className="error" role="alert">{state.error}</p>}
+      {typeof state === 'object' && 'error' in state && (
+        <>
+          <p className="error" role="alert">{state.error}{chState ? ` Last state: ${chState}.` : ''}</p>
+          {state.retryId && <Button variant="secondary" onClick={() => void recheck(state.retryId!)}>Check again</Button>}
+        </>
+      )}
     </section>
   )
 }

@@ -31,6 +31,19 @@ describe('closeChannel', () => {
     expect(calls.slice(2).every((c) => (c as [string, { include_closed?: boolean }])[1]?.include_closed === true)).toBe(true)
   })
 
+  it('resumes waiting on a channel already shutting down (after a reload) without a second shutdown', async () => {
+    const { node, calls } = fakeNode([[ch('SHUTTING_DOWN')], [ch('SHUTTING_DOWN')], [ch('CLOSED', '0xdef')]])
+    await expect(closeChannel(node, { rentalActive: false, ...clock() })).resolves.toEqual({ txHash: '0xdef' })
+    expect(calls.some((c) => (c as [string])[0] === 'shutdown')).toBe(false)
+  })
+
+  it('counts CLOSED without a shutdown hash, or a channel that left the list, as closed', async () => {
+    const a = fakeNode([[ch('CHANNEL_READY')], [ch('CLOSED')]])
+    await expect(closeChannel(a.node, { rentalActive: false, ...clock() })).resolves.toEqual({ txHash: null })
+    const b = fakeNode([[ch('CHANNEL_READY')], [ch('SHUTTING_DOWN')], []])
+    await expect(closeChannel(b.node, { rentalActive: false, ...clock() })).resolves.toEqual({ txHash: null })
+  })
+
   it('fails with NO_CHANNEL when there is nothing to close', async () => {
     const { node } = fakeNode([[]])
     await expect(closeChannel(node, { rentalActive: false, ...clock() })).rejects.toThrow('NO_CHANNEL')
