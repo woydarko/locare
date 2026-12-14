@@ -234,4 +234,8 @@ Threat model and trust assumptions: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Team
 
-Solo. GitHub: [woydarko](https://github.com/woydarko). Team name: [fill: team name].
+Solo. GitHub: [woydarko](https://github.com/woydarko). Team name: darko and the other darko.
+
+## License
+
+Code: MIT, see [LICENSE](LICENSE). Art and audio keep their own licenses, listed per file in [LICENSES.md](apps/web/public/assets/LICENSES.md).

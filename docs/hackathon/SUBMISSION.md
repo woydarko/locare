@@ -27,10 +27,10 @@ Field names come from the template. The real CKBoost fields and limits are unkno
 | What we learned | [fill] | See "What we learned" below | |
 | What is next | [fill] | Section 7 | |
 | Built with | | TypeScript, Phaser, React, Vite, `@fiber-pay/sdk` 0.3.1, `@nervosnetwork/fiber-js` 0.10.1, CCC, Spore, Cloudflare Pages/Functions/D1 | |
-| Track / prize | | Single pool; all projects judged together. Best Team: [fill: enter or not] | |
+| Track / prize | | Single pool; all projects judged together. Best Team: entered | |
 | Team members | | [fill: name], builder. [fill: contact] | |
 | AI usage disclosure | | Section 8 | |
-| License | | [fill: no LICENSE file in the repo today] | |
+| License | | MIT for code (`LICENSE`); assets per `apps/web/public/assets/LICENSES.md` | |
 | Screenshots / GIF | | `docs/media/` in the repo (title, run, Armory). [fill: links after push] | |
 
 ### Challenges (draft)
@@ -87,7 +87,7 @@ Main risk: a channel takes 500 CKB, while a run costs a few CKB. Testnet faucets
 
 ## 3. Team
 
-- Team name: [fill: team name]
+- Team name: darko and the other darko
 - Members: [fill: name], solo builder (product, code, testing). GitHub: `woydarko`
 - Contact: [fill]
 - Built with AI agents; see section 8.
@@ -312,7 +312,7 @@ Checked by anonymous command-line request, not yet in a private browser window.
 
 | Link | Purpose | Opens logged out | Checked at |
 | --- | --- | --- | --- |
-| https://github.com/woydarko/locare | Source | Yes (HTTP 200). No LICENSE. Root README was not yet committed at check time. Re-check after push | 2026-12-14 15:05 UTC |
+| https://github.com/woydarko/locare | Source | Yes (HTTP 200). MIT LICENSE added 2026-12-15. Root README was not yet committed at check time. Re-check after push | 2026-12-14 15:05 UTC |
 | https://locare-2mm.pages.dev | Working app | Yes (HTTP 200; `/api/health` ok) | 2026-12-14 15:05 UTC |
 | [fill: video URL] | Demo video, plays to the end | Not checked | |
 | Deck | Not listed as a deliverable | n/a | |
