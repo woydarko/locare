@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ENEMY_STATS, desiredVelocity, enemyStep, frontalBlock, spawnEnemy, type EnemyKind, type EnemyState } from './enemy-ai'
 
-const TELEGRAPH: Record<EnemyKind, number> = { mossCrawler: 500, lanternWisp: 600, rustHound: 450, shieldGolem: 600 }
+const TELEGRAPH: Record<EnemyKind, number> = { mossCrawler: 500, lanternWisp: 600, rustHound: 450, shieldGolem: 600, emberBat: 400 }
 
 /** Steps an enemy next to the player for `ms`, returning every mode change. */
 function simulate(kind: EnemyKind, ms: number, player = { x: 10, y: 0 }) {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildRun, mulberry32, rollHeartDrop } from './run-builder'
 import { ROOM_TEMPLATES } from '../rooms/templates'
+import { ENEMY_STATS } from './enemy-ai'
 
 describe('buildRun', () => {
   it('is deterministic per seed', () => {
@@ -42,6 +43,23 @@ describe('buildRun', () => {
   })
 })
 
+describe('Ember Bat swarm', () => {
+  it('appears only on floor 3, always as swarms of 3 bats with 1 HP each', () => {
+    let swarms = 0
+    for (let seed = 0; seed < 100; seed++) {
+      const run = buildRun(seed)
+      expect(run.floors.slice(0, 2).flatMap((f) => f.rooms.flatMap((r) => r.waves.flat())).includes('emberBat')).toBe(false)
+      for (const r of run.floors[2].rooms) for (const w of r.waves) {
+        const bats = w.filter((k) => k === 'emberBat').length
+        expect(bats % 3).toBe(0)
+        swarms += bats / 3
+      }
+    }
+    expect(swarms).toBeGreaterThan(0)
+    expect(ENEMY_STATS.emberBat.hp).toBe(1)
+  })
+})
+
 describe('rollHeartDrop', () => {
   it('drops at 25%', () => {
     expect(rollHeartDrop(() => 0.24)).toBe(true)
@@ -57,8 +75,8 @@ describe('rollHeartDrop', () => {
 })
 
 describe('ROOM_TEMPLATES', () => {
-  it('has 12 templates of 20x11 tiles with walls on the border and open west/east doors', () => {
-    expect(ROOM_TEMPLATES).toHaveLength(12)
+  it('has 15 templates of 20x11 tiles with walls on the border and open west/east doors', () => {
+    expect(ROOM_TEMPLATES).toHaveLength(15)
     for (const t of ROOM_TEMPLATES) {
       expect(t).toHaveLength(11)
       for (const row of t) expect(row).toHaveLength(20)

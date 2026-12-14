@@ -1,7 +1,7 @@
 import { TUNING } from '../tuning'
 
 export type Vec2 = { x: number; y: number }
-export type EnemyKind = 'mossCrawler' | 'lanternWisp' | 'rustHound' | 'shieldGolem'
+export type EnemyKind = 'mossCrawler' | 'lanternWisp' | 'rustHound' | 'shieldGolem' | 'emberBat'
 export type EnemyMode = 'idle' | 'chase' | 'keepDistance' | 'telegraph' | 'attack' | 'recover'
 export type EnemyState = { kind: EnemyKind; mode: EnemyMode; modeSinceMs: number; pos: Vec2; lastAttackMs: number; attackDir: Vec2 }
 
@@ -11,6 +11,7 @@ export const ENEMY_STATS: Record<EnemyKind, { hp: number; damage: number; telegr
   mossCrawler: { hp: T.mossCrawler.hp, damage: T.mossCrawler.damage, telegraphMs: T.mossCrawler.telegraphMs, speed: T.mossCrawler.speed, attackRange: 22, attackMs: 220, recoverMs: 600, cooldownMs: 0 },
   lanternWisp: { hp: T.lanternWisp.hp, damage: T.lanternWisp.damage, telegraphMs: T.lanternWisp.telegraphMs, speed: 35, attackRange: Infinity, attackMs: 100, recoverMs: 400, cooldownMs: T.lanternWisp.fireCooldownMs },
   rustHound: { hp: T.rustHound.hp, damage: T.rustHound.damage, telegraphMs: T.rustHound.telegraphMs, speed: T.rustHound.speed, attackRange: 64, attackMs: 260, recoverMs: 700, cooldownMs: 0 },
+  emberBat: { hp: 1, damage: 1, telegraphMs: 400, speed: 55, attackRange: 44, attackMs: 220, recoverMs: 500, cooldownMs: 0 },
   shieldGolem: { hp: T.shieldGolem.hp, damage: T.shieldGolem.damage, telegraphMs: T.shieldGolem.telegraphMs, speed: 22, attackRange: 26, attackMs: 160, recoverMs: 900, cooldownMs: 0 },
 }
 const SPAWN_GRACE_MS = 600
@@ -51,14 +52,19 @@ export function enemyStep(e: EnemyState, ctx: { playerPos: Vec2; nowMs: number; 
 export function desiredVelocity(e: EnemyState, playerPos: Vec2): Vec2 {
   const s = ENEMY_STATS[e.kind]
   const d = dirTo(e.pos, playerPos)
+  if (e.mode === 'chase' && e.kind === 'emberBat') {
+    // Erratic flight: a sideways wobble on top of the chase.
+    const w = Math.sin(e.modeSinceMs / 90 + e.pos.x) * 0.9
+    return { x: (d.x - d.y * w) * s.speed, y: (d.y + d.x * w) * s.speed }
+  }
   if (e.mode === 'chase') return { x: d.x * s.speed, y: d.y * s.speed }
   if (e.mode === 'keepDistance') {
     const gap = dist(e.pos, playerPos)
     const sign = gap < T.lanternWisp.keepDistance ? -1 : gap > T.lanternWisp.keepDistance + 30 ? 1 : 0
     return { x: d.x * s.speed * sign, y: d.y * s.speed * sign }
   }
-  if (e.mode === 'attack' && (e.kind === 'mossCrawler' || e.kind === 'rustHound')) {
-    const lunge = e.kind === 'rustHound' ? 260 : 140
+  if (e.mode === 'attack' && (e.kind === 'mossCrawler' || e.kind === 'rustHound' || e.kind === 'emberBat')) {
+    const lunge = e.kind === 'rustHound' ? 260 : e.kind === 'emberBat' ? 200 : 140
     return { x: e.attackDir.x * lunge, y: e.attackDir.y * lunge }
   }
   return { x: 0, y: 0 }
