@@ -72,8 +72,8 @@ Admin CLI (`tools/mint`, Node) with an admin burner key: create the Locare clust
 ### Failure behavior
 | Failure | Behavior |
 | --- | --- |
-| Owner closes tab | Heartbeat stops; listing Closed after 15 s; an active rental's next tick gets no invoice in 10 s -> tick fails -> gear fades after the room; renter is never charged for that minute |
-| Invoice not ready within 10 s | Tick fails (as above); no payment attempted |
+| Owner closes tab | Heartbeat stops; listing Closed after 15 s; an active rental's next tick gets no invoice in 15 s -> tick fails -> gear fades after the room; renter is never charged for that minute |
+| Invoice not ready within 15 s | Tick fails (as above); no payment attempted |
 | Payment fails (route, liquidity, Bottle down) | One immediate retry; then tick fails; gear fades after the room |
 | Owner receiving capacity used up (~150 CKB per fresh channel) | Payment fails; stall shows "Receiving full: move funds or reopen channel" |
 | Bottle offline | Armory shows "Rentals unavailable"; game playable with base kit |

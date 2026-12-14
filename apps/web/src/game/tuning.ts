@@ -22,5 +22,5 @@ export const TUNING = {
     stormSpear: { range: 34, damage: 2, swingMs: 350, chainEvery: 3, chainTargets: 3, chainRadius: 60, chainDamage: 2 },
     rattanWard: { blockArcDeg: 120, reflectDamage: 2, blockSpeedMultiplier: 0.6 },
   },
-  rental: { minuteActiveMs: 60_000, invoiceWaitMs: 10_000, graceMs: 20_000, maxDeltaMs: 1_000 },
+  rental: { minuteActiveMs: 60_000, invoiceWaitMs: 15_000, graceMs: 20_000, maxDeltaMs: 1_000 },
 } as const

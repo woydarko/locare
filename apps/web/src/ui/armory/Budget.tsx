@@ -18,6 +18,7 @@ export function Budget({ listing, session, onStart, onClose }: { listing: Listin
   const [minutes, setMinutes] = useState(5)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [stale, setStale] = useState(false)
   const asset = listing.asset ?? 'ckb'
   const [opening, setOpening] = useState<string | null>(null)
   const readBalance = () => spendable(session.node, asset).then(setBalance).catch(() => setError('Cannot read your channel balance. Close and retry.'))
@@ -37,7 +38,8 @@ export function Budget({ listing, session, onStart, onClose }: { listing: Listin
       const r = await api.createRental(listing.sporeId, chosen, asset, listing.pricePerMin)
       onStart({ rentalId: r.rentalId, listing, maxMinutes: chosen, pricePerMin: BigInt(r.pricePerMin), asset: r.asset ?? asset })
     } catch (e) {
-      setError(e instanceof ApiError && e.code === 'OWNER_OFFLINE' ? 'The owner just closed their stall.' : (e as Error).message) // PRICE_CHANGED message comes from the server
+      if (e instanceof ApiError && e.code === 'PRICE_CHANGED') setStale(true) // these terms are gone: retrying here would 409 again
+      setError(e instanceof ApiError && e.code === 'OWNER_OFFLINE' ? 'The owner just closed their stall.' : (e as Error).message)
     } finally { setBusy(false) }
   }
   return (
@@ -54,7 +56,9 @@ export function Budget({ listing, session, onStart, onClose }: { listing: Listin
       )}
       {cap === 0 && balance !== null && asset === 'ckb' && <p className="error">Not enough channel balance for one minute.</p>}
       {error && <p className="error" role="alert">{error}</p>}
-      <Button onClick={start} loading={busy} disabled={cap === 0}>Start run</Button>
+      {stale
+        ? <Button onClick={onClose}>Back to Armory</Button>
+        : <Button onClick={start} loading={busy} disabled={cap === 0}>Start run</Button>}
     </Panel>
   )
 }

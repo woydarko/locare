@@ -1,6 +1,6 @@
 import type { Env } from './env'
 
-export const INVOICE_WAIT_MS = 10_000
+export const INVOICE_WAIT_MS = 15_000 // a backgrounded owner tab answered in up to ~15-20 s live; keep in step with TUNING.rental.invoiceWaitMs
 
 export type RentalRow = { rental_id: string; renter_device_id: string; owner_device_id: string; spore_id: string; price_shannons_per_min: string; max_minutes: number; status: string }
 

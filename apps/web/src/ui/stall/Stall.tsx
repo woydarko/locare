@@ -97,7 +97,7 @@ export function Stall({ session, onClose }: { session: FiberSession; onClose: ()
       )}
       {canReceive?.cwbtc === 0n && (
         <p className="row">
-          <Button variant="secondary" loading={cwStage !== null} onClick={() => void openCwbtc()}>Make room to receive cWBTC</Button>
+          <Button variant="secondary" loading={cwStage !== null} onClick={() => void openCwbtc()}>Send 1 cWBTC to Bottle to receive cWBTC</Button>
           <span className="muted">Bottle starts with 0 cWBTC on its side, so you cannot receive yet. This sends 1 testnet cWBTC to Bottle.</span>
         </p>
       )}

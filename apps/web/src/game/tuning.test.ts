@@ -15,6 +15,6 @@ describe('TUNING invariants (GDD)', () => {
     expect(TUNING.boss.phase2Below).toBeGreaterThan(TUNING.boss.phase3Below)
   })
   it('matches rental timings from the plan', () => {
-    expect(TUNING.rental).toEqual({ minuteActiveMs: 60_000, invoiceWaitMs: 10_000, graceMs: 20_000, maxDeltaMs: 1_000 })
+    expect(TUNING.rental).toEqual({ minuteActiveMs: 60_000, invoiceWaitMs: 15_000, graceMs: 20_000, maxDeltaMs: 1_000 })
   })
 })

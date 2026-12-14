@@ -112,10 +112,10 @@ describe('ticks', () => {
     expect(n?.n).toBe(1)
   })
 
-  it('reads as not_charged when no invoice arrives within 10 s', async () => {
+  it('reads as not_charged when no invoice arrives within 15 s', async () => {
     const id = await newRental()
     await post(requestTick, 'renter', { minute: 1 }, { id })
-    const later = Date.now() + 11_000
+    const later = Date.now() + 16_000
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(later)
     const res = (await (await get(getTick, 'renter', { id, n: '1' })).json()) as { status: string }
