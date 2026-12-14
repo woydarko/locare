@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { findReusableChannel } from './channel'
+import { findReusableChannel, seedInbound } from './channel'
+import { vi } from 'vitest'
 import { BOTTLE } from './bottle'
 import { CWBTC_TYPE_SCRIPT } from '@locare/shared/cwbtc'
 
@@ -46,5 +47,15 @@ describe('retryWhilePeerInitPending', () => {
     let calls = 0
     await expect(retryWhilePeerInitPending(async () => { calls++; throw new Error('insufficient capacity') }, { attempts: 5, delayMs: 1 })).rejects.toThrow('insufficient capacity')
     expect(calls).toBe(1)
+  })
+})
+
+describe('seedInbound', () => {
+  it('keysends 1 cWBTC to Bottle and fails loudly when the payment fails', async () => {
+    const sendPayment = vi.fn(async () => ({ status: 'Success', payment_hash: '0x1' }))
+    await seedInbound({ sendPayment, waitForPayment: vi.fn() } as never)
+    expect(sendPayment).toHaveBeenCalledWith({ target_pubkey: BOTTLE.pubkey, amount: '0x5f5e100', keysend: true, udt_type_script: CWBTC_TYPE_SCRIPT })
+    const failed = { sendPayment: vi.fn(async () => ({ status: 'Inflight', payment_hash: '0x2' })), waitForPayment: vi.fn(async () => ({ status: 'Failed', failed_error: 'no route' })) }
+    await expect(seedInbound(failed as never)).rejects.toThrow('no route')
   })
 })

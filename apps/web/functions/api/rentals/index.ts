@@ -5,11 +5,11 @@ import type { Env } from '../_lib/env'
 import { apiError } from '../_lib/errors'
 import { effectiveStatus } from '../_lib/stalls'
 
-/** POST /api/rentals { sporeId, maxMinutes } - start renting an open listing; the price is fixed for the rental. */
+/** POST /api/rentals { sporeId, maxMinutes, asset, pricePerMin } - start renting an open listing at the terms the renter saw; the price is fixed for the rental. */
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const device = await requireDevice(request, env)
   if (device instanceof Response) return device
-  const body = await strictBody(request, ['sporeId', 'maxMinutes'] as const)
+  const body = await strictBody(request, ['sporeId', 'maxMinutes', 'asset', 'pricePerMin'] as const)
   if (body instanceof Response) return body
   const sporeId = String(body.sporeId).toLowerCase()
   const maxMinutes = body.maxMinutes
@@ -22,6 +22,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   ).bind(sporeId).first<{ owner_device_id: string; owner_lock_hash: string; price_shannons_per_min: string; asset: string; status: string; owner_fiber_pubkey: string; last_seen_at: number }>()
   if (!stall) return apiError('NOT_RENTABLE', 'This gear is not listed.', 404)
   if (effectiveStatus(stall.status, stall.last_seen_at) !== 'open') return apiError('OWNER_OFFLINE', 'The owner closed their stall.', 409)
+  // The renter agrees to the terms they were shown; a re-list in between (price or asset) must not bind them.
+  if (body.asset !== stall.asset || body.pricePerMin !== stall.price_shannons_per_min)
+    return apiError('PRICE_CHANGED', 'The owner changed the price. Review and start again.', 409)
 
   let spore: Awaited<ReturnType<typeof fetchSpore>>
   try { spore = await fetchSpore(env, sporeId) } catch { return apiError('CHAIN_UNAVAILABLE', 'CKB testnet RPC is unavailable. Try again shortly.', 503) }

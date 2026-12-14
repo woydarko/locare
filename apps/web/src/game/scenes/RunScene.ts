@@ -43,6 +43,7 @@ export class RunScene extends Phaser.Scene {
   private trail: TrailSpot[] = []
   private echo?: Phaser.GameObjects.Text
   private padPause = false
+  private padQuit = false
   private prompts: Record<'move' | 'attack' | 'dodge', Phaser.GameObjects.Container> | null = null
   private bossBar?: Phaser.GameObjects.Rectangle
   private pause = createPauseController((e) => this.onPauseEvent(e))
@@ -388,7 +389,7 @@ export class RunScene extends Phaser.Scene {
       this.overlay = this.add.container(0, 0, [
         this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x14121a, 0.8),
         this.add.text(GAME_WIDTH / 2, 70, 'PAUSED', { fontFamily: 'monospace', fontSize: '16px', color: '#F2E9D8' }).setOrigin(0.5),
-        this.add.text(GAME_WIDTH / 2, 100, 'Esc/P: resume    Q: quit run', { fontFamily: 'monospace', fontSize: '8px', color: '#A79F8F' }).setOrigin(0.5),
+        this.add.text(GAME_WIDTH / 2, 100, 'Esc/P/Start: resume    Q/Back: quit run', { fontFamily: 'monospace', fontSize: '8px', color: '#A79F8F' }).setOrigin(0.5),
       ]).setDepth(200)
     } else {
       this.overlay?.destroy()
@@ -402,9 +403,15 @@ export class RunScene extends Phaser.Scene {
   update(time: number, delta: number) {
     // Gamepad Start toggles pause; polled here because Player.update does not run while paused.
     const raw = firstPad()
-    const start = raw ? readPad(raw).held.pause : false
+    const held = raw ? readPad(raw).held : null
+    const start = held?.pause ?? false
     if (start && !this.padPause && !this.ended) this.pause.toggle()
     this.padPause = start
+    if (this.pause.paused && !this.ended) {
+      if (held?.quit && !this.padQuit) this.pause.quit()
+      this.player.syncPad()
+    }
+    this.padQuit = held?.quit ?? false
     const playing = !this.pause.paused && !this.ended
     // The rental runtime counts only active play (it clamps big deltas itself).
     gameEvents.emit('frame', delta, playing)

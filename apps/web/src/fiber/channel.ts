@@ -80,3 +80,12 @@ export async function spendable(node: Pick<FiberBrowserNode, 'listChannels'>, as
   const ch = findReusableChannel((await node.listChannels()).channels, BOTTLE.pubkey, asset)
   return ch ? BigInt(ch.local_balance) : 0n
 }
+
+export const CWBTC_INBOUND_SEED = 100_000_000n // 1 cWBTC
+
+/** Bottle funds 0 on its side of a new cWBTC channel (measured live), so the owner cannot receive. Keysend some to Bottle to create inbound. */
+export async function seedInbound(node: Pick<FiberBrowserNode, 'sendPayment' | 'waitForPayment'>, amount: bigint = CWBTC_INBOUND_SEED): Promise<void> {
+  const sent = await node.sendPayment({ target_pubkey: BOTTLE.pubkey, amount: shannonsToHex(amount), keysend: true, udt_type_script: CWBTC_TYPE_SCRIPT })
+  const done = sent.status === 'Success' || sent.status === 'Failed' ? sent : await node.waitForPayment(sent.payment_hash, { timeout: 60_000, interval: 1_000 })
+  if (done.status !== 'Success') throw new Error(`Could not send to Bottle: ${done.failed_error ?? done.status}`)
+}

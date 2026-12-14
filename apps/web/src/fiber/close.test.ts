@@ -44,6 +44,11 @@ describe('closeChannel', () => {
     await expect(closeChannel(b.node, { rentalActive: false, ...clock() })).resolves.toEqual({ txHash: null })
   })
 
+  it('does not count one empty channel list as closed', async () => {
+    const { node } = fakeNode([[ch('CHANNEL_READY')], [ch('SHUTTING_DOWN')], [], [ch('SHUTTING_DOWN')], [ch('CLOSED', '0x99')]])
+    await expect(closeChannel(node, { rentalActive: false, ...clock() })).resolves.toEqual({ txHash: '0x99' })
+  })
+
   it('fails with NO_CHANNEL when there is nothing to close', async () => {
     const { node } = fakeNode([[]])
     await expect(closeChannel(node, { rentalActive: false, ...clock() })).rejects.toThrow('NO_CHANNEL')

@@ -42,7 +42,7 @@ export function App() {
       setReceipt((prev) => (prev ? { ...prev, pending: !!r } : { gearId: null, pricePerMin: 0n, rows: [] }))
       setScreen('summary')
       const rows = r ? await r.end() : null
-      setReceipt((prev) => ({ gearId: prev?.gearId ?? null, pricePerMin: prev?.pricePerMin ?? 0n, rows: rows ?? prev?.rows ?? [], pending: false }))
+      setReceipt((prev) => ({ gearId: prev?.gearId ?? null, pricePerMin: prev?.pricePerMin ?? 0n, asset: prev?.asset, rows: rows ?? prev?.rows ?? [], pending: false }))
       resetRentalState()
     }
     const onFrame = (delta: number, playing: boolean) => { void runtime.current?.frame(delta, playing) }

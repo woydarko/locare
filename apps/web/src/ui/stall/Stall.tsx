@@ -4,7 +4,7 @@ import { ASSET_LABEL, formatAmount, formatAsset, toBaseUnits, type Asset } from 
 import { api, ApiError, type Listing } from '../../api/client'
 import { listOwnerGear, type GearItem } from '../../chain/gear'
 import { BOTTLE } from '../../fiber/bottle'
-import { ensureChannel, findReusableChannel } from '../../fiber/channel'
+import { ensureChannel, findReusableChannel, seedInbound } from '../../fiber/channel'
 import type { FiberSession } from '../../fiber/session'
 import { ensureOwnerLoop, onOwnerLoop } from '../../owner/runtime'
 import { Button } from '../components/Button'
@@ -75,7 +75,8 @@ export function Stall({ session, onClose }: { session: FiberSession; onClose: ()
   const openCwbtc = async () => {
     setError(null)
     try {
-      await ensureChannel(session.node, (s) => setCwStage(s), undefined, 'cwbtc')
+      const ch = await ensureChannel(session.node, (s) => setCwStage(s), undefined, 'cwbtc')
+      if (BigInt(ch.remote_balance) === 0n) { setCwStage('SENDING_TO_BOTTLE'); await seedInbound(session.node) }
       setCwStage(null)
       await refresh()
     } catch (e) { setCwStage(null); setError(`cWBTC channel: ${(e as Error).message}`) }
@@ -91,7 +92,13 @@ export function Stall({ session, onClose }: { session: FiberSession; onClose: ()
       {canReceive !== null && canReceive.cwbtc == null && (
         <p className="row">
           <Button variant="secondary" loading={cwStage !== null} onClick={() => void openCwbtc()}>Open cWBTC channel (10 cWBTC)</Button>
-          <span className="muted">{cwStage ? `Channel: ${cwStage}` : 'Optional: also accept testnet cWBTC. Needs cWBTC and about 185 CKB on your address.'}</span>
+          <span className="muted">{cwStage ? `Channel: ${cwStage}` : 'Optional: also accept testnet cWBTC. Needs 11 cWBTC and about 185 CKB on your address; 1 cWBTC goes to Bottle so renters can pay you.'}</span>
+        </p>
+      )}
+      {canReceive?.cwbtc === 0n && (
+        <p className="row">
+          <Button variant="secondary" loading={cwStage !== null} onClick={() => void openCwbtc()}>Make room to receive cWBTC</Button>
+          <span className="muted">Bottle starts with 0 cWBTC on its side, so you cannot receive yet. This sends 1 testnet cWBTC to Bottle.</span>
         </p>
       )}
       {canReceive?.ckb === 0n && <p className="error">Receiving full: your channel cannot accept more payments.</p>}

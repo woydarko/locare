@@ -66,6 +66,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   get invulnerable() { return isInvulnerable(this.timers, this.scene.time.now) }
   private get dodging() { return this.scene.time.now - this.timers.dodgeStartMs < TUNING.player.dodge.durationMs }
 
+  /** While paused: track held buttons so one held through the pause is not a fresh press on resume. */
+  syncPad() { const raw = firstPad(); this.pad = raw ? readPad(raw) : null }
+
   update(now: number) {
     const k = this.keys
     const raw = firstPad()

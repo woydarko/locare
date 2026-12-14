@@ -71,7 +71,7 @@ Renter spike-A -> Bottle -> owner spike-B, Storm Spear 1 CKB/min: 2 minutes paid
 
 ## Channel close run 2026-12-14 12:30 +0700
 
-spike-A cooperative close: refund tx [0x738fb715...](https://pudge.explorer.nervos.org/transaction/0x738fb71598d71bdb849469a64ad8b7b7bb550f01ccf1b65946cf4a08e8b09db2), 496.985 CKB back to A. New spike-A channel outpoint 0x8b7f98215c9a783039a2d211f6b4c05b045e7783bb1f9e7811fc09f1bc561f2c00000000 (local 400 / remote 150).
+spike-A cooperative close: refund tx [0x738fb715...](https://pudge.explorer.nervos.org/transaction/0x738fb71598d71bdb849469a64ad8b7b7bb550f01ccf1b65946cf4a08e8b09db2), 496.985 CKB back to A. The node never reported a shutdown hash; the tx was found by hand from spike-A's address transactions on chain (the one that spent the channel funding outpoint), so the UI shows "no hash" in that case. New spike-A channel outpoint 0x8b7f98215c9a783039a2d211f6b4c05b045e7783bb1f9e7811fc09f1bc561f2c00000000 (local 400 / remote 150).
 
 ## S6 keysend spike 2026-12-14 15:44 +0700
 
@@ -80,3 +80,7 @@ A -> Bottle -> B keysend of 0.1 CKB with custom_records {0x1000: "locare:rental:
 ## Remote D1 migration 2026-12-14 15:44 +0700
 
 Additive only: ALTER TABLE stalls/rentals ADD COLUMN asset TEXT NOT NULL DEFAULT 'ckb' CHECK (asset IN ('ckb','cwbtc')). Existing rows read as ckb.
+
+## S4 cWBTC run 2026-12-14 18:10 +0700
+
+Faucet gave spike-A and spike-B 100 cWBTC each; both balances read with `CWBTC_TYPE_SCRIPT`, so the type script args match the faucet cells. cWBTC channels to Bottle (10 cWBTC each, ready in about 67 s): A outpoint 0x062c0615b3f00ab0a65364fb7e98685b4c39ac6f5f8a2853742ea02c0c79da8c00000000, B outpoint 0x21b6d52e2282501b7acbc333a9823231fd4d94ed8905d4db2ac2cc202db0be4e00000000. Bottle funds 0 cWBTC on its side, so a new owner cannot receive: the first payment failed with TemporaryNodeFailure. B keysent 1 cWBTC to Bottle (fee 0); after that A paid a 0.01 cWBTC invoice to B in 1.2 s, fee 0.00005 cWBTC (0.5%, same rate as CKB). My Stall now sends 1 cWBTC to Bottle when it opens a cWBTC channel, and offers "Make room to receive cWBTC" when the inbound runs out. Live rental: Storm Spear at 0.01 cWBTC/min, minute 1 paid, owner earned 0.01 cWBTC. Storm Spear was set back to 1 CKB/min afterwards.

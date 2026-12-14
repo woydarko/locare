@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { api } from '../../api/client'
 import { CloseTimeout, closeChannel, waitClosed } from '../../fiber/close'
 import type { FiberSession } from '../../fiber/session'
 import { rentalState } from '../../game/rental-state'
@@ -38,6 +39,7 @@ export function Settings({ session, onClose }: { session?: FiberSession | null; 
 
 const CLOSE_ERRORS: Record<string, string> = {
   RENTAL_ACTIVE: 'Finish your current rental first.',
+  STALL_OPEN: 'Close your listings in My Stall first, so renters are not left paying a stall that cannot receive.',
   NO_CHANNEL: 'You have no open channel.',
   CLOSE_TIMEOUT: 'Bottle has not confirmed the close yet. Check again in a few minutes.',
 }
@@ -56,7 +58,11 @@ function CloseChannel({ session }: { session: FiberSession }) {
       setState({ error: CLOSE_ERRORS[code] ?? `Close failed: ${code}`, retryId: e instanceof CloseTimeout ? e.channelId : undefined })
     }
   }
-  const close = () => run(() => closeChannel(session.node, { rentalActive: rentalState.active, ...clock }))
+  const close = () => run(async () => {
+    const mine = session.pubkey.replace(/^0x/, '').toLowerCase()
+    if ((await api.listGear()).some((l) => l.status === 'open' && l.ownerFiberPubkey.replace(/^0x/, '').toLowerCase() === mine)) throw new Error('STALL_OPEN')
+    return closeChannel(session.node, { rentalActive: rentalState.active, ...clock })
+  })
   const recheck = (id: string) => run(() => waitClosed(session.node, id, { ...clock, deadlineMs: 120_000 }))
   return (
     <section aria-label="Channel">

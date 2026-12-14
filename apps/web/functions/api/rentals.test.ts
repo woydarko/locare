@@ -55,7 +55,7 @@ beforeEach(async () => { stubChain(); await ownerOnline() })
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
 
 async function newRental(maxMinutes = 3) {
-  const res = await post(createRental, 'renter', { sporeId: SPORE, maxMinutes })
+  const res = await post(createRental, 'renter', { sporeId: SPORE, maxMinutes, asset: 'ckb', pricePerMin: '100000000' })
   expect(res.status).toBe(200)
   return ((await res.json()) as { rentalId: string }).rentalId
 }
@@ -67,19 +67,29 @@ async function invoiceFor(rentalId: string, minute: number) {
 describe('POST /api/rentals', () => {
   it('refuses when the owner is offline (stale heartbeat)', async () => {
     await ownerOnline(Date.now() - 20_000)
-    const res = await post(createRental, 'renter', { sporeId: SPORE, maxMinutes: 3 })
+    const res = await post(createRental, 'renter', { sporeId: SPORE, maxMinutes: 3, asset: 'ckb', pricePerMin: '100000000' })
     expect(res.status).toBe(409)
     expect(await code(res)).toBe('OWNER_OFFLINE')
   })
 
   it('refuses when the Spore moved to another lock', async () => {
     stubChain({ ...LOCK, args: `0x${'02'.repeat(20)}` })
-    const res = await post(createRental, 'renter', { sporeId: SPORE, maxMinutes: 3 })
+    const res = await post(createRental, 'renter', { sporeId: SPORE, maxMinutes: 3, asset: 'ckb', pricePerMin: '100000000' })
     expect(await code(res)).toBe('OWNER_CHANGED')
   })
 
+  it('refuses with PRICE_CHANGED when the shown terms differ from the stall (same digits, other asset)', async () => {
+    const shown = { sporeId: SPORE, maxMinutes: 3, asset: 'ckb', pricePerMin: '100000000' }
+    await env.DB.prepare(`UPDATE stalls SET asset = 'cwbtc' WHERE spore_id = ?`).bind(SPORE).run()
+    const res = await post(createRental, 'renter', shown)
+    await env.DB.prepare(`UPDATE stalls SET asset = 'ckb' WHERE spore_id = ?`).bind(SPORE).run()
+    expect(res.status).toBe(409)
+    expect(await code(res)).toBe('PRICE_CHANGED')
+    expect((await post(createRental, 'renter', { ...shown, pricePerMin: '200000000' })).status).toBe(409)
+  })
+
   it('rejects maxMinutes outside 1-10', async () => {
-    expect((await post(createRental, 'renter', { sporeId: SPORE, maxMinutes: 11 })).status).toBe(400)
+    expect((await post(createRental, 'renter', { sporeId: SPORE, maxMinutes: 11, asset: 'ckb', pricePerMin: '100000000' })).status).toBe(400)
   })
 })
 
@@ -161,7 +171,7 @@ describe('owner invoices and proofs', () => {
 
   it('locks the asset with the price: a cWBTC rental stays cWBTC for its requests and earnings', async () => {
     await env.DB.prepare(`UPDATE stalls SET asset = 'cwbtc', price_shannons_per_min = '1000000' WHERE spore_id = ?`).bind(SPORE).run()
-    const res = await post(createRental, 'renter', { sporeId: SPORE, maxMinutes: 2 })
+    const res = await post(createRental, 'renter', { sporeId: SPORE, maxMinutes: 2, asset: 'cwbtc', pricePerMin: '1000000' })
     const rental = (await res.json()) as { rentalId: string; asset: string; pricePerMin: string }
     expect(rental).toMatchObject({ asset: 'cwbtc', pricePerMin: '1000000' })
     await env.DB.prepare(`UPDATE stalls SET asset = 'ckb', price_shannons_per_min = '100000000' WHERE spore_id = ?`).bind(SPORE).run()

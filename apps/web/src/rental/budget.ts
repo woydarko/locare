@@ -2,7 +2,7 @@ import type { Asset } from '@locare/shared/cwbtc'
 
 export const MAX_MINUTES = 10
 
-// shortcut: fees measured only for CKB at 1 CKB (0.5%); the floors cover a fixed fee part until low prices are measured live.
+// shortcut: fees measured at 1 CKB and 0.01 cWBTC (both 0.5% via Bottle); the floors cover a fixed fee part until the lowest prices are measured live.
 const FEE_FLOOR: Record<Asset, bigint> = { ckb: 1_000_000n, cwbtc: 1_000n } // 0.01 CKB, 0.00001 cWBTC
 
 /** Routing-fee reserve per minute, in the payment asset: 1% of the price (Bottle charged 0.5% in the spike) with a floor. */

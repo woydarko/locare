@@ -1,10 +1,10 @@
-export type PadAction = 'attack' | 'dodge' | 'skill' | 'pause'
+export type PadAction = 'attack' | 'dodge' | 'skill' | 'pause' | 'quit'
 export type PadState = { move: { x: number; y: number }; held: Record<PadAction, boolean> }
 type PadLike = { axes: readonly number[]; buttons: readonly { pressed: boolean }[] }
 
 const DEAD_ZONE = 0.25
-// Standard Gamepad mapping: 0 A/Cross, 1 B/Circle, 2 X/Square, 9 Start.
-const BUTTON: Record<PadAction, number> = { dodge: 0, skill: 1, attack: 2, pause: 9 }
+// Standard Gamepad mapping: 0 A/Cross, 1 B/Circle, 2 X/Square, 8 Back/Select, 9 Start.
+const BUTTON: Record<PadAction, number> = { dodge: 0, skill: 1, attack: 2, quit: 8, pause: 9 }
 
 export function readPad(p: PadLike): PadState {
   const x = p.axes[0] ?? 0, y = p.axes[1] ?? 0

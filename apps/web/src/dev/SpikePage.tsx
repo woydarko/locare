@@ -5,7 +5,8 @@ import { loadOrCreateProfile } from '../fiber/profile'
 import { startNode, type StartedNode } from '../fiber/node'
 import { ensureChannel } from '../fiber/channel'
 import { getCapacity, getCwbtcBalance } from '../fiber/balance'
-import { cwbtcToHex, formatCwbtc } from '@locare/shared/cwbtc'
+import { cwbtcToHex, formatCwbtc, CWBTC_TYPE_SCRIPT } from '@locare/shared/cwbtc'
+import { BOTTLE } from '@locare/shared/bottle'
 import { createMinuteInvoice, validateOwnerInvoice, type LastHop } from '../fiber/invoice'
 import { payMinuteInvoice } from '../fiber/payment'
 
@@ -47,6 +48,12 @@ function Panel({ id, role, shared, setShared }: {
         const c = await ensureChannel(node().node, (s) => say(`cWBTC channel ${s}`), undefined, 'cwbtc')
         say(`cWBTC ready: local ${formatCwbtc(BigInt(c.local_balance))} / remote ${formatCwbtc(BigInt(c.remote_balance))} cWBTC, outpoint ${JSON.stringify(c.channel_outpoint)}`)
       })}>Ensure cWBTC channel</button>{' '}
+      <button onClick={run('cwbtc-push', async () => {
+        // S4: Bottle funds 0 cWBTC on its side, so the payee has no inbound. Keysend 1 cWBTC to Bottle to create it.
+        const sent = await node().node.sendPayment({ target_pubkey: BOTTLE.pubkey as `0x${string}`, amount: cwbtcToHex('1') as `0x${string}`, keysend: true, udt_type_script: CWBTC_TYPE_SCRIPT })
+        const done = sent.status === 'Success' || sent.status === 'Failed' ? sent : await node().node.waitForPayment(sent.payment_hash, { timeout: 60_000, interval: 1_000 })
+        say(`push ${done.status} ${done.failed_error ?? ''} fee=${done.fee}`)
+      })}>Push 1 cWBTC to Bottle</button>{' '}
       {id === 'B' && <button onClick={run('cwbtc-invoice', async () => {
         const inv = await createMinuteInvoice(node().node, BigInt(cwbtcToHex('0.01')), 'spike', 1, 'cwbtc')
         setShared({ ...inv, payee: node().pubkey, asset: 'cwbtc' }); say(`cWBTC invoice ${inv.paymentHash}`)

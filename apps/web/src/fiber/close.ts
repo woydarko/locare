@@ -12,11 +12,14 @@ export class CloseTimeout extends Error {
 export async function waitClosed(node: Pick<Node, 'listChannels'>, channelId: string, opts: { deadlineMs?: number; onState?: (s: string) => void } & Clock) {
   const deadline = opts.now() + (opts.deadlineMs ?? 300_000)
   let last = 'UNKNOWN'
+  let missing = 0
   while (opts.now() < deadline) {
     await opts.sleep(3_000)
     const c = (await node.listChannels({ include_closed: true })).channels.find((x) => x.channel_id === channelId)
     // Seen live on testnet: the node can report CLOSED without a shutdown hash, or drop the channel from the list.
-    if (!c) return { txHash: null }
+    // A single empty list can be a node still loading after reload, so require two misses in a row.
+    if (!c) { if (++missing >= 2) return { txHash: null }; continue }
+    missing = 0
     last = String(c.state.state_name)
     opts.onState?.(last)
     if (last === 'CLOSED') return { txHash: c.shutdown_transaction_hash ?? null }

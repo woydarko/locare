@@ -34,10 +34,10 @@ export function Budget({ listing, session, onStart, onClose }: { listing: Listin
   const start = async () => {
     setBusy(true); setError(null)
     try {
-      const r = await api.createRental(listing.sporeId, chosen)
+      const r = await api.createRental(listing.sporeId, chosen, asset, listing.pricePerMin)
       onStart({ rentalId: r.rentalId, listing, maxMinutes: chosen, pricePerMin: BigInt(r.pricePerMin), asset: r.asset ?? asset })
     } catch (e) {
-      setError(e instanceof ApiError && e.code === 'OWNER_OFFLINE' ? 'The owner just closed their stall.' : (e as Error).message)
+      setError(e instanceof ApiError && e.code === 'OWNER_OFFLINE' ? 'The owner just closed their stall.' : (e as Error).message) // PRICE_CHANGED message comes from the server
     } finally { setBusy(false) }
   }
   return (
