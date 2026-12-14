@@ -22,13 +22,12 @@ export class VaultWarden extends Phaser.Physics.Arcade.Sprite {
   private phase: 1 | 2 | 3 = 1
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
-    // shortcut: golem art scaled up and tinted until the creative agent delivers a boss sheet.
-    super(scene, x, y, 'shield-golem')
+    super(scene, x, y, 'vault-warden')
     scene.add.existing(this)
     scene.physics.add.existing(this)
-    this.setScale(2).setTint(0xd9b96a).setDepth(4)
-    this.body.setSize(12, 12).setCollideWorldBounds(true)
-    this.play('shield-golem:march')
+    this.setDepth(4)
+    this.body.setSize(20, 22).setOffset(6, 8).setCollideWorldBounds(true)
+    this.play('vault-warden:march')
     this.scheduler = new BossScheduler(scene.time.now)
   }
 
@@ -60,7 +59,7 @@ export class VaultWarden extends Phaser.Physics.Arcade.Sprite {
       this.resolved = true
       this.marker?.destroy()
       this.marker = undefined
-      this.play('shield-golem:slam')
+      this.play('vault-warden:slam')
       if (at.kind === 'ring') out.ring = true
       if (at.kind === 'summon') out.summon = at.spawn
       if (at.kind === 'sweep') {
@@ -79,7 +78,7 @@ export class VaultWarden extends Phaser.Physics.Arcade.Sprite {
     this.resolved = false
     this.facing.set(player.x - this.x, player.y - this.y).normalize() // locked for the whole attack
     this.body.setVelocity(0, 0)
-    this.play('shield-golem:telegraph')
+    this.play('vault-warden:telegraph')
     sfx(this.scene, 'telegraph')
     if (a.kind === 'sweep') {
       const g = this.scene.add.graphics().setDepth(-1)
@@ -97,13 +96,13 @@ export class VaultWarden extends Phaser.Physics.Arcade.Sprite {
     this.marker?.destroy()
     this.marker = undefined
     this.body.setVelocity(0, 0)
-    this.play('shield-golem:march', true)
+    this.play('vault-warden:march', true)
   }
 
   hit(damage: number): 'hit' | 'killed' {
     this.hp = Math.max(0, this.hp - damage)
     this.setTintMode(Phaser.TintModes.FILL).setTint(0xffffff)
-    this.scene.time.delayedCall(TUNING.juice.flashMs, () => this.active && this.setTintMode(Phaser.TintModes.MULTIPLY).setTint(this.phase === 3 ? 0xff8f7a : 0xd9b96a))
+    this.scene.time.delayedCall(TUNING.juice.flashMs, () => this.active && this.setTintMode(Phaser.TintModes.MULTIPLY).setTint(this.phase === 3 ? 0xff8f7a : 0xffffff))
     return this.hp <= 0 ? 'killed' : 'hit'
   }
 

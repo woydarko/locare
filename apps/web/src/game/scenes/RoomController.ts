@@ -7,7 +7,8 @@ import { ROOM_TEMPLATES } from '../rooms/templates'
 // cellar.json tile indices
 const TILE = { floor: [1, 1, 1, 1, 1, 1, 1, 2, 2, 4, 3], wallN: 6, wallNMoss: 7, torch: 31, wallS: 8, wallW: 9, wallE: 10, nw: 11, ne: 12, sw: 13, se: 14, pillar: 20, doorWOpen: 25, doorWLocked: 26, doorEOpen: 27, doorELocked: 28 }
 const SOLID = [6, 7, 8, 9, 10, 11, 12, 13, 14, 20, 26, 28, 31]
-const MOOD: Record<string, number> = { Cellar: 0x000000, Forge: 0xff6a2a, Reliquary: 0x4a6cff }
+// Each floor has its own tileset with the same 32-tile layout as cellar.json.
+const TILESET: Record<string, string> = { Cellar: 'cellar', Forge: 'forge', Reliquary: 'reliquary' }
 export const ROOM_ENTRY = { x: 28, y: 88 }
 
 /** Builds one room from a template (tilemap + doors) and runs its 1-2 enemy waves. */
@@ -26,10 +27,10 @@ export class RoomController {
     const t = ROOM_TEMPLATES[plan.template]
     const data = t.map((row, y) => [...row].map((c, x) => this.tileFor(c, x, y)))
     this.map = scene.make.tilemap({ data, tileWidth: 16, tileHeight: 16 })
-    const tiles = this.map.addTilesetImage('cellar', 'cellar', 16, 16, 0, 0)!
+    const key = TILESET[floorName] ?? 'cellar'
+    const tiles = this.map.addTilesetImage(key, key, 16, 16, 0, 0)!
     this.layer = this.map.createLayer(0, tiles, 0, 0) as Phaser.Tilemaps.TilemapLayer
     this.layer.setDepth(-10).setCollision(SOLID)
-    if (MOOD[floorName]) this.extras.push(scene.add.rectangle(160, 88, 320, 176, MOOD[floorName], 0.12).setDepth(-9).setBlendMode(Phaser.BlendModes.ADD))
   }
 
   private tileFor(c: string, x: number, y: number): number {
