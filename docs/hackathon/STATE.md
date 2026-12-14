@@ -41,7 +41,7 @@ Single source of truth for `/hackaton`. Update at every phase change and checkpo
 
 ## Phase cursor and clock
 Current phase: 5 verify
-Last updated: 2026-12-14 20:45 +0700 (Phase 4 done incl. stretch S1-S6; Phase 5 checks done: clean clone, secret scan, spike page dev-only, live smoke; final review pending. Next: Phase 6 README, DEMO, PITCH, SUBMISSION, rehearsals)
+Last updated: 2026-12-14 20:45 +0700 (Phase 4 done incl. stretch S1-S6; Phase 5 checks done: clean clone, secret scan, spike page dev-only, live smoke, rules re-read; final review APPROVE, its minors fixed. Open: 5 demo rehearsals (need DEMO.md, owner window visible), burner key backup. Next: Phase 6 README, DEMO, PITCH, SUBMISSION)
 
 | Phase | Status | Budget | Planned start -> end | Actual end | Notes |
 | --- | --- | --- | --- | --- | --- |
