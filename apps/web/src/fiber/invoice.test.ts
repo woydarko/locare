@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { packScript } from '@locare/shared/ckb'
+import { CWBTC_TYPE_SCRIPT } from '@locare/shared/cwbtc'
 import { validateOwnerInvoice } from './invoice'
 
 const payee = `0x02${'11'.repeat(32)}` as const
@@ -32,5 +34,15 @@ describe('validateOwnerInvoice', () => {
 
   it('rejects an invoice without an amount', () => {
     expect(validateOwnerInvoice(parsed({ amount: undefined }), expected)).toEqual({ ok: false, code: 'INVOICE_MISMATCH' })
+  })
+
+  it('checks the asset: a cWBTC minute needs the cWBTC udt_script, a CKB minute must have none', () => {
+    const udt = { udt_script: packScript(CWBTC_TYPE_SCRIPT) }
+    const cw = parsed({ data: { timestamp: '0x0', payment_hash: hash, attrs: [{ payee_public_key: payee }, udt] } })
+    expect(validateOwnerInvoice(cw, { ...expected, asset: 'cwbtc' })).toEqual({ ok: true })
+    expect(validateOwnerInvoice(cw, expected)).toEqual({ ok: false, code: 'INVOICE_MISMATCH' })
+    expect(validateOwnerInvoice(parsed(), { ...expected, asset: 'cwbtc' })).toEqual({ ok: false, code: 'INVOICE_MISMATCH' })
+    const other = parsed({ data: { timestamp: '0x0', payment_hash: hash, attrs: [{ payee_public_key: payee }, { udt_script: packScript({ ...CWBTC_TYPE_SCRIPT, args: '0x00' }) }] } })
+    expect(validateOwnerInvoice(other, { ...expected, asset: 'cwbtc' })).toEqual({ ok: false, code: 'INVOICE_MISMATCH' })
   })
 })

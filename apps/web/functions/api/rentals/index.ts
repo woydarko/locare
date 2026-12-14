@@ -17,9 +17,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (typeof maxMinutes !== 'number' || !Number.isInteger(maxMinutes) || maxMinutes < 1 || maxMinutes > 10) return apiError('BAD_REQUEST', 'maxMinutes must be 1-10.', 400)
 
   const stall = await env.DB.prepare(
-    `SELECT s.owner_device_id, s.owner_lock_hash, s.price_shannons_per_min, s.status, s.owner_fiber_pubkey, d.last_seen_at
+    `SELECT s.owner_device_id, s.owner_lock_hash, s.price_shannons_per_min, s.asset, s.status, s.owner_fiber_pubkey, d.last_seen_at
      FROM stalls s JOIN devices d ON d.device_id = s.owner_device_id WHERE s.spore_id = ?`,
-  ).bind(sporeId).first<{ owner_device_id: string; owner_lock_hash: string; price_shannons_per_min: string; status: string; owner_fiber_pubkey: string; last_seen_at: number }>()
+  ).bind(sporeId).first<{ owner_device_id: string; owner_lock_hash: string; price_shannons_per_min: string; asset: string; status: string; owner_fiber_pubkey: string; last_seen_at: number }>()
   if (!stall) return apiError('NOT_RENTABLE', 'This gear is not listed.', 404)
   if (effectiveStatus(stall.status, stall.last_seen_at) !== 'open') return apiError('OWNER_OFFLINE', 'The owner closed their stall.', 409)
 
@@ -29,10 +29,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   const rentalId = crypto.randomUUID()
   await env.DB.prepare(
-    `INSERT INTO rentals (rental_id, renter_device_id, spore_id, owner_device_id, price_shannons_per_min, max_minutes, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'active', ?)`,
-  ).bind(rentalId, device.deviceId, sporeId, stall.owner_device_id, stall.price_shannons_per_min, maxMinutes, Date.now()).run()
+    // Price and asset are both fixed at rental start.
+    `INSERT INTO rentals (rental_id, renter_device_id, spore_id, owner_device_id, price_shannons_per_min, asset, max_minutes, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
+  ).bind(rentalId, device.deviceId, sporeId, stall.owner_device_id, stall.price_shannons_per_min, stall.asset, maxMinutes, Date.now()).run()
   return Response.json({
     rentalId,
+    asset: stall.asset,
     pricePerMin: stall.price_shannons_per_min,
     maxCost: (BigInt(stall.price_shannons_per_min) * BigInt(maxMinutes)).toString(),
     ownerFiberPubkey: stall.owner_fiber_pubkey,

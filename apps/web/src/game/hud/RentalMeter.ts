@@ -1,10 +1,10 @@
 import Phaser from 'phaser'
-import { formatCkb } from '@locare/shared/amounts'
+import { formatAsset } from '@locare/shared/cwbtc'
 import { sfx } from '../audio/sound'
 import { rentalState } from '../rental-state'
 import { TUNING } from '../tuning'
 
-/** Bottom-left HUD: gear icon + ring filling over 60 s of active play, minutes paid, CKB spent, pending pulse. */
+/** Bottom-left HUD: gear icon + ring filling over 60 s of active play, minutes paid, amount spent, pending pulse. */
 export class RentalMeter {
   private ring: Phaser.GameObjects.Graphics
   private label: Phaser.GameObjects.Text
@@ -24,7 +24,7 @@ export class RentalMeter {
     const color = rentalState.pending && Math.floor(now / 250) % 2 === 0 ? 0xf2c14e : rentalState.active ? 0x4fb3a9 : 0x6d6882
     this.ring.lineStyle(2, color, 1).beginPath().arc(12, 170, 9, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2).strokePath()
     const status = rentalState.message ?? (rentalState.pending ? 'payment pending' : rentalState.fading ? 'rental ending' : '')
-    this.label.setText(`${rentalState.minutesPaid} min paid  ${formatCkb(rentalState.spent)} CKB  ${status}`)
+    this.label.setText(`${rentalState.minutesPaid} min paid  ${formatAsset(rentalState.asset, rentalState.spent)}  ${status}`)
     this.icon?.setAlpha(rentalState.active ? 1 : 0.4)
     if (rentalState.minutesPaid > this.lastMinutes) {
       this.lastMinutes = rentalState.minutesPaid

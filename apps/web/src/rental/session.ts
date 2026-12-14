@@ -1,3 +1,4 @@
+import type { Asset } from '@locare/shared/cwbtc'
 import type { GearId } from '@locare/shared/gear'
 import { rentalState } from '../game/rental-state'
 import { TUNING } from '../game/tuning'
@@ -17,7 +18,7 @@ export type RentalDeps = {
   pay: (invoice: string, lastHop: unknown, maxFee: bigint) => Promise<Payment>
   postProof: (minute: number, paymentHash: string, preimage: string) => Promise<unknown>
 }
-export type RentalPlan = { rentalId: string; gearId: GearId; maxMinutes: number; pricePerMin: bigint }
+export type RentalPlan = { rentalId: string; gearId: GearId; maxMinutes: number; pricePerMin: bigint; asset?: Asset }
 
 /**
  * Per-minute rental (PRD F-06/F-07): minute 1 is paid at run start, then one minute per 60 s of active play.
@@ -33,7 +34,7 @@ export class RentalSession {
   private stopped = false
 
   constructor(private deps: RentalDeps, private plan: RentalPlan) {
-    Object.assign(rentalState, { gearId: plan.gearId, active: false, fading: false, minutesPaid: 0, pending: false, spent: 0n, message: null })
+    Object.assign(rentalState, { gearId: plan.gearId, asset: plan.asset ?? 'ckb', active: false, fading: false, minutesPaid: 0, pending: false, spent: 0n, message: null })
   }
 
   async start() {
@@ -93,7 +94,7 @@ export class RentalSession {
       const expected = { amount: this.plan.pricePerMin, paymentHash: tick.paymentHash }
       if (!(await this.deps.validate(tick.invoice, expected))) return fail('failed', 'INVOICE_MISMATCH')
       if (this.stopped) return fail('not_charged', 'RUN_ENDED')
-      const maxFee = minuteFeeReserve(this.plan.pricePerMin)
+      const maxFee = minuteFeeReserve(this.plan.pricePerMin, this.plan.asset ?? 'ckb')
       let p = await this.deps.pay(tick.invoice, tick.lastHop, maxFee)
       if (p.status !== 'Success') p = await this.deps.pay(tick.invoice, tick.lastHop, maxFee) // one immediate retry (Review Focus 4)
       if (p.status !== 'Success' || !p.preimage) return fail('failed', p.error ?? 'PAYMENT_FAILED', { paymentHash: tick.paymentHash })

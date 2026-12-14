@@ -4,7 +4,8 @@ import { formatCkb, ckbToShannons } from '@locare/shared/amounts'
 import { loadOrCreateProfile } from '../fiber/profile'
 import { startNode, type StartedNode } from '../fiber/node'
 import { ensureChannel } from '../fiber/channel'
-import { getCapacity } from '../fiber/balance'
+import { getCapacity, getCwbtcBalance } from '../fiber/balance'
+import { cwbtcToHex, formatCwbtc } from '@locare/shared/cwbtc'
 import { createMinuteInvoice, validateOwnerInvoice, type LastHop } from '../fiber/invoice'
 import { payMinuteInvoice } from '../fiber/payment'
 
@@ -16,8 +17,8 @@ async function sha256Hex(hex: string) {
 
 function Panel({ id, role, shared, setShared }: {
   id: 'A' | 'B'; role: string
-  shared: { invoice?: string; paymentHash?: string; lastHop?: LastHop; payee?: string }
-  setShared: (s: { invoice: string; paymentHash: string; lastHop: LastHop; payee: string }) => void
+  shared: { invoice?: string; paymentHash?: string; lastHop?: LastHop; payee?: string; asset?: 'ckb' | 'cwbtc' }
+  setShared: (s: { invoice: string; paymentHash: string; lastHop: LastHop; payee: string; asset: 'ckb' | 'cwbtc' }) => void
 }) {
   const started = useRef<StartedNode | null>(null)
   const [log, setLog] = useState<string[]>([])
@@ -40,25 +41,38 @@ function Panel({ id, role, shared, setShared }: {
         const c = await ensureChannel(node().node, (s) => say(`channel ${s}`))
         say(`ready: local ${formatCkb(BigInt(c.local_balance))} / remote ${formatCkb(BigInt(c.remote_balance))} CKB, outpoint ${JSON.stringify(c.channel_outpoint)}`)
       })}>Ensure channel to Bottle</button>{' '}
+      <br />
+      <button onClick={run('cwbtc-balance', async () => say(`on-chain ${formatCwbtc(await getCwbtcBalance(node().fundingLock))} cWBTC`))}>cWBTC balance</button>{' '}
+      <button onClick={run('cwbtc-channel', async () => {
+        const c = await ensureChannel(node().node, (s) => say(`cWBTC channel ${s}`), undefined, 'cwbtc')
+        say(`cWBTC ready: local ${formatCwbtc(BigInt(c.local_balance))} / remote ${formatCwbtc(BigInt(c.remote_balance))} cWBTC, outpoint ${JSON.stringify(c.channel_outpoint)}`)
+      })}>Ensure cWBTC channel</button>{' '}
+      {id === 'B' && <button onClick={run('cwbtc-invoice', async () => {
+        const inv = await createMinuteInvoice(node().node, BigInt(cwbtcToHex('0.01')), 'spike', 1, 'cwbtc')
+        setShared({ ...inv, payee: node().pubkey, asset: 'cwbtc' }); say(`cWBTC invoice ${inv.paymentHash}`)
+      })}>Create 0.01 cWBTC invoice</button>}
+      <br />
       {id === 'B' && <button onClick={run('invoice', async () => {
         const inv = await createMinuteInvoice(node().node, ckbToShannons('1'), 'spike', 1)
-        setShared({ ...inv, payee: node().pubkey }); say(`invoice ${inv.paymentHash}`)
+        setShared({ ...inv, payee: node().pubkey, asset: 'ckb' }); say(`invoice ${inv.paymentHash}`)
       })}>Create 1 CKB invoice</button>}
       {id === 'A' && <button disabled={!shared.invoice} onClick={run('pay', async () => {
         const parsed = (await node().node.parseInvoice({ invoice: shared.invoice! })).invoice
-        const check = validateOwnerInvoice(parsed, { amount: ckbToShannons('1'), payeePubkey: shared.payee as `0x${string}`, paymentHash: shared.paymentHash as `0x${string}` })
+        const asset = shared.asset ?? 'ckb'
+        const amount = asset === 'cwbtc' ? BigInt(cwbtcToHex('0.01')) : ckbToShannons('1')
+        const check = validateOwnerInvoice(parsed, { amount, payeePubkey: shared.payee as `0x${string}`, paymentHash: shared.paymentHash as `0x${string}`, asset })
         say(`validate: ${JSON.stringify(check)} attrs=${JSON.stringify(parsed.data.attrs)}`)
-        const p = await payMinuteInvoice(node().node, shared.invoice!, shared.lastHop!, ckbToShannons('1'))
-        say(`payment ${p.status} fee=${p.fee !== undefined ? formatCkb(p.fee) : '?'} preimage=${p.preimage ?? 'none'} ${p.error ?? ''}`)
+        const p = await payMinuteInvoice(node().node, shared.invoice!, shared.lastHop!, asset === 'cwbtc' ? amount : ckbToShannons('1'), asset)
+        say(`payment ${p.status} (${asset}) fee=${p.fee !== undefined ? (asset === 'cwbtc' ? formatCwbtc(p.fee) : formatCkb(p.fee)) : '?'} preimage=${p.preimage ?? 'none'} ${p.error ?? ''}`)
         if (p.preimage) say(`proof sha256(preimage)==hash: ${(await sha256Hex(p.preimage)) === p.paymentHash}`)
-      })}>Pay B's invoice</button>}
+      })}>Pay B's invoice{shared.asset === 'cwbtc' ? ' (cWBTC)' : ''}</button>}
       <pre style={{ fontSize: 12, whiteSpace: 'pre-wrap', maxHeight: 360, overflow: 'auto' }}>{log.join('\n')}</pre>
     </section>
   )
 }
 
 export default function SpikePage() {
-  const [shared, setShared] = useState<{ invoice?: string; paymentHash?: string; lastHop?: LastHop; payee?: string }>({})
+  const [shared, setShared] = useState<{ invoice?: string; paymentHash?: string; lastHop?: LastHop; payee?: string; asset?: 'ckb' | 'cwbtc' }>({})
   return (
     <main style={{ fontFamily: 'monospace', padding: 16 }}>
       <h1>Locare spike S-1..S-3 (testnet)</h1>

@@ -12,7 +12,7 @@ export function ensureOwnerLoop(session: FiberSession) {
   loop ??= startInboxLoop(
     {
       fetchInbox: api.inbox,
-      createInvoice: (amount, rentalId, minute) => createMinuteInvoice(session.node, amount, rentalId, minute),
+      createInvoice: (amount, rentalId, minute, asset) => createMinuteInvoice(session.node, amount, rentalId, minute, asset),
       postInvoice: api.postInvoice,
       isHidden: () => document.hidden,
     },

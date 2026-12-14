@@ -7,7 +7,8 @@
     "./amounts": "./src/amounts.ts",
     "./gear": "./src/gear.ts",
     "./ckb": "./src/ckb.ts",
-    "./bottle": "./src/bottle.ts"
+    "./bottle": "./src/bottle.ts",
+    "./cwbtc": "./src/cwbtc.ts"
   },
   "scripts": {
     "test": "vitest run",

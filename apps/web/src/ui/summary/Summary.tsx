@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { formatCkb } from '@locare/shared/amounts'
+import { formatAsset, type Asset } from '@locare/shared/cwbtc'
 import { GEAR_CATALOG, type GearId } from '@locare/shared/gear'
 import { summarizeReceipt } from '../../rental/receipt'
 import type { ReceiptRow } from '../../rental/session'
@@ -10,14 +10,14 @@ const LABEL: Record<ReceiptRow['status'], string> = { paid: 'Paid', failed: 'Fai
 const short = (h?: string) => (h ? `${h.slice(0, 8)}...${h.slice(-4)}` : '-')
 
 /** Run summary with an honest payment receipt (PRD F-10). */
-export function Summary({ gearId, pricePerMin, rows, pending, onAgain, onArmory }: { gearId: GearId | null; pricePerMin: bigint; rows: ReceiptRow[]; pending?: boolean; onAgain: () => void; onArmory: () => void }) {
+export function Summary({ gearId, pricePerMin, asset = 'ckb', rows, pending, onAgain, onArmory }: { gearId: GearId | null; pricePerMin: bigint; asset?: Asset; rows: ReceiptRow[]; pending?: boolean; onAgain: () => void; onArmory: () => void }) {
   const [s, setS] = useState<Awaited<ReturnType<typeof summarizeReceipt>> | null>(null)
   useEffect(() => { void summarizeReceipt(rows, pricePerMin).then(setS) }, [rows, pricePerMin])
   return (
     <Panel title="Run summary">
       {gearId ? (
         <>
-          <p>Rented: {GEAR_CATALOG[gearId].name}. Minutes paid {s?.paidMinutes ?? '...'}, spent {s ? formatCkb(s.spent) : '...'} CKB, fees {s ? formatCkb(s.fees) : '...'} CKB.</p>
+          <p>Rented: {GEAR_CATALOG[gearId].name}. Minutes paid {s?.paidMinutes ?? '...'}, spent {s ? formatAsset(asset, s.spent) : '...'}, fees {s ? formatAsset(asset, s.fees) : '...'}.</p>
           {pending && <p className="muted">Finishing the payment for the current minute...</p>}
           <ul className="mono">
             {rows.map((r) => <li key={r.minute}>min {r.minute}  {LABEL[r.status]}  {short(r.paymentHash)}{r.status === 'paid' ? `  proof ${short(r.preimage)}` : r.error ? `  (${r.error})` : ''}</li>)}

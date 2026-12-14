@@ -1,9 +1,9 @@
-import { formatCkb } from '@locare/shared/amounts'
+import { formatAsset, type Asset } from '@locare/shared/cwbtc'
 import { GEAR_CATALOG, type GearId } from '@locare/shared/gear'
 import type { ReactNode } from 'react'
 import { StatusPill } from './StatusPill'
 
-export function GearCard({ gearId, pricePerMin, status, authentic, action }: { gearId: GearId; pricePerMin?: string; status?: 'open' | 'closed'; authentic: boolean | null; action?: ReactNode }) {
+export function GearCard({ gearId, pricePerMin, asset = 'ckb', status, authentic, action }: { gearId: GearId; pricePerMin?: string; asset?: Asset; status?: 'open' | 'closed'; authentic: boolean | null; action?: ReactNode }) {
   const g = GEAR_CATALOG[gearId]
   return (
     <article className="card">
@@ -11,7 +11,7 @@ export function GearCard({ gearId, pricePerMin, status, authentic, action }: { g
       <h3>{g.name}</h3>
       <span className={`rarity-${g.rarity}`}>{g.rarity.toUpperCase()}</span>
       <span className="muted">{g.effect}</span>
-      {pricePerMin && <span>{formatCkb(BigInt(pricePerMin))} CKB / min</span>}
+      {pricePerMin && <span>{formatAsset(asset, BigInt(pricePerMin))} / min</span>}
       <span className="row">
         {status && <StatusPill status={status} />}
         {authentic === true && <span className="badge" title="Verified on CKB: Locare collection">[Authentic]</span>}

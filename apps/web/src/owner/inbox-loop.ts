@@ -1,8 +1,9 @@
+import type { Asset } from '@locare/shared/cwbtc'
 import type { InboxRequest } from '../api/client'
 
 export type InboxDeps = {
   fetchInbox: () => Promise<{ heartbeatAt: number; requests: InboxRequest[] }>
-  createInvoice: (amount: bigint, rentalId: string, minute: number) => Promise<{ invoice: string; paymentHash: string; lastHop: unknown }>
+  createInvoice: (amount: bigint, rentalId: string, minute: number, asset: Asset) => Promise<{ invoice: string; paymentHash: string; lastHop: unknown }>
   postInvoice: (body: { requestId: string; invoice: string; paymentHash: string; lastHop: unknown }) => Promise<unknown>
   isHidden: () => boolean
 }
@@ -16,7 +17,7 @@ export async function pollOnce(d: InboxDeps, s: InboxState): Promise<{ visibilit
     if (s.handled.has(r.requestId)) continue
     s.handled.add(r.requestId)
     try {
-      const inv = await d.createInvoice(BigInt(r.amount), r.rentalId, r.minute)
+      const inv = await d.createInvoice(BigInt(r.amount), r.rentalId, r.minute, r.asset ?? 'ckb')
       await d.postInvoice({ requestId: r.requestId, ...inv })
       answered++
     } catch {

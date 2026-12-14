@@ -13,6 +13,7 @@ import { createLiveRental } from '../rental/live'
 import type { RentalSession, ReceiptRow } from '../rental/session'
 import { resetRentalState } from '../game/rental-state'
 import type { GearId } from '@locare/shared/gear'
+import type { Asset } from '@locare/shared/cwbtc'
 import type { FiberSession } from '../fiber/session'
 import type { Listing } from '../api/client'
 
@@ -28,7 +29,7 @@ export function App() {
   const [listing, setListing] = useState<Listing | null>(null)
   const [rental, setRental] = useState<StartedRental | null>(null)
   const runtime = useRef<RentalSession | null>(null)
-  const [receipt, setReceipt] = useState<{ gearId: GearId | null; pricePerMin: bigint; rows: ReceiptRow[]; pending?: boolean } | null>(null)
+  const [receipt, setReceipt] = useState<{ gearId: GearId | null; pricePerMin: bigint; asset?: Asset; rows: ReceiptRow[]; pending?: boolean } | null>(null)
 
   useEffect(() => {
     const { game: g, dispose } = createGame(host.current!)
@@ -58,9 +59,9 @@ export function App() {
     if (!session) return
     setRental(r)
     setScreen('starting')
-    const rt = createLiveRental(session, { rentalId: r.rentalId, gearId: r.listing.gearId as GearId, maxMinutes: r.maxMinutes, pricePerMin: r.pricePerMin }, r.listing.ownerFiberPubkey)
+    const rt = createLiveRental(session, { rentalId: r.rentalId, gearId: r.listing.gearId as GearId, maxMinutes: r.maxMinutes, pricePerMin: r.pricePerMin, asset: r.asset }, r.listing.ownerFiberPubkey)
     runtime.current = rt
-    setReceipt({ gearId: r.listing.gearId as GearId, pricePerMin: r.pricePerMin, rows: [] })
+    setReceipt({ gearId: r.listing.gearId as GearId, pricePerMin: r.pricePerMin, asset: r.asset, rows: [] })
     await rt.start()
     // Skipped by "Play without gear" meanwhile: the run already started.
     if (runtime.current === rt) game.current?.scene.start('Run')
@@ -107,7 +108,7 @@ export function App() {
         <div className="overlay"><section className="panel"><h2>Paying minute 1...</h2><p className="muted">Your gear unlocks as soon as the first minute is paid over Fiber (a few seconds).</p><Button variant="secondary" onClick={playWithoutGear}>Play without gear</Button></section></div>
       )}
       {screen === 'summary' && receipt && (
-        <div className="overlay"><Summary gearId={receipt.gearId} pricePerMin={receipt.pricePerMin} rows={receipt.rows} pending={receipt.pending} onAgain={play} onArmory={() => setScreen('armory')} /></div>
+        <div className="overlay"><Summary gearId={receipt.gearId} pricePerMin={receipt.pricePerMin} asset={receipt.asset} rows={receipt.rows} pending={receipt.pending} onAgain={play} onArmory={() => setScreen('armory')} /></div>
       )}
       {screen === 'stall' && session && (
         <div className="overlay"><Stall session={session} onClose={() => setScreen('title')} /></div>

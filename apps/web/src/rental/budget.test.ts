@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { maxAffordableMinutes, maxCost, minuteFeeReserve } from './budget'
 
+describe('cWBTC budget', () => {
+  it('reserves 1% with a 0.00001 cWBTC floor, never the CKB floor', () => {
+    expect(minuteFeeReserve(1_000_000n, 'cwbtc')).toBe(10_000n)
+    expect(minuteFeeReserve(100_000n, 'cwbtc')).toBe(1_000n)
+    expect(maxAffordableMinutes(1_000_000_000n, 1_000_000n, 'cwbtc')).toBe(10)
+  })
+})
+
 describe('budget', () => {
   it('multiplies price by minutes', () => {
     expect(maxCost(100_000_000n, 5)).toBe(500_000_000n)

@@ -34,7 +34,7 @@ export function Armory({ onRent, onClose }: { onRent: (l: Listing) => void; onCl
       {!error && visible?.length === 0 && <p>No gear for rent right now. Play with the Vault Blade.</p>}
       <div className="grid">
         {visible?.map((r) => (
-          <GearCard key={r.sporeId} gearId={r.gearId as GearId} pricePerMin={r.pricePerMin} status={r.status} authentic={r.authentic}
+          <GearCard key={r.sporeId} gearId={r.gearId as GearId} pricePerMin={r.pricePerMin} asset={r.asset} status={r.status} authentic={r.authentic}
             action={<Button disabled={r.status !== 'open' || r.authentic !== true} onClick={() => onRent(r)}>{r.status === 'open' ? 'Rent' : 'Unavailable'}</Button>} />
         ))}
       </div>

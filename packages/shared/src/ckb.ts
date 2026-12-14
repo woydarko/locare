@@ -19,13 +19,19 @@ const u32 = (n: number) => { const b = new Uint8Array(4); new DataView(b.buffer)
 const concat = (...parts: Uint8Array[]) => { const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length } return out }
 
 /** Molecule Script table -> blake2b hash (the lock/type hash used everywhere on CKB). */
-export function scriptHash(s: RpcScript): string {
+/** Molecule-serialized Script (the form Fiber puts in an invoice's udt_script attribute). */
+function packScriptBytes(s: RpcScript): Uint8Array {
   const codeHash = fromHex(s.code_hash)
   const args = fromHex(s.args)
   const argsBytes = concat(u32(args.length), args)
   const header = 16
   const total = header + 32 + 1 + argsBytes.length
-  return toHex(hashCkb(concat(u32(total), u32(header), u32(header + 32), u32(header + 33), codeHash, Uint8Array.of(HASH_TYPE[s.hash_type]), argsBytes)))
+  return concat(u32(total), u32(header), u32(header + 32), u32(header + 33), codeHash, Uint8Array.of(HASH_TYPE[s.hash_type]), argsBytes)
+}
+export const packScript = (s: RpcScript): string => toHex(packScriptBytes(s))
+
+export function scriptHash(s: RpcScript): string {
+  return toHex(hashCkb(packScriptBytes(s)))
 }
 
 export const lockHashFromPubkey = (pubkey: string) =>

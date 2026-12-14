@@ -158,4 +158,17 @@ describe('owner invoices and proofs', () => {
     expect(e.paidMinutes).toBeGreaterThanOrEqual(1)
     expect(e.total).toBe(String(e.paidMinutes * 100_000_000))
   })
+
+  it('locks the asset with the price: a cWBTC rental stays cWBTC for its requests and earnings', async () => {
+    await env.DB.prepare(`UPDATE stalls SET asset = 'cwbtc', price_shannons_per_min = '1000000' WHERE spore_id = ?`).bind(SPORE).run()
+    const res = await post(createRental, 'renter', { sporeId: SPORE, maxMinutes: 2 })
+    const rental = (await res.json()) as { rentalId: string; asset: string; pricePerMin: string }
+    expect(rental).toMatchObject({ asset: 'cwbtc', pricePerMin: '1000000' })
+    await env.DB.prepare(`UPDATE stalls SET asset = 'ckb', price_shannons_per_min = '100000000' WHERE spore_id = ?`).bind(SPORE).run()
+    const { requestId } = (await (await post(requestTick, 'renter', { minute: 1 }, { id: rental.rentalId })).json()) as { requestId: string }
+    const row = await env.DB.prepare('SELECT r.asset AS a FROM ticks t JOIN rentals r USING (rental_id) WHERE t.request_id = ?').bind(requestId).first<{ a: string }>()
+    expect(row?.a).toBe('cwbtc')
+    const e = (await (await get(earnings, 'owner')).json()) as { totals: Record<string, string> }
+    expect(Object.keys(e.totals).sort()).toEqual(['ckb', 'cwbtc'])
+  })
 })

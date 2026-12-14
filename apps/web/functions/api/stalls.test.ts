@@ -32,9 +32,9 @@ async function stubSpore(holder: ccc.Signer, clusterId = env.LOCARE_CLUSTER_ID) 
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({ jsonrpc: '2.0', id: 1, result: { objects: [{ output: { lock: { code_hash: lock.codeHash, hash_type: lock.hashType, args: lock.args }, type: { code_hash: '0x685a60219309029d01310311dba953d67029170ca4848a4ff638e57002130a0d', hash_type: 'data1', args: SPORE } }, output_data: data }], last_cursor: '0x' } })))
 }
 
-async function stallBody(signer: ccc.Signer, over: Partial<{ pricePerMin: string; status: string; nonce: number }> = {}) {
-  const body = { pricePerMin: '100000000', status: 'open', fiberPubkey: FIBER, nonce: ++nonce, ...over }
-  const msg = `locare:stall:${SPORE}:${body.pricePerMin}:${body.status}:${body.fiberPubkey}:${body.nonce}`
+async function stallBody(signer: ccc.Signer, over: Partial<{ asset: string; pricePerMin: string; status: string; nonce: number }> = {}) {
+  const body = { asset: 'ckb', pricePerMin: '100000000', status: 'open', fiberPubkey: FIBER, nonce: ++nonce, ...over }
+  const msg = `locare:stall:${SPORE}:${body.asset}:${body.pricePerMin}:${body.status}:${body.fiberPubkey}:${body.nonce}`
   const sig = await signer.signMessage(msg)
   return { ...body, ownerPubkey: sig.identity, signature: sig.signature }
 }
@@ -62,6 +62,19 @@ describe('PUT /api/stalls/:sporeId', () => {
       expect(res.status).toBe(400)
       expect(((await res.json()) as { error: { code: string } }).error.code).toBe('INVALID_PRICE')
     }
+  })
+
+  it('lists in cWBTC (0.001-1 cWBTC per minute) and shows the asset in the public listing', async () => {
+    await stubSpore(owner)
+    const bad = await put(await stallBody(owner, { asset: 'cwbtc', pricePerMin: '150000' }))
+    expect(((await bad.json()) as { error: { code: string } }).error.code).toBe('INVALID_PRICE')
+    expect((await put(await stallBody(owner, { asset: 'doge' }))).status).toBe(400)
+    expect((await put(await stallBody(owner, { asset: 'cwbtc', pricePerMin: '1000000' }))).status).toBe(200)
+    const listing = ((await (await call(listGear, env, new Request('https://x/api/gear'))).json()) as { sporeId: string; asset: string; pricePerMin: string }[]).find((l) => l.sporeId === SPORE)
+    expect(listing).toMatchObject({ asset: 'cwbtc', pricePerMin: '1000000' })
+    // A signature over a CKB listing cannot be replayed as cWBTC: the asset is signed.
+    const ckbBody = await stallBody(owner)
+    expect((await put({ ...ckbBody, asset: 'cwbtc', pricePerMin: '1000000' })).status).toBe(400)
   })
 
   it('accepts the holder, then rejects a replayed nonce', async () => {
@@ -133,6 +146,6 @@ describe('GET /api/gear and heartbeat', () => {
   it('never exposes internal device ids', async () => {
     const rows = (await (await call(listGear, env, new Request('https://x'))).json()) as Array<Record<string, unknown>>
     expect(rows.length).toBeGreaterThan(0)
-    for (const r of rows) expect(Object.keys(r).sort()).toEqual(['gearId', 'ownerFiberPubkey', 'pricePerMin', 'rarity', 'sporeId', 'status'])
+    for (const r of rows) expect(Object.keys(r).sort()).toEqual(['asset', 'gearId', 'ownerFiberPubkey', 'pricePerMin', 'rarity', 'sporeId', 'status'])
   })
 })
