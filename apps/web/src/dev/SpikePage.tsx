@@ -1,4 +1,4 @@
-// Spike S-1..S-3 (plan Task 2). Removed before the demo.
+// Spike S-1..S-3 (plan Task 2), S4 cWBTC and S6 keysend. Dev server only (main.tsx); not in production builds.
 import { useRef, useState } from 'react'
 import { formatCkb, ckbToShannons } from '@locare/shared/amounts'
 import { loadOrCreateProfile } from '../fiber/profile'

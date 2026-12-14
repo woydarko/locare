@@ -6,12 +6,13 @@ import '@fontsource/pixelify-sans/700.css'
 import './ui/theme.css'
 
 // Fiber code is loaded only on demand (plan Global Constraints): the spike page is a lazy chunk.
-const SpikePage = lazy(() => import('./dev/SpikePage'))
-const isSpike = new URLSearchParams(location.search).has('spike')
+// Dev server only: production builds drop the spike page entirely.
+const SpikePage = import.meta.env.DEV ? lazy(() => import('./dev/SpikePage')) : null
+const isSpike = SpikePage !== null && new URLSearchParams(location.search).has('spike')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {isSpike ? (
+    {isSpike && SpikePage ? (
       <Suspense fallback={<p>Loading Fiber...</p>}>
         <SpikePage />
       </Suspense>
