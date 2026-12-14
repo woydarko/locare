@@ -68,3 +68,7 @@ No custom scripts. Existing deployed scripts used:
 ## Golden path run 2026-12-13 23:45 +0700
 
 Renter spike-A -> Bottle -> owner spike-B, Storm Spear 1 CKB/min: 2 minutes paid live, fee 0.005 CKB per minute (0.5%), proofs verified. Owner earnings 2 CKB.
+
+## Channel close run 2026-12-14 12:30 +0700
+
+spike-A cooperative close: refund tx [0x738fb715...](https://pudge.explorer.nervos.org/transaction/0x738fb71598d71bdb849469a64ad8b7b7bb550f01ccf1b65946cf4a08e8b09db2), 496.985 CKB back to A. New spike-A channel outpoint 0x8b7f98215c9a783039a2d211f6b4c05b045e7783bb1f9e7811fc09f1bc561f2c00000000 (local 400 / remote 150).

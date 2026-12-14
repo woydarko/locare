@@ -41,7 +41,7 @@ Single source of truth for `/hackaton`. Update at every phase change and checkpo
 
 ## Phase cursor and clock
 Current phase: 4 build
-Last updated: 2026-12-14 12:02 +0700 (Phase C done: enemies, rooms, boss, juice/audio, art pass)
+Last updated: 2026-12-14 12:30 +0700 (stretch S1, S2, S3, S5 done; S4 cWBTC and S6 keysend open)
 
 | Phase | Status | Budget | Planned start -> end | Actual end | Notes |
 | --- | --- | --- | --- | --- | --- |
