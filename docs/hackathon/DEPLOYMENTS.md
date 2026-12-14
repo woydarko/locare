@@ -24,6 +24,8 @@ No custom scripts. Existing deployed scripts used:
 | Storm Spear #1 | spore `0xe24da81cb1f2ce00bf40a8f0b3b5b912ee1a491146f9d97b1e50e0012320d719` | [0xa1e907d1...](https://pudge.explorer.nervos.org/transaction/0xa1e907d141c8b92f62dadcec816fe93f344a991619f70ba837aff2add6594b0a) | n/a | `tools/mint/src/mint-gear.ts` |
 | Ember Keris #1 | spore `0x3ffa09e94dd544e5da90241661696d119bafeea09b005cdc11cc736f29fcb00d` | [0xbd866dfa...](https://pudge.explorer.nervos.org/transaction/0xbd866dfa56720339611bb5b5985291631cab4dad16681e3eaaf34d6496c8d86a) | n/a | same |
 | Rattan Ward #1 | spore `0xb4f343fbb8b5445097fd37dd65013e321feae5833a003ad54ad8ebec88e6497e` | [0x9ac7ac18...](https://pudge.explorer.nervos.org/transaction/0x9ac7ac1835535f9365e729460738566fdc033bbe54dca4573a48b59c227df793) | n/a | same |
+| Wind Sandals #1 | spore `0x49d384dbbd37277433b2565b76f81b00b0bd0790aa6501454be04b2a17ab7c8b` | [0x5241df98...](https://pudge.explorer.nervos.org/transaction/0x5241df98d8e3f1d63d48753702a4c83da92433b37e3788066af34b60cfe086a0) | n/a | same |
+| Lantern of Echoes #1 | spore `0x21128050c9d22690b44e11e0f12befd0b2ef184e4c9f5722edcc3c8daaadbc4a` | [0xf04df415...](https://pudge.explorer.nervos.org/transaction/0xf04df415851eaf0eb52adec8b541d4bda995831cfbcff00fd56787c9e1914eaa) | n/a | same |
 
 ## Roles and keys (names only)
 | Role | Address | Key storage |
