@@ -41,7 +41,7 @@ Single source of truth for `/hackaton`. Update at every phase change and checkpo
 
 ## Phase cursor and clock
 Current phase: 4 build
-Last updated: 2026-12-14 12:30 +0700 (stretch S1, S2, S3, S5 done; S4 cWBTC and S6 keysend open)
+Last updated: 2026-12-14 15:44 +0700 (S4 cWBTC code deployed, live spike waiting for faucet cWBTC; S6 keysend spike done: keep invoice relay)
 
 | Phase | Status | Budget | Planned start -> end | Actual end | Notes |
 | --- | --- | --- | --- | --- | --- |

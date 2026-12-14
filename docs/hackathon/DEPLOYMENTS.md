@@ -72,3 +72,11 @@ Renter spike-A -> Bottle -> owner spike-B, Storm Spear 1 CKB/min: 2 minutes paid
 ## Channel close run 2026-12-14 12:30 +0700
 
 spike-A cooperative close: refund tx [0x738fb715...](https://pudge.explorer.nervos.org/transaction/0x738fb71598d71bdb849469a64ad8b7b7bb550f01ccf1b65946cf4a08e8b09db2), 496.985 CKB back to A. New spike-A channel outpoint 0x8b7f98215c9a783039a2d211f6b4c05b045e7783bb1f9e7811fc09f1bc561f2c00000000 (local 400 / remote 150).
+
+## S6 keysend spike 2026-12-14 15:44 +0700
+
+A -> Bottle -> B keysend of 0.1 CKB with custom_records {0x1000: "locare:rental:spike:min1"} via trampoline + last-hop hint: Success in 1.36 s (hash 0xd3e31c4d...3c7a). Findings: custom_records keys must be 0-65535; the payer's payment result does not echo the records; the browser WASM node does not implement list_payments, so a browser payee cannot read the record. Keysend preimages are chosen by the payer, so they cannot prove payment of an owner-issued hash. Verdict: keep the invoice relay; keysend + records is a roadmap item once WASM exposes received payments.
+
+## Remote D1 migration 2026-12-14 15:44 +0700
+
+Additive only: ALTER TABLE stalls/rentals ADD COLUMN asset TEXT NOT NULL DEFAULT 'ckb' CHECK (asset IN ('ckb','cwbtc')). Existing rows read as ckb.

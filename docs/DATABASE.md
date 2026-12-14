@@ -27,7 +27,8 @@
   - `owner_device_id TEXT NOT NULL REFERENCES devices(device_id)`
   - `owner_lock_hash TEXT NOT NULL`
   - `owner_fiber_pubkey TEXT NOT NULL`
-  - `price_shannons_per_min TEXT NOT NULL` (decimal string, 10,000,000 to 1,000,000,000)
+  - `price_shannons_per_min TEXT NOT NULL` (base units of `asset`: shannons for CKB, 1e-8 for cWBTC)
+  - `asset TEXT NOT NULL DEFAULT 'ckb'` (`ckb` or `cwbtc`; signed into the listing and copied into the rental) (decimal string, 10,000,000 to 1,000,000,000)
   - `status TEXT NOT NULL CHECK (status IN ('open','closed'))`
   - (Open status = `status = 'open'` and the owner device's `last_seen_at` within 15,000 ms)
   - `last_owner_check_at INTEGER NOT NULL`, `last_nonce INTEGER NOT NULL DEFAULT 0`

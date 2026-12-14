@@ -66,6 +66,20 @@ function Panel({ id, role, shared, setShared }: {
         say(`payment ${p.status} (${asset}) fee=${p.fee !== undefined ? (asset === 'cwbtc' ? formatCwbtc(p.fee) : formatCkb(p.fee)) : '?'} preimage=${p.preimage ?? 'none'} ${p.error ?? ''}`)
         if (p.preimage) say(`proof sha256(preimage)==hash: ${(await sha256Hex(p.preimage)) === p.paymentHash}`)
       })}>Pay B's invoice{shared.asset === 'cwbtc' ? ' (cWBTC)' : ''}</button>}
+      {id === 'A' && <button disabled={!shared.lastHop} onClick={run('keysend', async () => {
+        // S6: keysend through Bottle with custom_records (could replace the invoice relay if the payee can read the record).
+        const record = `0x${Array.from(new TextEncoder().encode('locare:rental:spike:min1'), (b) => b.toString(16).padStart(2, '0')).join('')}`
+        const sent = await node().node.sendPayment({
+          target_pubkey: shared.payee as `0x${string}`, amount: '0x989680', keysend: true, // 0.1 CKB
+          trampoline_hops: [shared.lastHop!.pubkey], hop_hints: [shared.lastHop!], max_fee_amount: '0xf4240', custom_records: { '0x1000': record as `0x${string}` },
+        })
+        const done = sent.status === 'Success' || sent.status === 'Failed' ? sent : await node().node.waitForPayment(sent.payment_hash, { timeout: 60_000, interval: 1_000 })
+        say(`keysend ${done.status} ${done.failed_error ?? ''} hash=${sent.payment_hash} records=${JSON.stringify(done.custom_records ?? null)}`)
+      })}>Keysend 0.1 CKB + record (S6)</button>}
+      {id === 'B' && <button onClick={run('payments', async () => {
+        const list = await node().node.listPayments({})
+        say(`payments seen by B: ${JSON.stringify(list).slice(0, 600)}`)
+      })}>List payments (S6)</button>}
       <pre style={{ fontSize: 12, whiteSpace: 'pre-wrap', maxHeight: 360, overflow: 'auto' }}>{log.join('\n')}</pre>
     </section>
   )
