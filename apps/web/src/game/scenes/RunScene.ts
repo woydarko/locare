@@ -60,13 +60,16 @@ export class RunScene extends Phaser.Scene {
     for (let i = 0; i < TUNING.player.hearts; i++) this.hearts.push(this.add.image(8 + i * 9, 8, 'heart-hud', 0).setDepth(100))
     this.label = this.add.text(GAME_WIDTH - 4, 3, '', { fontFamily: 'monospace', fontSize: '8px', color: '#F2E9D8' }).setOrigin(1, 0).setDepth(100)
     this.player.onAttack.on('swing', (origin: Phaser.Math.Vector2, facing: Phaser.Math.Vector2, damage: number, w: Weapon) => this.swing(origin, facing, damage, w))
-    this.events.on('player:dodge', () => {
+    const onDodge = () => {
       sfx(this, 'dodge')
       puff(this, this.player.x, this.player.y + 4, 'dust')
       this.usedPrompt('dodge')
       // Ember Keris: the roll leaves a fire trail (a few spots along the path).
       if (rentalState.active && rentalState.gearId === 'ember-keris') for (let i = 0; i < 3; i++) this.time.delayedCall(i * 100, () => this.dropFire())
-    })
+    }
+    // Scene events survive a restart: remove the handler or every new run stacks another one.
+    this.events.on('player:dodge', onDodge)
+    this.events.once('shutdown', () => this.events.off('player:dodge', onDodge))
     const onPhase3 = () => playMusic(this, 'music-boss-phase3', true)
     gameEvents.on('boss:phase3', onPhase3)
     this.events.once('shutdown', () => { gameEvents.off('boss:phase3', onPhase3); stopMusic() })
@@ -376,7 +379,7 @@ export class RunScene extends Phaser.Scene {
     } else {
       this.overlay?.destroy()
       this.overlay = undefined
-      this.physics.resume()
+      if (this.time.now >= this.frozenUntil) this.physics.resume() // otherwise update() resumes it when the hit-stop ends
       this.tweens.resumeAll()
       this.anims.resumeAll()
     }

@@ -28,7 +28,7 @@ export function App() {
   const [listing, setListing] = useState<Listing | null>(null)
   const [rental, setRental] = useState<StartedRental | null>(null)
   const runtime = useRef<RentalSession | null>(null)
-  const [receipt, setReceipt] = useState<{ gearId: GearId | null; pricePerMin: bigint; rows: ReceiptRow[] } | null>(null)
+  const [receipt, setReceipt] = useState<{ gearId: GearId | null; pricePerMin: bigint; rows: ReceiptRow[]; pending?: boolean } | null>(null)
 
   useEffect(() => {
     const { game: g, dispose } = createGame(host.current!)
@@ -37,10 +37,12 @@ export function App() {
     const onEnd = async () => {
       const r = runtime.current
       runtime.current = null
-      const rows = r ? await r.end() : null
-      setReceipt((prev) => ({ gearId: prev?.gearId ?? null, pricePerMin: prev?.pricePerMin ?? 0n, rows: rows ?? prev?.rows ?? [] }))
-      resetRentalState()
+      // Show the summary at once; an in-flight minute (up to ~2 min worst case) fills in when it settles.
+      setReceipt((prev) => (prev ? { ...prev, pending: !!r } : { gearId: null, pricePerMin: 0n, rows: [] }))
       setScreen('summary')
+      const rows = r ? await r.end() : null
+      setReceipt((prev) => ({ gearId: prev?.gearId ?? null, pricePerMin: prev?.pricePerMin ?? 0n, rows: rows ?? prev?.rows ?? [], pending: false }))
+      resetRentalState()
     }
     const onFrame = (delta: number, playing: boolean) => { void runtime.current?.frame(delta, playing) }
     const onRoom = () => runtime.current?.onRoomCleared()
@@ -105,7 +107,7 @@ export function App() {
         <div className="overlay"><section className="panel"><h2>Paying minute 1...</h2><p className="muted">Your gear unlocks as soon as the first minute is paid over Fiber (a few seconds).</p><Button variant="secondary" onClick={playWithoutGear}>Play without gear</Button></section></div>
       )}
       {screen === 'summary' && receipt && (
-        <div className="overlay"><Summary gearId={receipt.gearId} pricePerMin={receipt.pricePerMin} rows={receipt.rows} onAgain={play} onArmory={() => setScreen('armory')} /></div>
+        <div className="overlay"><Summary gearId={receipt.gearId} pricePerMin={receipt.pricePerMin} rows={receipt.rows} pending={receipt.pending} onAgain={play} onArmory={() => setScreen('armory')} /></div>
       )}
       {screen === 'stall' && session && (
         <div className="overlay"><Stall session={session} onClose={() => setScreen('title')} /></div>

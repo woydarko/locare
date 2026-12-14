@@ -127,4 +127,15 @@ describe('RentalSession', () => {
     expect(h.calls.pay).toEqual([])
     expect(rows[0]).toMatchObject({ minute: 1, status: 'not_charged', error: 'RUN_ENDED' })
   })
+
+  it('a fading rental ends after 20 s of active play even if the room is never cleared (boss hall)', async () => {
+    const { session, play } = setup({ invoiceReady: (m) => m === 1 })
+    await session.start()
+    await play(60_500)
+    expect(rentalState.fading).toBe(true)
+    await play(19_000)
+    expect(rentalState.active).toBe(true)
+    await play(1_500)
+    expect(rentalState.active).toBe(false)
+  })
 })

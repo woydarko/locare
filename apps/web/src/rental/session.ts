@@ -29,6 +29,7 @@ export class RentalSession {
   private paidMinutes = 0
   private busy = false
   private inflight: Promise<boolean> | null = null
+  private fadeAtMs: number | null = null
   private stopped = false
 
   constructor(private deps: RentalDeps, private plan: RentalPlan) {
@@ -44,6 +45,8 @@ export class RentalSession {
   /** Called every frame with the frame delta and whether the run is actually being played. */
   async frame(deltaMs: number, playing: boolean) {
     this.timer.tick(deltaMs, playing)
+    // A fading rental ends at room clear or after the grace period, whichever comes first (the boss hall has no room clear).
+    if (this.fadeAtMs !== null && rentalState.active && this.timer.elapsedMs - this.fadeAtMs >= TUNING.rental.graceMs) rentalState.active = false
     if (this.stopped || this.busy || !rentalState.active) return
     const minuteNow = Math.floor(this.timer.elapsedMs / TUNING.rental.minuteActiveMs) + 1
     if (minuteNow <= this.paidMinutes) return
@@ -71,6 +74,7 @@ export class RentalSession {
 
   private fade(message: string) {
     this.stopped = true
+    this.fadeAtMs = this.timer.elapsedMs
     rentalState.fading = true
     rentalState.message = message
   }

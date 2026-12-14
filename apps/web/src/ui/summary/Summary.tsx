@@ -10,7 +10,7 @@ const LABEL: Record<ReceiptRow['status'], string> = { paid: 'Paid', failed: 'Fai
 const short = (h?: string) => (h ? `${h.slice(0, 8)}...${h.slice(-4)}` : '-')
 
 /** Run summary with an honest payment receipt (PRD F-10). */
-export function Summary({ gearId, pricePerMin, rows, onAgain, onArmory }: { gearId: GearId | null; pricePerMin: bigint; rows: ReceiptRow[]; onAgain: () => void; onArmory: () => void }) {
+export function Summary({ gearId, pricePerMin, rows, pending, onAgain, onArmory }: { gearId: GearId | null; pricePerMin: bigint; rows: ReceiptRow[]; pending?: boolean; onAgain: () => void; onArmory: () => void }) {
   const [s, setS] = useState<Awaited<ReturnType<typeof summarizeReceipt>> | null>(null)
   useEffect(() => { void summarizeReceipt(rows, pricePerMin).then(setS) }, [rows, pricePerMin])
   return (
@@ -18,6 +18,7 @@ export function Summary({ gearId, pricePerMin, rows, onAgain, onArmory }: { gear
       {gearId ? (
         <>
           <p>Rented: {GEAR_CATALOG[gearId].name}. Minutes paid {s?.paidMinutes ?? '...'}, spent {s ? formatCkb(s.spent) : '...'} CKB, fees {s ? formatCkb(s.fees) : '...'} CKB.</p>
+          {pending && <p className="muted">Finishing the payment for the current minute...</p>}
           <ul className="mono">
             {rows.map((r) => <li key={r.minute}>min {r.minute}  {LABEL[r.status]}  {short(r.paymentHash)}{r.status === 'paid' ? `  proof ${short(r.preimage)}` : r.error ? `  (${r.error})` : ''}</li>)}
           </ul>
