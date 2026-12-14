@@ -2,3 +2,11 @@ packages:
   - "apps/*"
   - "packages/*"
   - "tools/*"
+
+# Pin the Fiber WASM to the version the SDK was tested with.
+overrides:
+  "@fiber-pay/sdk>@nervosnetwork/fiber-js": 0.10.1
+
+allowBuilds:
+  esbuild: true
+  workerd: true
