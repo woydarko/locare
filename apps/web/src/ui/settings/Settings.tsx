@@ -1,11 +1,15 @@
 import { useState } from 'react'
+import { closeChannel } from '../../fiber/close'
+import type { FiberSession } from '../../fiber/session'
+import { rentalState } from '../../game/rental-state'
+import { Button } from '../components/Button'
 import { getSettings, saveSettings, type Settings as S } from '../../settings'
 import { Panel } from '../components/Panel'
 
 const VOLUMES: [keyof S, string][] = [['master', 'Master volume'], ['music', 'Music'], ['sfx', 'Sound effects']]
 
 /** Settings (F-03, F-12): volumes, screen shake, flashes, key prompts. Saved on every change. */
-export function Settings({ onClose }: { onClose: () => void }) {
+export function Settings({ session, onClose }: { session?: FiberSession | null; onClose: () => void }) {
   const [s, setS] = useState(getSettings)
   const set = (patch: Partial<S>) => { const next = { ...s, ...patch }; setS(next); saveSettings(next) }
   return (
@@ -26,7 +30,46 @@ export function Settings({ onClose }: { onClose: () => void }) {
       </label>
       <label className="row"><input type="checkbox" checked={s.flashes} onChange={(e) => set({ flashes: e.target.checked })} /> Screen flashes</label>
       <label className="row"><input type="checkbox" checked={s.alwaysShowPrompts} onChange={(e) => set({ alwaysShowPrompts: e.target.checked })} /> Always show key prompts</label>
+      {session && <CloseChannel session={session} />}
       <p className="muted">Controls: WASD move, J or left click attack, K or Space dodge, L or right click gear skill, Esc or P pause.</p>
     </Panel>
+  )
+}
+
+const CLOSE_ERRORS: Record<string, string> = {
+  RENTAL_ACTIVE: 'Finish your current rental first.',
+  NO_CHANNEL: 'You have no open channel.',
+  CLOSE_TIMEOUT: 'Bottle has not confirmed the close yet. Check again in a few minutes.',
+}
+
+/** F-14: cooperative channel close; the refund lands on the player's own CKB address. */
+function CloseChannel({ session }: { session: FiberSession }) {
+  const [state, setState] = useState<'idle' | 'confirm' | 'closing' | { tx: string } | { error: string }>('idle')
+  const close = async () => {
+    setState('closing')
+    try {
+      const { txHash } = await closeChannel(session.node, { rentalActive: rentalState.active, now: Date.now, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) })
+      setState({ tx: txHash })
+    } catch (e) {
+      const code = (e as Error).message
+      setState({ error: CLOSE_ERRORS[code] ?? `Close failed: ${code}` })
+    }
+  }
+  return (
+    <section aria-label="Channel">
+      <h3>Channel</h3>
+      {state === 'idle' && <Button variant="secondary" onClick={() => setState('confirm')}>Close channel and get CKB back</Button>}
+      {state === 'confirm' && (
+        <>
+          <p>This closes your Bottle channel cooperatively. Your balance returns to your CKB address on chain within a few minutes. You cannot rent or earn until you open a new channel (reload the page).</p>
+          <div className="row"><Button onClick={() => void close()}>Close channel</Button><Button variant="secondary" onClick={() => setState('idle')}>Keep it open</Button></div>
+        </>
+      )}
+      {state === 'closing' && <p className="muted">Closing with Bottle... this can take a few minutes.</p>}
+      {typeof state === 'object' && 'tx' in state && (
+        <p>Closed. Refund: <a href={`https://testnet.explorer.nervos.org/transaction/${state.tx}`} target="_blank" rel="noreferrer">{state.tx.slice(0, 10)}...{state.tx.slice(-6)}</a></p>
+      )}
+      {typeof state === 'object' && 'error' in state && <p className="error" role="alert">{state.error}</p>}
+    </section>
   )
 }

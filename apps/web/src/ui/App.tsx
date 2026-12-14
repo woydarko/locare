@@ -92,7 +92,7 @@ export function App() {
           <Button variant="secondary" onClick={() => setScreen('settings')}>Settings</Button>
         </nav>
       )}
-      {screen === 'settings' && <div className="overlay"><Settings onClose={() => setScreen('title')} /></div>}
+      {screen === 'settings' && <div className="overlay"><Settings session={session} onClose={() => setScreen('title')} /></div>}
       {screen === 'onboarding' && (
         <div className="overlay"><Onboarding onReady={onReady} onClose={() => setScreen('title')} /></div>
       )}
