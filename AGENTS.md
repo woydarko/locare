@@ -31,6 +31,6 @@ Deployment, data deletion, migrations against production, and external messaging
 
 ## Repository-specific details
 - Owner: user (solo builder)
-- Approved commands: none verified yet (see CODE_STYLE.md and TESTING.md "Verified commands")
+- Approved commands: `pnpm install --frozen-lockfile`, `pnpm -r test`, `pnpm -r typecheck`, `pnpm -F web build`, testnet deploy from `apps/web` (see TESTING.md "Verified commands")
 - Sensitive systems: admin mint key, API key pepper, users' browser burner keys (names in SECURITY.md)
 - Blocking unknowns: spikes S-1..S-5 (ARCHITECTURE.md), Cloudflare hosting approval, art/audio sources, CKBoost full rules

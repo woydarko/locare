@@ -24,7 +24,7 @@ Single source of truth for `/hackaton`. Update at every phase change and checkpo
 | Potential for further development | Unknown | Roadmap (Hosted LSP, more games) |
 
 ## Hackathon rules (binding points from the official rules page)
-- Rules page: https://talk.nervos.org/t/show-me-the-use-case-fiber-network-product-hackathon-announcement/11371 (full rules on CKBoost campaign page: not read yet, Unresolved)
+- Rules page: https://talk.nervos.org/t/show-me-the-use-case-fiber-network-product-hackathon-announcement/11371; CKBoost campaign rules read 2026-12-14: same 7 rules (new projects only, user-facing, code privately available to judges, no plagiarism, submit via CKBoost, no extensions). Quests: Registration, Share your project details (no unedited AI text), Project submission (links only, no attached media).
 - Code origin: only NEW projects are prize-eligible; pre-existing or repurposed projects are not. Plagiarism = disqualification. Using public SDKs / tutorial starter code as libraries: assumed allowed (Unresolved, confirm on CKBoost).
 - AI tools / models allowed and disclosure required: allowed; up to $20 AI allowance claim. Guidance: understand all AI code, keep scope focused, runnable README, no unedited AI text in quest submissions (scores poorly).
 - Team size, tracks per project, eligibility: individuals or teams; teams strongly encouraged; team required for post-hackathon support. Solo entry here.
@@ -40,16 +40,16 @@ Single source of truth for `/hackaton`. Update at every phase change and checkpo
 - AI: n.a. (no AI feature planned)
 
 ## Phase cursor and clock
-Current phase: 4 build
-Last updated: 2026-12-14 18:21 +0700 (S4 cWBTC live: channel, payment and rental work after seeding Bottle inbound with 1 cWBTC; review fixes PRICE_CHANGED, close blocked while a stall is open, gamepad pause/quit, close needs two misses. Next: Phase 5 verify)
+Current phase: 5 verify
+Last updated: 2026-12-14 20:45 +0700 (Phase 4 done incl. stretch S1-S6; Phase 5 checks done: clean clone, secret scan, spike page dev-only, live smoke; final review pending. Next: Phase 6 README, DEMO, PITCH, SUBMISSION, rehearsals)
 
 | Phase | Status | Budget | Planned start -> end | Actual end | Notes |
 | --- | --- | --- | --- | --- | --- |
 | 1 Intake | Done | - | 2026-12-13 18:45 -> 19:01 +0700 | 2026-12-13 19:01 | Idea chosen after brainstorming |
 | 2 Design + docs | Done | 13.8 h | 2026-12-13 19:01 -> 2026-12-14 08:49 +0700 | 2026-12-13 19:25 +0700 | Approved by user (option 1 Buka Lapak, Cloudflare free hosting) |
 | 3 Plan | Done | 6 h | 2026-12-14 08:49 -> 14:49 +0700 | 2026-12-13 19:37 +0700 | Plan approved by user ("gass") |
-| 4 Build | Not started | 66 h | 2026-12-14 14:49 -> 2026-12-17 08:49 +0700 | | Walking skeleton deployed by ~2026-12-15 17:00 |
-| 5 Verify | Not started | 19.8 h | 2026-12-17 08:49 -> 2026-12-18 04:37 +0700 | | incl. audit gate |
+| 4 Build | Done | 66 h | 2026-12-14 14:49 -> 2026-12-17 08:49 +0700 | 2026-12-14 18:30 +0700 | Core 22/22 + stretch S1-S6; golden path live 2026-12-13 23:45 |
+| 5 Verify | In progress | 19.8 h | 2026-12-17 08:49 -> 2026-12-18 04:37 +0700 | | incl. audit gate |
 | 6 Demo and submit | Not started | 26.4 h | 2026-12-18 04:37 -> 2026-12-19 06:29 +0700 | | submit by internal target |
 
 Over-budget warnings sent: none
@@ -109,10 +109,12 @@ Over-budget warnings sent: none
 | 2026-12-13 23:31 +0700 | ~5d 8h | 13 / 22 (Tasks 9-12) | none; next Tasks 13-16 (rental runtime, summary, walking skeleton by 2026-12-15 17:00) |
 | 2026-12-13 23:45 +0700 | ~5d 7h | 17 / 22 (Tasks 13-16; golden path live) | none; next Phase C Tasks 17-21 (enemies, rooms, boss, juice/audio, art) |
 | 2026-12-14 12:02 +0700 | ~4d 19h | 22 / 22 core (Tasks 0-21) | none; next: human playtest + balance, review fixes, stretch S1-S6 if time |
+| 2026-12-14 20:45 +0700 | ~4d 10h | 22 / 22 core + S1-S6 | none; Phase 5 verify, then Phase 6 |
 
 ## Unresolved
-- Full rules on CKBoost campaign page (starter code / templates allowed?) - owner: user
+- CKBoost rules read 2026-12-14: nothing on starter code; we use public SDKs as libraries only - closed
 - CKBoost registration and "project details" quest status - owner: user
-- Feasibility spikes S-1..S-5 (see docs/ARCHITECTURE.md) - owner: Phase 3 first tasks
-- Hosting: Cloudflare Pages + Functions + D1 free tier (needs user OK + free account) - owner: user
-- Faucet funds not yet requested - owner: user (needs burner addresses first)
+- Feasibility spikes S-1..S-6: done (DEPLOYMENTS.md) - closed
+- Hosting: Cloudflare Pages + Functions + D1 live at https://locare-2mm.pages.dev - closed
+- Faucet funds: spike-A/B funded with CKB and cWBTC - closed
+- Rules note: the brief says there is no shared public LSP and teams run their own Fiber service; Locare runs a Fiber node in every browser and routes through the public Bottle node (no LSP). Say this plainly in SUBMISSION - owner: builder
