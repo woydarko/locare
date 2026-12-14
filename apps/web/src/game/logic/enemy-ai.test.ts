@@ -60,3 +60,13 @@ describe('frontalBlock (Shield Golem)', () => {
     expect(frontalBlock(facing, { x: -1, y: 0 })).toBe(false)
   })
 })
+
+describe('Lantern of Echoes', () => {
+  it('lengthens every telegraph by 150 ms (warning comes earlier, attack never sooner)', () => {
+    let e: EnemyState = { ...spawnEnemy('mossCrawler', { x: 0, y: 0 }, 0), mode: 'telegraph', modeSinceMs: 0 }
+    e = enemyStep(e, { playerPos: { x: 10, y: 0 }, nowMs: 600, lantern: true })
+    expect(e.mode).toBe('telegraph')
+    e = enemyStep(e, { playerPos: { x: 10, y: 0 }, nowMs: 650, lantern: true })
+    expect(e.mode).toBe('attack')
+  })
+})

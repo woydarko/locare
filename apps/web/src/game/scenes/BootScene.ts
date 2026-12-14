@@ -7,7 +7,7 @@ const FPS: Record<string, number> = { telegraph: 12, dash: 16, lunge: 14, slam: 
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot') }
   preload() {
-    for (const id of ['vault-blade', 'storm-spear', 'ember-keris', 'rattan-ward']) this.load.image(`gear-${id}`, `/assets/gear/${id}.png`)
+    for (const id of ['vault-blade', 'storm-spear', 'ember-keris', 'rattan-ward', 'wind-sandals', 'lantern-of-echoes']) this.load.image(`gear-${id}`, `/assets/gear/${id}.png`)
     for (const a of ATLASES) this.load.atlas(a.split('/')[1], `/assets/${a}.png`, `/assets/${a}.json`)
     this.load.spritesheet('heart-hud', '/assets/ui/heart-hud.png', { frameWidth: 8, frameHeight: 8 })
     this.load.spritesheet('cellar', '/assets/tiles/cellar.png', { frameWidth: 16, frameHeight: 16 })

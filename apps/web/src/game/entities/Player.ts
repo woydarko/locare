@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { isInvulnerable, nextCombo, type PlayerTimers } from '../logic/combat'
+import { isInvulnerable, nextCombo, tryDodge, type DodgeState, type PlayerTimers } from '../logic/combat'
 import { InputBuffer } from '../logic/input-buffer'
 import { BLOCK_SPEED_MULTIPLIER } from '../logic/gear-effects'
 import { rentalState } from '../rental-state'
@@ -14,6 +14,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   facing = new Phaser.Math.Vector2(1, 0)
   hearts: number = TUNING.player.hearts * 2
   private combo: 0 | 1 | 2 = 0
+  private dodgeState: DodgeState = { lastDodgeMs: -Infinity, extraSpent: false }
   private lastSwingMs = -Infinity
   private swingUntil = 0
   private dodgeDir = new Phaser.Math.Vector2()
@@ -78,8 +79,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.body.setVelocity(this.dodgeDir.x * (d.distance / (d.durationMs / 1000)), this.dodgeDir.y * (d.distance / (d.durationMs / 1000)))
       return
     }
-    const canDodge = now - this.timers.dodgeStartMs > TUNING.player.dodge.durationMs + TUNING.player.dodge.cooldownMs
-    if (canDodge && this.buffer.consume('dodge', now)) {
+    const sandals = rentalState.active && rentalState.gearId === 'wind-sandals'
+    const dodge = tryDodge(this.dodgeState, now, sandals)
+    if (dodge.ok && this.buffer.consume('dodge', now)) {
+      this.dodgeState = dodge.state
       this.timers.dodgeStartMs = now
       this.dodgeDir.copy(input.lengthSq() > 0 ? input : this.facing)
       this.scene.events.emit('player:dodge', this)

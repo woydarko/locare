@@ -40,6 +40,7 @@ export class RunScene extends Phaser.Scene {
   private boss?: VaultWarden
   private frozenUntil = 0
   private trail: TrailSpot[] = []
+  private echo?: Phaser.GameObjects.Text
   private prompts: Record<'move' | 'attack' | 'dodge', Phaser.GameObjects.Container> | null = null
   private bossBar?: Phaser.GameObjects.Rectangle
   private pause = createPauseController((e) => this.onPauseEvent(e))
@@ -98,6 +99,7 @@ export class RunScene extends Phaser.Scene {
     for (const p of this.projectiles) p.sprite.destroy()
     for (const p of this.pickups) p.sprite.destroy()
     for (const t of this.trail) t.sprite.destroy()
+    this.echo?.destroy()
     this.trail = []
     this.projectiles = []
     this.pickups = []
@@ -169,6 +171,15 @@ export class RunScene extends Phaser.Scene {
       }
       return true
     })
+  }
+
+  /** Lantern of Echoes: after a clear, the east door shows how many enemies wait in the next room. */
+  private echoNextRoom() {
+    if (!(rentalState.active && rentalState.gearId === 'lantern-of-echoes')) return
+    const floor = this.plan.floors[this.floor]
+    const next = floor.rooms[this.roomIndex + 1] ?? this.plan.floors[this.floor + 1]?.rooms[0]
+    const text = next ? `${next.waves.flat().length} ahead` : 'boss ahead'
+    this.echo = this.add.text(GAME_WIDTH - 20, 72, text, { fontFamily: 'monospace', fontSize: '8px', color: '#F2C14E' }).setOrigin(1, 0.5).setDepth(90)
   }
 
   private hitStop(ms: number) {
@@ -341,6 +352,7 @@ export class RunScene extends Phaser.Scene {
     if (step === 'cleared') {
       gameEvents.emit('room:cleared')
       sfx(this, 'door-open')
+      this.echoNextRoom()
       if (this.room!.plan.heart !== 'none') {
         const half = this.room!.plan.heart === 'half'
         this.pickups.push({ sprite: this.add.sprite(160, 88, 'heart', half ? 'half' : 'full').setDepth(3), halfHearts: half ? 1 : 2 })

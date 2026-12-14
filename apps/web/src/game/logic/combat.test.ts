@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isInvulnerable, nextCombo } from './combat'
+import { isInvulnerable, nextCombo, tryDodge, type DodgeState } from './combat'
 
 describe('isInvulnerable', () => {
   const dodgeAt = (t: number) => ({ dodgeStartMs: t, hurtAtMs: -Infinity })
@@ -28,5 +28,18 @@ describe('nextCombo', () => {
   })
   it('resets after a gap above 500 ms', () => {
     expect(nextCombo(2, 600)).toEqual({ step: 1, damage: 1 })
+  })
+})
+
+describe('dodge charges (Wind Sandals)', () => {
+  const run = (times: number[], sandals: boolean) => {
+    let s: DodgeState = { lastDodgeMs: -Infinity, extraSpent: false }
+    return times.map((t) => { const r = tryDodge(s, t, sandals); s = r.state; return r.ok })
+  }
+  it('without sandals: one dodge per duration + cooldown (750 ms)', () => {
+    expect(run([0, 400, 760], false)).toEqual([true, false, true])
+  })
+  it('with sandals: exactly one extra dodge before the cooldown ends', () => {
+    expect(run([0, 400, 600, 1_200, 1_500], true)).toEqual([true, true, false, true, true])
   })
 })

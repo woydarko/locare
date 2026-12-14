@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { ENEMY_STATS, desiredVelocity, enemyStep, frontalBlock, spawnEnemy, type EnemyKind, type EnemyState } from '../logic/enemy-ai'
 import { sfx } from '../audio/sound'
+import { rentalState } from '../rental-state'
 import { TUNING } from '../tuning'
 
 const TEXTURE: Record<EnemyKind, string> = { mossCrawler: 'moss-crawler', lanternWisp: 'lantern-wisp', rustHound: 'rust-hound', shieldGolem: 'shield-golem' }
@@ -36,7 +37,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Advances AI one frame. Returns what the scene must spawn or resolve (projectile, slam). */
   tick(now: number, player: Phaser.Math.Vector2): EnemyEvents {
     const prev = this.ai.mode
-    this.ai = enemyStep({ ...this.ai, pos: { x: this.x, y: this.y } }, { playerPos: player, nowMs: now })
+    const lantern = rentalState.active && rentalState.gearId === 'lantern-of-echoes'
+    this.ai = enemyStep({ ...this.ai, pos: { x: this.x, y: this.y } }, { playerPos: player, nowMs: now, lantern })
     const out: EnemyEvents = {}
     const tex = TEXTURE[this.kind]
     if (this.ai.mode !== prev) {

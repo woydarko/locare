@@ -22,7 +22,10 @@ const dirTo = (a: Vec2, b: Vec2): Vec2 => { const d = dist(a, b) || 1; return { 
 const moveMode = (kind: EnemyKind): EnemyMode => (kind === 'lanternWisp' ? 'keepDistance' : 'chase')
 
 /** Enemy state machine: idle -> chase | keepDistance -> telegraph -> attack -> recover. Damage only in `attack`. */
-export function enemyStep(e: EnemyState, ctx: { playerPos: Vec2; nowMs: number }): EnemyState {
+/** Lantern of Echoes (rented trinket) lengthens every telegraph by this much: the warning comes earlier, the attack never sooner. */
+export const LANTERN_EXTRA_TELEGRAPH_MS = 150
+
+export function enemyStep(e: EnemyState, ctx: { playerPos: Vec2; nowMs: number; lantern?: boolean }): EnemyState {
   const s = ENEMY_STATS[e.kind]
   const inMode = ctx.nowMs - e.modeSinceMs
   const to = (mode: EnemyMode, extra: Partial<EnemyState> = {}): EnemyState => ({ ...e, mode, modeSinceMs: ctx.nowMs, ...extra })
@@ -36,7 +39,7 @@ export function enemyStep(e: EnemyState, ctx: { playerPos: Vec2; nowMs: number }
       return ready && dist(e.pos, ctx.playerPos) <= s.attackRange ? to('telegraph', { attackDir: dirTo(e.pos, ctx.playerPos) }) : e
     }
     case 'telegraph':
-      return inMode >= s.telegraphMs ? to('attack', { lastAttackMs: ctx.nowMs }) : e
+      return inMode >= s.telegraphMs + (ctx.lantern ? LANTERN_EXTRA_TELEGRAPH_MS : 0) ? to('attack', { lastAttackMs: ctx.nowMs }) : e
     case 'attack':
       return inMode >= s.attackMs ? to('recover') : e
     case 'recover':
