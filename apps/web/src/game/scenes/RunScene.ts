@@ -9,6 +9,7 @@ import { damageNumber, puff, shake } from '../fx/effects'
 import { HIT_STOP_MS } from '../fx/juice'
 import { RentalMeter } from '../hud/RentalMeter'
 import { chainTargets, reflects, stormSpearHit } from '../logic/gear-effects'
+import { firstPad, readPad } from '../logic/gamepad'
 import { buildRun, type RunPlan } from '../logic/run-builder'
 import { createPauseController } from '../pause'
 import { rentalState } from '../rental-state'
@@ -41,6 +42,7 @@ export class RunScene extends Phaser.Scene {
   private frozenUntil = 0
   private trail: TrailSpot[] = []
   private echo?: Phaser.GameObjects.Text
+  private padPause = false
   private prompts: Record<'move' | 'attack' | 'dodge', Phaser.GameObjects.Container> | null = null
   private bossBar?: Phaser.GameObjects.Rectangle
   private pause = createPauseController((e) => this.onPauseEvent(e))
@@ -398,6 +400,11 @@ export class RunScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
+    // Gamepad Start toggles pause; polled here because Player.update does not run while paused.
+    const raw = firstPad()
+    const start = raw ? readPad(raw).held.pause : false
+    if (start && !this.padPause && !this.ended) this.pause.toggle()
+    this.padPause = start
     const playing = !this.pause.paused && !this.ended
     // The rental runtime counts only active play (it clamps big deltas itself).
     gameEvents.emit('frame', delta, playing)

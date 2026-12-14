@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { isInvulnerable, nextCombo, tryDodge, type DodgeState, type PlayerTimers } from '../logic/combat'
 import { InputBuffer } from '../logic/input-buffer'
 import { BLOCK_SPEED_MULTIPLIER } from '../logic/gear-effects'
+import { firstPad, padEdges, readPad, type PadState } from '../logic/gamepad'
 import { rentalState } from '../rental-state'
 import { TUNING } from '../tuning'
 
@@ -21,6 +22,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private buffer = new InputBuffer<Action>(TUNING.player.inputBufferMs)
   private keys: Record<string, Phaser.Input.Keyboard.Key>
   private guard: Phaser.GameObjects.Sprite
+  private pad: PadState | null = null
   readonly onAttack = new Phaser.Events.EventEmitter() // 'swing' (origin, facing, damage), 'skill' (facing)
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
@@ -58,7 +60,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   /** Rattan Ward: holding the skill key raises the shield while the rental is active. */
   get blocking() {
-    return rentalState.active && rentalState.gearId === 'rattan-ward' && (this.keys.L.isDown || this.scene.input.activePointer.rightButtonDown())
+    return rentalState.active && rentalState.gearId === 'rattan-ward' && (this.keys.L.isDown || this.scene.input.activePointer.rightButtonDown() || !!this.pad?.held.skill)
   }
 
   get invulnerable() { return isInvulnerable(this.timers, this.scene.time.now) }
@@ -66,10 +68,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   update(now: number) {
     const k = this.keys
+    const raw = firstPad()
+    const pad = raw ? readPad(raw) : null
+    if (pad) {
+      const pressed = padEdges(this.pad?.held, pad.held)
+      for (const a of ['attack', 'dodge', 'skill'] as const) if (pressed[a]) this.buffer.push(a, now)
+    }
+    this.pad = pad
     const input = new Phaser.Math.Vector2(
       Number(k.D.isDown || k.RIGHT.isDown) - Number(k.A.isDown || k.LEFT.isDown),
       Number(k.S.isDown || k.DOWN.isDown) - Number(k.W.isDown || k.UP.isDown),
     ).normalize()
+    if (input.lengthSq() === 0 && pad) input.set(pad.move.x, pad.move.y)
     if (input.lengthSq() > 0) this.facing.copy(input)
 
     this.guard.setVisible(this.blocking).setPosition(this.x + this.facing.x * 8, this.y + this.facing.y * 8).setRotation(this.facing.angle())
