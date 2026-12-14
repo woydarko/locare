@@ -108,9 +108,9 @@ Stats and sprites live in the game client keyed by `gear` and `v`; the chain pro
 - **During the run**:
   - HUD bottom-left: gear icon + a small ring that fills over 60 s of *active play*; at each minute a soft coin chime and "+1 min" float.
   - Pause, menus and death screens stop the meter.
-  - If a minute payment is not accepted within 20 s: icon pulses amber "Payment pending". If it still fails, the gear stays until the room is cleared, then fades with "Rental ended: payment failed. No further charges." The base blade returns.
+  - If a minute payment is not accepted within 20 s: icon pulses amber "Payment pending". If it still fails, the gear stays until the room is cleared or 20 s pass, then fades with "Rental ended: payment failed. No further charges." The base blade returns.
   - Budget reached: same graceful fade at the end of the room, message "Rental time used".
-- **Owner leaves mid-run**: the next minute gets no invoice; HUD shows "Owner closed their stall"; the gear stays until the room is cleared, then fades. That minute is never charged.
+- **Owner leaves mid-run**: the next minute gets no invoice; HUD shows "Rental ended: payment failed. No further charges."; the gear stays until the room is cleared or 20 s pass, then fades. That minute is never charged.
 - **Summary**: time, score, rooms cleared, gear used, minutes paid, CKB spent, fees, each payment with status and a link to details.
 
 ## 11. Audio

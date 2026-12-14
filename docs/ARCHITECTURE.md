@@ -14,7 +14,7 @@ Technical constraints:
 ## Stack decisions
 | Layer | Selected technology | Reason | Constraints |
 | --- | --- | --- | --- |
-| Frontend (game) | Phaser 3 + TypeScript | Mature 2D engine with arcade physics, tilemaps, pixel-art mode, input and audio | Keep scenes small |
+| Frontend (game) | Phaser 4 + TypeScript | Mature 2D engine with arcade physics, tilemaps, pixel-art mode, input and audio | Keep scenes small |
 | Frontend (menus/overlays) | React 19 + Vite | Forms (onboarding, Armory, Stall) are simpler in DOM; Vite handles WASM/ESM | Overlay must not steal keyboard focus during a run |
 | Fiber client | `@fiber-pay/sdk@0.3.1` (browser entry) + `@nervosnetwork/fiber-js@0.10.1`, exact versions, with the npm override used in the tutorials | Same stack as the official tutorials (connect, channel, multi-hop invoice, hold invoice) | Needs COOP/COEP; one node per browser profile; only one active tab per identity |
 | CKB client | `@ckb-ccc/core`, `@ckb-ccc/spore` | Read Spore/Cluster cells, balances; admin mint tool | Spore V2 needs CoBuild witness for mint (handled by CCC) |
@@ -136,6 +136,6 @@ Package manager: pnpm workspaces.
 
 ## Decisions and unknowns
 Confirmed (user): name Locare; option 1 "Buka Lapak" (owner online, no LSP, no paid server); testnet deploys pre-approved; 2D pixel art; solo.
-Proposals - need approval: Phaser 3 + React + Vite; Cloudflare Pages + Functions + D1 (free); burner keys in the browser.
+Proposals - need approval: Phaser 4 + React + Vite; Cloudflare Pages + Functions + D1 (free); burner keys in the browser.
 Unknowns: spikes S-1..S-5; Bottle uptime during the demo window; routing fee size per 1-minute payment.
 Roadmap (not in this hackathon): Hosted LSP so owners earn while offline; atomic gear sales with an HTLC lock.

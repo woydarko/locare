@@ -49,7 +49,7 @@ Testnet-only hackathon product. No real funds. Even so, keys and tokens are hand
 
 ## Input and output handling
 - Validation: every API body validated with explicit schemas (hex lengths, integer ranges, enums) before use; reject unknown fields.
-- Invoices from owner clients: the renter's node runs `parseInvoice` before paying and rejects any invoice whose amount, currency (`Fibt`) or payee pubkey differs from the listing; the API also checks these when it can decode the invoice (spike S-4).
+- Invoices from owner clients: the renter's node runs `parseInvoice` before paying and rejects any invoice whose amount, currency (`Fibt`) or payee pubkey differs from the listing. The API does not decode invoices: it checks the invoice format, that the route hint goes through Bottle, and that the payment hash is unique.
 - Injection/XSS: SQL only through prepared statements; React escapes text by default; no `dangerouslySetInnerHTML`; DOB content parsed as JSON and only known fields rendered.
 - Upload restrictions: no file uploads.
 - Rate limits/abuse: per IP and per API key: device registration 5/hour. Tick requests have no separate rate limit: they are bounded by in-order minutes and the 10-minute budget per rental. Inbox polls are not rate-limited (a `rate_limits` write per poll would cost more D1 writes than it saves); heartbeats write one `devices` row at most every 5 s. Exceeding returns `429` with `RATE_LIMITED`.

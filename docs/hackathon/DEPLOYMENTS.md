@@ -31,12 +31,12 @@ No custom scripts. Existing deployed scripts used:
 | Role | Address | Key storage |
 | --- | --- | --- |
 | Admin / cluster owner (mints gear) | `ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqtev06dffra50hm0zjqshdry023t4dynjcxh8wa6` (funded 10,000 CKB from faucet) | `ADMIN_MINT_PRIVATE_KEY` in `tools/mint/.env` on the builder's machine (gitignored burner, testnet) |
-| Demo owner 1 (spike B, holds the 3 launch gear) | `ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdkz238yqqsvxdm58sjgjkcmuq82dlg8qc42flhf` | Browser burner (localStorage key `locare-spike-B`) |
+| Demo owner 1 (spike B, holds all 5 gear) | `ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdkz238yqqsvxdm58sjgjkcmuq82dlg8qc42flhf` | Browser burner (localStorage key `locare-spike-B`) |
 | Demo renter | Not created yet | Browser burner (BrowserStorage) |
 
 ## Demo state
 - Pre-funded wallets: none yet. Faucet requests pending (request in the first hour of Build for admin, owner-1, owner-2, renter-1; each browser identity needs more than 500 CKB to open its channel).
-- Seed data already on-chain: Locare cluster + 3 launch gear Spores (above), minted 2026-12-13 23:08 +0700.
+- Seed data already on-chain: Locare cluster + 3 launch gear Spores minted 2026-12-13 23:08 +0700; Wind Sandals and Lantern of Echoes (stretch S1) minted later; all 5 listed above.
 - Reference transactions for the demo script: none yet.
 
 ## Spike measurements (2026-12-13 20:12 +0700, hosted https://locare-2mm.pages.dev/?spike, Chrome)
@@ -83,4 +83,4 @@ Additive only: ALTER TABLE stalls/rentals ADD COLUMN asset TEXT NOT NULL DEFAULT
 
 ## S4 cWBTC run 2026-12-14 18:10 +0700
 
-Faucet gave spike-A and spike-B 100 cWBTC each; both balances read with `CWBTC_TYPE_SCRIPT`, so the type script args match the faucet cells. cWBTC channels to Bottle (10 cWBTC each, ready in about 67 s): A outpoint 0x062c0615b3f00ab0a65364fb7e98685b4c39ac6f5f8a2853742ea02c0c79da8c00000000, B outpoint 0x21b6d52e2282501b7acbc333a9823231fd4d94ed8905d4db2ac2cc202db0be4e00000000. Bottle funds 0 cWBTC on its side, so a new owner cannot receive: the first payment failed with TemporaryNodeFailure. B keysent 1 cWBTC to Bottle (fee 0); after that A paid a 0.01 cWBTC invoice to B in 1.2 s, fee 0.00005 cWBTC (0.5%, same rate as CKB). My Stall now sends 1 cWBTC to Bottle when it opens a cWBTC channel, and offers "Make room to receive cWBTC" when the inbound runs out. Live rental: Storm Spear at 0.01 cWBTC/min, minute 1 paid, owner earned 0.01 cWBTC. Storm Spear was set back to 1 CKB/min afterwards.
+Faucet gave spike-A and spike-B 100 cWBTC each; both balances read with `CWBTC_TYPE_SCRIPT`, so the type script args match the faucet cells. cWBTC channels to Bottle (10 cWBTC each, ready in about 67 s): A outpoint 0x062c0615b3f00ab0a65364fb7e98685b4c39ac6f5f8a2853742ea02c0c79da8c00000000, B outpoint 0x21b6d52e2282501b7acbc333a9823231fd4d94ed8905d4db2ac2cc202db0be4e00000000. Bottle funds 0 cWBTC on its side, so a new owner cannot receive: the first payment failed with TemporaryNodeFailure. B keysent 1 cWBTC to Bottle (fee 0); after that A paid a 0.01 cWBTC invoice to B in 1.2 s, fee 0.00005 cWBTC (0.5%, same rate as CKB). My Stall now sends 1 cWBTC to Bottle when it opens a cWBTC channel, and offers "Send 1 cWBTC to Bottle to receive cWBTC" when the inbound runs out. Live rental: Storm Spear at 0.01 cWBTC/min, minute 1 paid, owner earned 0.01 cWBTC. Storm Spear was set back to 1 CKB/min afterwards.

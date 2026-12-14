@@ -57,7 +57,7 @@ Split screen: on the left a renter chains lightning through a room with the rent
    - Trigger: from the Armory, picks the Storm Spear (owner stall "Open", 1 CKB/min).
    - Steps: if no Fiber account yet, guided onboarding (F-04): create burner, copy address to faucet, wait for funds, open a channel to Bottle (progress shown). Then set a budget (max minutes), confirm, start run. Each minute is prepaid; HUD shows minutes paid and CKB spent.
    - Result: the gear is equipped and its effect is active; on run end the summary lists each paid minute with payment hash and status.
-   - Failure/recovery: payment for a minute fails or times out: the gear finishes the current room, then fades; the run continues with the base kit; no further charges. Insufficient channel balance: budget capped and explained before start.
+   - Failure/recovery: payment for a minute fails or times out: the gear finishes the current room (or 20 s, whichever comes first), then fades; the run continues with the base kit; no further charges. Insufficient channel balance: budget capped and explained before start.
 
 3. **Owner, opens a stall**
    - Trigger: owner's burner address holds Locare gear (minted to them in the demo).
@@ -68,7 +68,7 @@ Split screen: on the left a renter chains lightning through a room with the rent
 4. **Owner closes the stall (or leaves)**
    - Trigger: owner toggles Closed or closes the tab.
    - Steps: the API stops seeing the owner's heartbeat; after 15 s the listing shows Closed; a renter currently using the gear gets no invoice for the next minute.
-   - Result: the renter's gear stays until the current room is cleared, then fades; the renter is never charged for a minute that was not invoiced.
+   - Result: the renter's gear stays until the current room is cleared (or 20 s pass), then fades; the renter is never charged for a minute that was not invoiced.
    - Failure/recovery: owner returns and reopens: listing is rentable again; nothing to settle because every paid minute was already final.
 
 5. **Admin, seeds gear**

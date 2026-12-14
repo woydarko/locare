@@ -40,8 +40,8 @@ Single source of truth for `/hackaton`. Update at every phase change and checkpo
 - AI: n.a. (no AI feature planned)
 
 ## Phase cursor and clock
-Current phase: 5 verify
-Last updated: 2026-12-14 20:45 +0700 (Phase 4 done incl. stretch S1-S6; Phase 5 checks done: clean clone, secret scan, spike page dev-only, live smoke, rules re-read; final review APPROVE, its minors fixed. Open: 5 demo rehearsals (need DEMO.md, owner window visible), burner key backup. Next: Phase 6 README, DEMO, PITCH, SUBMISSION)
+Current phase: 6 demo and submit
+Last updated: 2026-12-14 23:00 +0700 (Phase 6 drafts written by T3 agents and reviewed: README, docs/DEMO.md, PITCH, SUBMISSION, docs/media screenshots; doc drift fixed. Open for the builder: [fill] items (team name, stall hours, mint-for-judges, AI allowance), rewrite SUBMISSION answers in own words, 5 rehearsals + video, CKBoost submit, LICENSE decision. Phase 5 rehearsals and burner backup still open.)
 
 | Phase | Status | Budget | Planned start -> end | Actual end | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Last updated: 2026-12-14 20:45 +0700 (Phase 4 done incl. stretch S1-S6; Phase 5 
 | 3 Plan | Done | 6 h | 2026-12-14 08:49 -> 14:49 +0700 | 2026-12-13 19:37 +0700 | Plan approved by user ("gass") |
 | 4 Build | Done | 66 h | 2026-12-14 14:49 -> 2026-12-17 08:49 +0700 | 2026-12-14 18:30 +0700 | Core 22/22 + stretch S1-S6; golden path live 2026-12-13 23:45 |
 | 5 Verify | In progress | 19.8 h | 2026-12-17 08:49 -> 2026-12-18 04:37 +0700 | | incl. audit gate |
-| 6 Demo and submit | Not started | 26.4 h | 2026-12-18 04:37 -> 2026-12-19 06:29 +0700 | | submit by internal target |
+| 6 Demo and submit | In progress | 26.4 h | 2026-12-18 04:37 -> 2026-12-19 06:29 +0700 | | submit by internal target |
 
 Over-budget warnings sent: none
 
@@ -81,7 +81,7 @@ Over-budget warnings sent: none
 ## Execution setup (user decision 2026-12-13)
 - Initial commit + worktree `feat/locare-mvp` approved (plan Task 0).
 - Herdr could not be driven from this session (not inside a Herdr pane). Switched to **T3 Code** (user OK): orchestrator = this Claude session; agents run as T3 threads in project `ef0a7d4e-c233-4eed-aa42-f2104a74bdfd`, controlled with `t3 thread start/send/show`.
-- Reviewer thread: `mcp:ed5d2c61-0aaa-40de-9a5d-157004af657c` (claudeAgent / claude-opus-5-5, effort=high).
+- Reviewer thread: `mcp:9633767e-b630-4bcc-b47d-090e584f2b14` (claudeAgent / claude-opus-5-5, effort=high); the first one `mcp:ed5d2c61-...` filled up and failed 2026-12-14. Writer threads: README+DEMO `mcp:4323ec16-6d8f-49e4-a794-3c394bbad937`, PITCH+SUBMISSION `mcp:72579cba-fca0-48f1-9960-0e59916f46e3` (claude-sonnet-5-5).
 - Creative thread: `mcp:2552b468-929c-476b-a9db-99f2a754c31c` (antigravity / gemini-pro-orchestrator).
 - Art source: Pixel Art Atlas 1.4M (CC0) first; agy generates matching sprites for gaps.
 - GitHub: https://github.com/woydarko/locare (public), `main` pushed from `worktree-locare-mvp` (user approved 2026-12-13).
