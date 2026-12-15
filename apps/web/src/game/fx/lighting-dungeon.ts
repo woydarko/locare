@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import type { Enemy } from '../entities/Enemy'
+import { getSettings } from '../../settings'
 import type { Player } from '../entities/Player'
 import type { VaultWarden } from '../entities/VaultWarden'
 import type { EnemyKind } from '../logic/enemy-ai'
@@ -91,7 +92,7 @@ export class DungeonFx {
       scene.events.on('room:tiles', (key: string) => scene.textures.exists(key) && rock.setTexture(key, 1))
       scene.events.once('shutdown', () => scene.events.off('room:tiles'))
     }
-    this.join(watch.player, 'm', 0.72)
+    this.join(watch.player, 'm', 0.82)
     this.lights.everyFrame((add, now) => this.combatLights(add, now))
     const step = () => this.react()
     scene.events.on('postupdate', step)
@@ -106,7 +107,7 @@ export class DungeonFx {
 
   enemy(e: Enemy) {
     const floats = e.kind === 'lanternWisp' || e.kind === 'emberBat'
-    this.join(e, floats ? 's' : 'm', e.kind === 'lanternWisp' ? 1 : 0.7, floats ? 11 : 7)
+    this.join(e, floats ? 's' : 'm', e.kind === 'lanternWisp' ? 1 : 0.8, floats ? 11 : 7)
     this.embers(e)
   }
 
@@ -163,7 +164,7 @@ export class DungeonFx {
     if (name === 'Cellar') {
       air.every(260, mote([0xa79f8f], 0.7))
       air.fogBank(16, 40, 288, 120, 5, 0x4fb3a9, 0.16)
-      for (let i = 0; i < 4; i++) this.puddle(spot())
+      for (let i = 0; i < 2; i++) this.puddle(spot())
       air.every(900, () => this.drip(spot()))
     } else if (name === 'Forge') {
       const ember = (p: { x: number; y: number }) => air.dot(p.x, p.y, { vx: -3 + Math.random() * 6, vy: -14 - Math.random() * 16, sway: 9, ttl: 1600 + Math.random() * 1600, colors: [0xf2c14e, 0xf2a541, 0xff8b73, 0xe5534b, 0x8c2727], size: Math.random() < 0.15 ? 2 : 1 })
@@ -245,10 +246,12 @@ export class DungeonFx {
   private combatLights(add: (o: LightOptions) => void, now: number) {
     const { player, enemies, projectiles, fire, pickups, boss } = this.watch
     if (player.active) add({ x: player.x, y: player.y, radius: 70, color: 0xffcf96, intensity: 0.55, glow: 0 })
-    const pulse = 0.75 + 0.25 * Math.sin(now / 45)
+    const pulse = getSettings().flashes && !this.air.calm ? 0.75 + 0.25 * Math.sin(now / 60) : 1
     for (const e of enemies()) {
       if (!e.active) continue
       const warns = e.ai.mode === 'telegraph'
+      // Pale ground under every enemy: its dark outline stands out in the darkest corner.
+      add({ x: e.x, y: e.y + 2, radius: 30, color: 0xa8bce0, intensity: 0.6 * e.alpha, glow: 0, shadows: false })
       if (e.kind === 'lanternWisp') add({ x: e.x, y: e.y, radius: warns ? 56 : 36, color: 0xffb860, intensity: (warns ? 1.6 * pulse : 0.8) * e.alpha, glow: warns ? 0.6 : 0.3, shadows: false })
       else if (e.kind === 'emberBat') add({ x: e.x, y: e.y, radius: warns ? 46 : 30, color: 0xff7a38, intensity: (warns ? 1.6 * pulse : 0.9) * e.alpha, glow: warns ? 0.6 : 0.3, shadows: false })
       if (!warns) continue
@@ -276,13 +279,13 @@ export class DungeonFx {
     else add({ x: b.x, y: b.y, radius: 64, color: DANGER, intensity: 1.8 * pulse, glow: 0.3, shadows: false })
   }
 
+  /** Flat water with one slow glint. */
   private puddle(p: { x: number; y: number }) {
     const { scene, air } = this
-    const shape = (x: number, y: number) => (Math.hypot((x - 9) / 9, (y - 3.5) / 3.5) < 1 ? 1 : 0)
-    const key = ditherTexture(scene, 'fx-puddle', 19, 8, shape)
+    const key = ditherTexture(scene, 'fx-puddle', 19, 8, (x, y) => (Math.hypot((x - 9) / 9.4, (y - 3.5) / 3.8) < 1 ? 1 : 0), '#0e2f63')
     const x = Math.round(p.x), y = Math.round(p.y)
-    this.things.push(scene.add.image(x, y, key).setTint(0x1e3d42).setDepth(-9), scene.add.image(x - 1, y - 2, ditherTexture(scene, 'fx-puddle-shine', 11, 3, (px, py) => (Math.abs(px - 5) + py * 2 < 5 ? 0.6 : 0))).setTint(0x4fb3a9).setDepth(-9))
-    air.every(700, () => air.dot(x + Math.round(Math.random() * 10 - 5), y + Math.round(Math.random() * 3 - 1), { ttl: 420, colors: [0x9ce8dc, 0xffffff, 0xf2c14e], lit: true, depth: -4 }))
+    this.things.push(scene.add.image(x, y, key).setAlpha(0.6).setDepth(-9))
+    air.every(1800, () => { for (const i of [0, 1]) air.dot(x - 5 + i, y + Math.round(Math.random() * 2 - 1), { vx: 6, ttl: 1500, colors: [0x5aa9e6, 0x8fd3ff, 0x5aa9e6], lit: true, depth: -4 }) })
   }
 
   /** A drop falls from the ceiling and breaks on the floor. */

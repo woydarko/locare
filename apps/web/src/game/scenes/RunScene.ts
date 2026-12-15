@@ -122,7 +122,7 @@ export class RunScene extends Phaser.Scene {
   private enterBossRoom() {
     this.enterRoom(true)
     this.boss = new VaultWarden(this, 240, 88)
-    this.fx.join(this.boss, 'l', 0.7, 14)
+    this.fx.join(this.boss, 'l', 0.8, 14)
     this.fx.embers(this.boss)
     this.colliders.push(this.physics.add.collider(this.boss, this.room!.layer))
     hud.boss = 1

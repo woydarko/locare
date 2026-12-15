@@ -15,7 +15,7 @@ export const toRgb = (hex: number): Rgb => [((hex >> 16) & 255) / 255, ((hex >> 
 export function transmit(t: LightMapTiles | null, x0: number, y0: number, x1: number, y1: number): number {
   if (!t) return 1
   const dx = x1 - x0, dy = y1 - y0
-  const length = Math.hypot(dx, dy)
+  const length = Math.sqrt(dx * dx + dy * dy) // Math.hypot is many times slower, and this runs per cell
   if (length < 0.001) return 1
   let tx = Math.floor(x0 / t.tile), ty = Math.floor(y0 / t.tile)
   const homeX = tx, homeY = ty
@@ -46,7 +46,7 @@ export function computeReach(t: LightMapTiles | null, x: number, y: number, radi
   const amount = out && out.amount.length >= w * h ? out.amount : new Float32Array(w * h)
   for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i++) {
     const cx = (x0 + k + 0.5) * CELL, cy = (y0 + j + 0.5) * CELL
-    const f = falloff(Math.hypot(cx - x, cy - y), radius)
+    const f = falloff(Math.sqrt((cx - x) * (cx - x) + (cy - y) * (cy - y)), radius)
     amount[i] = f > 0.004 ? f * transmit(t, x, y, cx, cy) : 0
   }
   return { x0, y0, w, h, amount }
