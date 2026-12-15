@@ -132,9 +132,10 @@ export class VillageUi extends Phaser.Scene {
     if (this.logo?.active) this.namesUntil = time + 5000
     const far = (a: Actor) => Math.hypot(a.x - v.feet.x, a.y - v.feet.y)
     const nearest = Math.min(...this.names.map((n) => far(n.who)))
+    const aboveHint = this.hint ? cam.scrollY + this.hint.y - 20 : Infinity
     for (const { who, plate } of this.names) {
       const show = time < this.namesUntil || far(who) === nearest || far(who) < 70
-      plate.setPosition(who.x, who.y - who.tall - 2).setVisible(near !== who && speech?.who !== who)
+      plate.setPosition(who.x, Math.min(who.y - who.tall - 2, aboveHint)).setVisible(near !== who && speech?.who !== who)
       plate.setAlpha(Phaser.Math.Clamp(plate.alpha + (show ? delta : -delta) / 400, 0, 0.85))
     }
 
