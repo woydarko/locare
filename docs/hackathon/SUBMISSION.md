@@ -105,7 +105,7 @@ Main risk: a channel takes 500 CKB, while a run costs a few CKB. Testnet faucets
 
 If gear shows **Closed**, the owner's tab is not open. That is expected in this model. Demo stall hours during judging: [fill: hours and time zone, or "see video"].
 
-Visitors cannot list gear without owning some, and gear is minted by the builder. [fill: offer to mint test gear to a judge on request, yes or no].
+Visitors cannot list gear without owning some, and gear is minted by the builder. The video shows the owner side.
 
 ## 5. Video demonstration
 

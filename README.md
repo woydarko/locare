@@ -73,7 +73,7 @@ Keys: WASD or arrows to move, J or left click to attack, K or Space to dodge, L 
 
 ### Open a stall (owner)
 
-- An owner needs Locare gear in their game wallet. Gear is minted by the project admin, so a new visitor has none. [fill: whether the builder mints test gear to a judge's address on request]
+- An owner needs Locare gear in their game wallet. Gear is minted by the project admin, so a new visitor has none. The video shows the owner side.
 - With gear: open My Stall, set a price (0.1-10 CKB per minute, or 0.001-1 cWBTC) and press Open.
 - Keep the owner window visible. In a background tab one payment took about 15-20 s, and the renter waits only 15 s for the invoice.
 
