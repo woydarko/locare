@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { Enemy } from '../entities/Enemy'
+import { tileColors, type DungeonFx, type MoodName } from '../fx/lighting-dungeon'
 import type { EnemyKind } from '../logic/enemy-ai'
 import { mulberry32, type RoomPlan } from '../logic/run-builder'
 import { ROOM_TEMPLATES } from '../rooms/templates'
@@ -19,10 +20,9 @@ export class RoomController {
   private map: Phaser.Tilemaps.Tilemap
   private wave = 0
   private rng: () => number
-  private extras: Phaser.GameObjects.GameObject[] = []
   private colliders: Phaser.Physics.Arcade.Collider[] = []
 
-  constructor(private scene: Phaser.Scene, readonly plan: RoomPlan, readonly floorName: string, seed: number) {
+  constructor(private scene: Phaser.Scene, readonly plan: RoomPlan, readonly floorName: string, seed: number, private fx: DungeonFx, mood: MoodName) {
     this.rng = mulberry32(seed)
     const t = ROOM_TEMPLATES[plan.template]
     const data = t.map((row, y) => [...row].map((c, x) => this.tileFor(c, x, y)))
@@ -31,6 +31,31 @@ export class RoomController {
     const tiles = this.map.addTilesetImage(key, key, 16, 16, 0, 0)!
     this.layer = this.map.createLayer(0, tiles, 0, 0) as Phaser.Tilemaps.TilemapLayer
     this.layer.setDepth(-10).setCollision(SOLID)
+    this.decorate(key, mood)
+  }
+
+  /** Fire, light, shadows and air of this room. Looks only: the collision map above stays as it is. */
+  private decorate(key: string, mood: MoodName) {
+    const { fx, map } = this
+    const at = (x: number, y: number) => map.getTileAt(x, y)?.index ?? 0
+    const colors = tileColors(this.scene, key)
+    fx.mood(mood)
+    this.scene.events.emit('room:tiles', key)
+    // The north wall faces the room, so it takes light in full; other walls show their top and soak it up.
+    fx.lights.setTiles({ cols: 20, rows: 11, tile: 16, opacity: (x, y) => (at(x, y) === TILE.pillar ? 0.16 : !SOLID.includes(at(x, y)) ? 0 : y === 0 ? 0.035 : 0.06), albedo: (x, y) => colors[at(x, y)] ?? [0.2, 0.2, 0.2] })
+    const burning = this.scene.anims.exists('props:wall-torch')
+    const marks: { x: number; y: number }[] = []
+    map.forEachTile((t) => {
+      const x = t.x * 16 + 8, y = t.y * 16 + 8
+      if (t.index === TILE.torch) {
+        if (burning) map.putTileAt(TILE.wallN, t.x, t.y) // the sprite brings its own flame
+        fx.torch(x, y, 'wall-torch', mood)
+      } else if (t.index === 2 || t.index === 3) marks.push({ x, y })
+    })
+    // Braziers stand on the south wall, out of everybody's way.
+    for (const x of mood === 'Boss' ? [2, 7, 12, 17] : [6, 13]) fx.torch(x * 16 + 8, 164, 'brazier', mood)
+    const spot = () => ({ x: 24 + Math.random() * 272, y: 28 + Math.random() * 128 })
+    fx.weather(mood, spot, marks)
   }
 
   private tileFor(c: string, x: number, y: number): number {
@@ -67,6 +92,7 @@ export class RoomController {
     // Enemies push each other apart instead of stacking on one tile.
     if (this.enemies.length) this.colliders.push(this.scene.physics.add.collider(e, this.enemies.filter((o) => o.active)))
     this.enemies.push(e)
+    this.fx.enemy(e)
   }
 
   /** Call every frame after kills; returns 'wave' when a new wave spawned, 'cleared' once when the room is done. */
@@ -77,13 +103,14 @@ export class RoomController {
     this.cleared = true
     this.map.putTileAt(TILE.doorEOpen, 19, 5)
     this.layer.setCollision(SOLID)
+    this.fx.openDoor(this.layer.tileset[0].image!.key, TILE.doorELocked, 19 * 16, 5 * 16)
     return 'cleared'
   }
 
   destroy() {
     for (const c of this.colliders) c.destroy()
     for (const e of this.enemies) e.destroy()
-    for (const x of this.extras) x.destroy()
+    this.fx.clearRoom()
     this.map.destroy()
   }
 }

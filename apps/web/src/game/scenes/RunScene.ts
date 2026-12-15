@@ -5,7 +5,8 @@ import { VaultWarden } from '../entities/VaultWarden'
 import { gameEvents } from '../events'
 import { getSettings } from '../../settings'
 import { playMusic, sfx, stopMusic } from '../audio/sound'
-import { damageNumber, puff, shake } from '../fx/effects'
+import { damageNumber, lightning, puff, shake } from '../fx/effects'
+import { DungeonFx, type MoodName } from '../fx/lighting-dungeon'
 import { HIT_STOP_MS } from '../fx/juice'
 import { hud, resetHud, type Prompt } from '../hud/hud-state'
 import { chainTargets, reflects, stormSpearHit } from '../logic/gear-effects'
@@ -28,6 +29,7 @@ export class RunScene extends Phaser.Scene {
   private player!: Player
   private plan!: RunPlan
   private room?: RoomController
+  private fx!: DungeonFx
   private colliders: Phaser.Physics.Arcade.Collider[] = []
   private floor = 0
   private roomIndex = 0
@@ -60,10 +62,12 @@ export class RunScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, GAME_WIDTH, 176)
     this.player = new Player(this, ROOM_ENTRY.x, ROOM_ENTRY.y)
     this.player.setDepth(5)
+    this.fx = new DungeonFx(this, { player: this.player, enemies: () => this.room?.enemies ?? [], projectiles: () => this.projectiles, fire: () => this.trail, pickups: () => this.pickups, boss: () => this.boss })
     this.player.onAttack.on('swing', (origin: Phaser.Math.Vector2, facing: Phaser.Math.Vector2, damage: number, w: Weapon) => this.swing(origin, facing, damage, w))
     const onDodge = () => {
       sfx(this, 'dodge')
       puff(this, this.player.x, this.player.y + 4, 'dust')
+      this.fx.roll(this.player)
       this.usedPrompt('dodge')
       // Ember Keris: the roll leaves a fire trail (a few spots along the path).
       if (rentalState.active && rentalState.gearId === 'ember-keris') for (let i = 0; i < 3; i++) this.time.delayedCall(i * 100, () => this.dropFire())
@@ -71,7 +75,7 @@ export class RunScene extends Phaser.Scene {
     // Scene events survive a restart: remove the handler or every new run stacks another one.
     this.events.on('player:dodge', onDodge)
     this.events.once('shutdown', () => this.events.off('player:dodge', onDodge))
-    const onPhase3 = () => playMusic(this, 'music-boss-phase3', true)
+    const onPhase3 = () => { playMusic(this, 'music-boss-phase3', true); this.fx.rage() }
     gameEvents.on('boss:phase3', onPhase3)
     this.events.once('shutdown', () => { gameEvents.off('boss:phase3', onPhase3); stopMusic() })
     playMusic(this, 'music-dungeon')
@@ -103,7 +107,7 @@ export class RunScene extends Phaser.Scene {
     this.projectiles = []
     this.pickups = []
     const plan = bossHall ? { template: 0, waves: [], heart: 'none' as const } : floor.rooms[this.roomIndex]
-    const room = new RoomController(this, plan, floor.name, this.plan.seed + this.floor * 100 + this.roomIndex)
+    const room = new RoomController(this, plan, floor.name, this.plan.seed + this.floor * 100 + this.roomIndex, this.fx, bossHall ? 'Boss' : (floor.name as MoodName))
     this.room = room
     this.colliders.push(this.physics.add.collider(this.player, room.layer))
     this.player.setPosition(ROOM_ENTRY.x, ROOM_ENTRY.y)
@@ -118,6 +122,7 @@ export class RunScene extends Phaser.Scene {
   private enterBossRoom() {
     this.enterRoom(true)
     this.boss = new VaultWarden(this, 240, 88)
+    this.fx.join(this.boss, 'l', 0.66, 14)
     this.colliders.push(this.physics.add.collider(this.boss, this.room!.layer))
     hud.boss = 1
     hud.banner = 'The Vault Warden'
@@ -213,9 +218,11 @@ export class RunScene extends Phaser.Scene {
       return false
     }
     puff(this, e.x, e.y, 'spark')
+    this.fx.hit(e.x, e.y)
     damageNumber(this.scene.get('Hud'), e.x, e.y, damage)
     if (r === 'killed') {
       puff(this, e.x, e.y, 'soul-wisp')
+      this.fx.died(e)
       e.destroy()
       sfx(this, 'kill')
       shake(this, 'kill')
@@ -253,8 +260,8 @@ export class RunScene extends Phaser.Scene {
     for (const id of targets) {
       const to = live.find((e) => e.id === id)
       if (!to) continue
-      const bolt = this.add.line(0, 0, from.x, from.y, to.x, to.y, 0x8fd3ff).setOrigin(0).setLineWidth(1).setDepth(7)
-      this.tweens.add({ targets: bolt, alpha: 0, duration: 200, onComplete: () => bolt.destroy() })
+      lightning(this, from, to)
+      this.fx.bolt(to.x, to.y)
       from = { x: to.x, y: to.y }
       this.damageEnemy(to, s.chainDamage, origin)
     }
@@ -291,6 +298,7 @@ export class RunScene extends Phaser.Scene {
       if (ev.fire) this.fire(e, ev.fire)
       if (ev.slam) {
         shake(this, 'hurt')
+        this.fx.slam(e.x, e.y)
         if (Phaser.Math.Distance.Between(e.x, e.y, pos.x, pos.y) <= 24) this.hurtPlayer(e.damage)
       }
       if (e.contact(pos)) this.hurtPlayer(e.damage)
