@@ -114,3 +114,4 @@ All visual and audio assets under `apps/web/public/assets/` follow CC0 1.0 Unive
 | `village/buildings.png`, `.json` | dungeon gate portal, armory, stall, tinker hut, houses, well, trees, drawn by agy (Gemini) for Locare on `Locare-32` | Original project asset (CC0-1.0 compatible) |
 | `village/npcs.png`, `.json` | 44-frame village characters and cat, drawn by agy (Gemini) for Locare on `Locare-32` | Original project asset (CC0-1.0 compatible) |
 | `village/props.png`, `.json` | lamps, fires, banners, smoke, furniture, signs, markers, drawn by agy (Gemini) for Locare on `Locare-32` | Original project asset (CC0-1.0 compatible) |
+| `village/decals.png`, `.json` | 25 flat ground decals (puddles, cracks, bones, runes, leaves), drawn by agy (Gemini) for Locare on `Locare-32` | Original project asset (CC0-1.0 compatible) |

@@ -2,7 +2,7 @@
   "tileWidth": 16,
   "tileHeight": 16,
   "columns": 8,
-  "rows": 8,
+  "rows": 9,
   "image": "tiles.png",
   "tiles": {
     "grass-0": 0,
@@ -68,7 +68,15 @@
     "tree-stump": 60,
     "wood-bridge-h": 61,
     "cobble-edge-n": 62,
-    "cobble-edge-s": 63
+    "cobble-edge-s": 63,
+    "hedge-n": 64,
+    "hedge-s": 65,
+    "hedge-corner-nw": 66,
+    "hedge-corner-ne": 67,
+    "hedge-corner-sw": 68,
+    "hedge-corner-se": 69,
+    "hedge-single-flower": 70,
+    "grass-4": 71
   },
   "solid": [
     24,
@@ -107,6 +115,13 @@
     57,
     58,
     59,
-    60
+    60,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70
   ]
 }
