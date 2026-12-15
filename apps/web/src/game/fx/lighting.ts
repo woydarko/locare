@@ -228,8 +228,8 @@ class PixelLighting implements Lighting {
   setTiles(tiles: LightMapTiles | null) {
     if (tiles) {
       // A copy: the map behind these functions may be destroyed before the next one arrives.
-      const { cols, rows } = tiles
-      const cells = Array.from({ length: cols * rows }, (_, i) => [tiles.opacity(i % cols, Math.floor(i / cols)), tiles.albedo(i % cols, Math.floor(i / cols))] as const)
+      const { cols, rows, opacity, albedo } = tiles
+      const cells = Array.from({ length: cols * rows }, (_, i) => [opacity(i % cols, Math.floor(i / cols)), albedo(i % cols, Math.floor(i / cols))] as const)
       tiles = { ...tiles, opacity: (x, y) => cells[y * cols + x][0], albedo: (x, y) => cells[y * cols + x][1] }
     }
     this.tiles = tiles
