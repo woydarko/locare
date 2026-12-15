@@ -14,9 +14,9 @@ Live: https://locare-2mm.pages.dev
 
 *A free run with the base kit (no rental), third floor.*
 
-![Armory listing Ember Keris and Storm Spear, both Closed](docs/media/armory.png)
+![Armory with one Storm Spear open for rent](docs/media/armory.png)
 
-*Armory listings. Both show Closed because the owner's tab was not open when this was captured.*
+*Armory on the live site. One Storm Spear is open; the others show Closed because their owner's tab was not open.*
 
 ## Problem
 
@@ -106,7 +106,7 @@ pnpm -F web exec wrangler pages dev dist --binding API_KEY_PEPPER=local-dev-pepp
 Tests and type check:
 
 ```bash
-pnpm -r test            # 2026-12-15: shared 24/24, web 184/184, tools/mint 2/2
+pnpm -r test            # 2026-12-15: shared 24/24, web 187/187, tools/mint 2/2
 pnpm -F web typecheck
 ```
 
