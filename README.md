@@ -65,7 +65,7 @@ Keys: WASD or arrows to move, J or left click to attack, K or Space to dodge, L 
 
 ### Rent gear (renter)
 
-1. A listing must be Open, which means its owner's stall tab is online right now. If everything shows Closed, the demo owner is offline. [fill: when the demo stall is open, or how a judge reaches the builder]
+1. A listing must be Open, which means its owner's stall tab is online right now. If everything shows Closed, the demo owner is offline. The demo stall runs unattended in headless Chrome on the builder's laptop (`tools/stall-keeper/keeper.mjs`), so it is open most of the time but not guaranteed. If it is Closed, see the video.
 2. Open the Armory and follow onboarding. The app creates a burner wallet in your browser.
 3. Send testnet CKB to the shown address from https://faucet.nervos.org/. You need at least 501 CKB.
 4. Wait for the channel to Bottle. It took about 56 s in our measurement.

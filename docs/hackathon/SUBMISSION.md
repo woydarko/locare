@@ -103,7 +103,7 @@ Main risk: a channel takes 500 CKB, while a run costs a few CKB. Testnet faucets
 2. **Look at rentals:** open the Armory. It does not start a Fiber node.
 3. **Rent (needs an open stall):** follow onboarding, fund the shown address from https://faucet.nervos.org/ (a channel uses 500 CKB), wait about a minute for the channel, set a budget, start a run.
 
-If gear shows **Closed**, the owner's tab is not open. That is expected in this model. Demo stall hours during judging: [fill: hours and time zone, or "see video"].
+If gear shows **Closed**, the owner's tab is not open. That is expected in this model. The demo stall runs unattended in headless Chrome on the builder's laptop (`tools/stall-keeper/keeper.mjs`). It is open most of the time but not guaranteed. If it is Closed, see the video.
 
 Visitors cannot list gear without owning some, and gear is minted by the builder. The video shows the owner side.
 
