@@ -64,9 +64,12 @@ it('wraps speech at spaces', () => {
   }
 })
 
-it('only uses tiles that exist, and hedges with both ends', () => {
-  VILLAGE.forEach((row, y) => {
-    for (let x = 0; x < COLS; x++) expect(sheet.tiles, `${x},${y}`).toHaveProperty(tileName(x, y))
-    for (const run of row.match(/h+/g) ?? []) expect(run.length, `row ${y}`).toBeGreaterThan(1)
-  })
+it('only uses tiles that exist', () => {
+  VILLAGE.forEach((row, y) => [...row].forEach((_, x) => expect(sheet.tiles, `${x},${y}`).toHaveProperty(tileName(x, y))))
+})
+
+it('closes hedges on every side', () => {
+  expect([5, 6, 7].map((y) => tileName(16, y))).toEqual(['hedge-n', 'hedge-v', 'hedge-s'])
+  expect([3, 4, 7, 8].map((x) => tileName(x, 15))).toEqual(['hedge-corner-nw', 'hedge-e', 'hedge-w', 'hedge-corner-ne'])
+  expect([3, 5, 8].map((x) => tileName(x, 19))).toEqual(['hedge-corner-sw', 'hedge-h', 'hedge-corner-se'])
 })

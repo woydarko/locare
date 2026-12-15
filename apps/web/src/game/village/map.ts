@@ -1,7 +1,7 @@
 /**
  * The village, drawn like rooms/templates.ts. One character is one 16 px tile.
  * Ground: . grass  , flowers  # cobble  = dirt road  ~ water  B jetty  x closed grass (forest floor nobody can reach)
- * Things: T tree  h hedge  f fence  r rock  L lamp post  C campfire  c crate  b barrel  v anvil  W well  N notice board
+ * Things: T tree  O autumn tree  h hedge (runs, corners, single bush)  f fence  r rock  L lamp post  C campfire  c crate  b barrel  v anvil  W well  N notice board
  * Buildings fill their footprint: G dungeon gate  A armory  M stall  K tinker's hut  H, I houses
  * People: g gatekeeper  k blacksmith  m merchant  t tinker
  */
@@ -9,24 +9,24 @@ export const VILLAGE = [
   'xTxTxTxTxTxTxTxTxTxxxxTxTxTxTxTxTxTxTxTx',
   'TxTxTxTxTxTxTxTxTxTxxTxTxTxTxTxTxTxTxTxT',
   'xTxTxTxTxT.TxTxTxTxxxxTxTxT.TxTxTxTxTxTx',
-  'Tx.T.........TxTxTxxxxTxTxT...T.....T.xT',
-  'xT..HHHH..,.r.TxxxxxxxxxxT..,...IIII..Tx',
-  'Tx..HHHH.,,,..xTxxxxxxxxTx....hhIIIIhhxT',
-  'xT,c.==.....,T.r.xGGGGx.r.T.T....==..,Tx',
-  'Tx...==......,.hhxGGGGxhh..,....,==...xT',
-  'x....==..r.....L.======gL.......r==....x',
-  'T....==.T......b.######...,N.....==..T.T',
-  'x,...==........##########.......T==....x',
+  'Tx.T.........TxTxTxxxxTxTxT...O.....T.xT',
+  'xT..HHHH..,.r.TxxxxxxxxxxT..,...IIII..Ox',
+  'Ox..HHHH.,,,..xThxxxxxxhTx....hhIIIIhhxT',
+  'xT,c.==.....,T.rhxGGGGxhr.O.T....==..,Tx',
+  'Tx...==......,..hxGGGGxh...,....,==...xT',
+  'x....==..h.....L.======gL.......r==....x',
+  'T....==.O......b.######...,N.....==..T.T',
+  'x,...==........##########.......O==....x',
   'T.T..==...AAAA.##########..MMM...==..r.T',
   'x,...==..bAAAA.k#########m.MMMc..==...,x',
   'T....==========####CC####==========....T',
   'x....==========##########==========....x',
-  'T..ff..ff..LKKK.########.LWW...r.......T',
-  'x..f,,,,f...KKK.t######.bhh....~~~~~~~.x',
-  'T..f,,,,f.......,.====.,r...~~~~~~~~~~.T',
-  'x..f,,,,f..T......=========BBBBB~~~~~~.x',
-  'T..ffffff.,...c...=========~~~~~~~~~~..T',
-  'TxT.,.T....T..T.r.====.TT...~~~~~~~~.TxT',
+  'T..hh..hh..LKKK.########.LWW...h.......T',
+  'x..h,,,,h...KKK.t######.bhh....~~~~~~~.x',
+  'T..h,,,,h.......,.====.,r...~~~~~~~~~~.T',
+  'x..h,,,,h..O......=========BBBBB~~~~~~.x',
+  'T..hhhhhh.,...c...=========~~~~~~~~~~..T',
+  'TxT.,.T....T..T.r.====.OT...~~~~~~~~.TxT',
   'xTxTxxTxTxTxxTxTxT====xTxTxTxTxTxTxTxTxT',
   'TxTxTxTxTxTxTxTxTx====TxTxTxTxTxTxTxTxTx',
 ]
@@ -85,13 +85,25 @@ export function tileName(x: number, y: number): string {
     if (run(-1, 0) && run(0, -1)) return 'fence-corner-se'
     return run(1, 0) || run(-1, 0) ? 'fence-h' : run(0, 1) || run(0, -1) ? 'fence-v' : 'fence-post'
   }
-  if (c === 'h') return run(1, 0) && run(-1, 0) ? 'hedge-h' : run(1, 0) ? 'hedge-w' : 'hedge-e' // hedges run from left to right, at least two tiles
+  if (c === 'h') { // a hedge tile is named after its closed side, so the side opposite its neighbour
+    const v = run(0, -1) ? (run(0, 1) ? 'v' : 's') : run(0, 1) ? 'n' : ''
+    const h = run(-1, 0) ? (run(1, 0) ? 'h' : 'e') : run(1, 0) ? 'w' : ''
+    return v && h ? `hedge-corner-${v}${h}` : `hedge-${v || h || 'single-flower'}`
+  }
   if (g === '~') { const b = border(same('~')).replace('edge-', '').replace('corner-', ''); return b ? `shore-${b}` : 'water-0' }
   if (g === '=') { const b = border((dx, dy) => same('=#')(dx, dy) || at(x + dx, y + dy) === 'B'); return `dirt-${b || 'center'}` }
   if (g === '#') return !same('=#')(0, -1) ? 'cobble-edge-n' : !same('=#')(0, 1) ? 'cobble-edge-s' : `cobble-${pick(x, y, 5) % 3}`
   if (g === ',') return `flowers-${pick(x, y, 2)}`
-  return `grass-${Math.max(0, pick(x, y, 10) - 6)}` // mostly plain, or the meadow flickers like rain
+  return `grass-${Math.max(0, pick(x, y, 11) - 6)}` // mostly plain, or the meadow flickers like rain
 }
+
+/** Marks on the ground: frame in decals.json and centre. Nothing here blocks the way. */
+export const DECALS: [string, number, number][] = [
+  ['puddle-0', 158, 226], ['puddle-0', 350, 160],
+  ['crack-0', 294, 172], ['crack-1', 366, 206], ['crack-2', 284, 246], ['crack-0', 344, 258],
+  ['moss-patch-0', 262, 212], ['moss-patch-1', 374, 246], ['rubble-0', 298, 138],
+  ['flower-patch-0', 424, 132], ['flower-patch-1', 212, 140], ['flower-patch-0', 126, 186], ['flower-patch-1', 504, 196], ['flower-patch-0', 470, 262], ['flower-patch-1', 162, 292],
+]
 
 export type Light = Spot & { radius: number; color: number; intensity: number; flicker: number }
 const near = (c: string, dx: number, dy: number, radius: number, color: number, intensity: number, flicker: number): Light[] =>
@@ -100,6 +112,8 @@ const near = (c: string, dx: number, dy: number, radius: number, color: number, 
 /** Every light in the village, measured from the foot of what carries it. The four places to go are the brightest things in the night. */
 export const LIGHTS: Light[] = [
   ...near('G', 0, -20, 120, 0x58d8cc, 1.15, 0.25), // portal
+  ...near('G', -40, -42, 34, 0xffc8a0, 0.7, 0), // banners
+  ...near('G', 40, -42, 34, 0xffc8a0, 0.7, 0),
   ...near('C', 0, -8, 130, 0xffb04a, 0.75, 1), // campfire
   ...near('A', 15, -8, 76, 0xff9a50, 0.9, 1), // forge
   ...near('A', -22, -20, 40, 0xffc060, 0.7, 0.1), // window
@@ -112,4 +126,4 @@ export const LIGHTS: Light[] = [
   ...near('L', 0, -23, 80, 0xffb868, 0.5, 0.5), // street lamps
 ]
 /** How much a tile holds back light. Low walls and trees let some past: this is a picture, not a floor plan. */
-export const opacity = (x: number, y: number) => (({ T: 0.35, G: 0.5, A: 0.5, K: 0.5, H: 0.5, I: 0.5, M: 0.3, W: 0.4, h: 0.3, b: 0.3, c: 0.3 }) as Record<string, number>)[VILLAGE[y][x]] ?? 0
+export const opacity = (x: number, y: number) => (({ T: 0.35, O: 0.35, G: 0.5, A: 0.5, K: 0.5, H: 0.5, I: 0.5, M: 0.3, W: 0.4, h: 0.3, b: 0.3, c: 0.3 }) as Record<string, number>)[VILLAGE[y][x]] ?? 0

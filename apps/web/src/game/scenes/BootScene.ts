@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import { preloadAudio } from '../audio/sound'
 import { registerPixelFont } from '../pixel-font'
 
-const ATLASES = ['sprites/vault-warden', 'sprites/player', 'sprites/moss-crawler', 'sprites/lantern-wisp', 'sprites/rust-hound', 'sprites/shield-golem', 'sprites/ember-bat', 'vfx/projectiles', 'vfx/telegraphs', 'vfx/particles', 'vfx/weapon-fx', 'vfx/props', 'ui/heart', 'ui/keycaps', 'ui/icons', 'ui/coin', 'ui/logo-glint', 'village/buildings', 'village/npcs']
+const ATLASES = ['sprites/vault-warden', 'sprites/player', 'sprites/moss-crawler', 'sprites/lantern-wisp', 'sprites/rust-hound', 'sprites/shield-golem', 'sprites/ember-bat', 'vfx/projectiles', 'vfx/telegraphs', 'vfx/particles', 'vfx/weapon-fx', 'vfx/props', 'ui/heart', 'ui/keycaps', 'ui/icons', 'ui/coin', 'ui/logo-glint', 'village/buildings', 'village/npcs', 'village/decals']
 const FPS: Record<string, number> = { telegraph: 12, dash: 16, lunge: 14, slam: 10, roll: 16, death: 8, hurt: 12 }
 
 export class BootScene extends Phaser.Scene {
