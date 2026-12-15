@@ -13,7 +13,7 @@ import { decorate } from '../village/decor'
 import { find, SOLID, SPAWN, WAKE, WORLD, type Spot } from '../village/map'
 import { findPath, moveFeet } from '../village/walk'
 
-const REACH = 28 // px between feet to talk to somebody
+const REACH = 32 // px between feet to talk to somebody
 const DOOR = 22 // px to the middle of a building's front
 const GO_ON_MS = 1300 // a line stays this long, then its screen opens
 const CHAT_MS = 2600
@@ -77,6 +77,7 @@ export class VillageScene extends Phaser.Scene {
     const back = this.registry.has('outcome') // set by RunScene: the player comes back from the dungeon
     Object.assign(this, { near: null, speech: null, opening: undefined, way: [], goal: null, busy: false, wantRoll: false, atPortal: false, asleep: back, feet: { ...(back ? WAKE : SPAWN) } })
     this.held.clear()
+    this.anims.resumeAll() // shared by all scenes, and still paused after quitting from the pause panel
     this.roll.until = 0
     this.facing.set(0, back ? 1 : -1)
     const { buildings, update, air, lights } = decorate(this, this.calm)
@@ -87,7 +88,7 @@ export class VillageScene extends Phaser.Scene {
     this.actors = CAST.map((p) => this.cast(p, buildings))
     for (const s of [this.hero, ...this.actors.filter((a) => a.person.id !== 'board').map((a) => a.sprite)]) air.shadow(s, s.height > 12 ? 'm' : 's', -1)
     // The player carries a faint light, so nobody gets lost in the dark.
-    lights.everyFrame((add) => add({ x: this.feet.x, y: this.feet.y - 8, radius: 46, color: 0xffe0b0, intensity: 0.35, glow: 0, shadows: false }))
+    lights.everyFrame((add) => add({ x: this.feet.x, y: this.feet.y - 8, radius: 46, color: 0xffe0b0, intensity: 0.2, glow: 0, shadows: false }))
     // First visit: the view starts above the gate, where the logo is, and comes down to the square.
     this.lag.set(0, back || this.calm || this.talked ? 0 : -70)
     this.introUntil = this.time.now + 1200
@@ -167,7 +168,7 @@ export class VillageScene extends Phaser.Scene {
     this.speech = { who, text: lines[who.next++ % lines.length], until: this.time.now + (open ? GO_ON_MS : CHAT_MS) }
     who.way = []
     who.sprite.setFlipX(this.feet.x < who.x)
-    this.facing.set(who.x - this.feet.x || this.facing.x, who.y - this.feet.y)
+    this.facing.set(who.x - this.feet.x || this.facing.x, who.y - this.feet.y).normalize()
     animate(who.sprite, `npcs:${who.person.id}-${this.anims.exists(`npcs:${who.person.id}-talk`) ? 'talk' : 'idle'}`)
   }
 
@@ -237,7 +238,7 @@ export class VillageScene extends Phaser.Scene {
     const v = rolling ? this.roll.dir.clone().scale(distance / (durationMs / 1000)) : input.scale(speed)
     const before = this.feet
     this.feet = moveFeet(SOLID, before, v.x * dt, v.y * dt)
-    if (this.way.length && !rolling && Math.hypot(this.feet.x - before.x, this.feet.y - before.y) < 0.05) this.way = []
+    if (this.way.length && !rolling && Math.hypot(this.feet.x - before.x, this.feet.y - before.y) < speed * dt * 0.1) this.way = [] // stuck
     if (moving && !rolling && time > this.lastStep + 230) { this.lastStep = time; this.air.step(this.feet.x, this.feet.y) }
     if (this.wasRolling && !rolling) this.air.landing(this.feet.x, this.feet.y)
     this.wasRolling = rolling
@@ -251,7 +252,10 @@ export class VillageScene extends Phaser.Scene {
     const close = this.actors.filter((a) => away(a) < 1).sort((a, b) => Number(!a.person.open) - Number(!b.person.open) || away(a) - away(b))
     this.near = close[0] ?? null
     if (this.goal && (away(this.goal) < 0.8 || (!this.way.length && away(this.goal) < 1))) this.talk(this.goal)
-    if (this.goal && !this.way.length) this.way = this.goal.person.home ? findPath(SOLID, this.feet, this.goal) : [] // it walked on: follow
+    if (this.goal && !this.way.length) { // it walked on, or the way was lost: look again, give up when there is none
+      this.way = findPath(SOLID, this.feet, this.goal)
+      if (!this.way.length) this.goal = null
+    }
     // Walking into the portal is the same as asking for a run.
     const gate = this.gatekeeper
     const inPortal = Math.abs(this.feet.x - gate.door!.x) < 14 && this.feet.y < gate.door!.y - 1

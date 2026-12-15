@@ -70,7 +70,7 @@ Design owner: user. Source of truth: this file and `docs/GDD.md` (art direction)
 ### 1. Screen inventory
 | Screen | PRD journey / feature | Purpose | Key components | States | Wireframe |
 | --- | --- | --- | --- | --- | --- |
-| Title | J1 / F-01 | Start playing fast | Logo, Play, Armory, My Stall, Settings | default | W1 |
+| Village (main menu) | J1 / F-01 | Start playing fast | Night village to walk through: gatekeeper (Play), blacksmith (Armory), merchant (My Stall), tinker (Settings); the same four as a quiet DOM quick menu; logo on first load | first visit (hint), default, back from a run (at the gate) | W1 |
 | Run (HUD) | J1, J2 / F-01, F-02, F-07 | Play | Hearts, floor/room, rental meter, pause | playing, paused, pending, faded | W2 |
 | Armory | J2 / F-05 | Choose gear to rent | Gear cards, filter by slot, preview | empty, loading, error, populated | W3 |
 | Budget + Onboarding | J2 / F-04, F-06 | Set max minutes; join Fiber if needed | Slider, cost box, stage list, faucet link | waiting funds, opening, ready, error | W4 |

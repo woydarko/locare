@@ -11,18 +11,18 @@ export const VILLAGE = [
   'xTxTxTxTxT.TxTxTxTxxxxTxTxT.TxTxTxTxTxTx',
   'Tx.T.........TxTxTxxxxTxTxT...T.....T.xT',
   'xT..HHHH..,.r.TxxxxxxxxxxT..,...IIII..Tx',
-  'Tx..HHHH.h,,..xTxxxxxxxxTx.....hIIIIh,xT',
-  'xT,c.==..h..,T.rhxGGGGxhr.T.T....==..,Tx',
-  'Tx...==......,..hrGGGGrh...,....,==...xT',
-  'x....==..r.....hL=====gLh.......r==....x',
+  'Tx..HHHH.,,,..xTxxxxxxxxTx....hhIIIIhhxT',
+  'xT,c.==.....,T.r.xGGGGx.r.T.T....==..,Tx',
+  'Tx...==......,.hhxGGGGxhh..,....,==...xT',
+  'x....==..r.....L.======gL.......r==....x',
   'T....==.T......b.######...,N.....==..T.T',
   'x,...==........##########.......T==....x',
   'T.T..==...AAAA.##########..MMM...==..r.T',
-  'x,...==..bAAAAk##########.mMMMc..==...,x',
+  'x,...==..bAAAA.k#########m.MMMc..==...,x',
   'T....==========####CC####==========....T',
   'x....==========##########==========....x',
   'T..ff..ff..LKKK.########.LWW...r.......T',
-  'x..f,,,,f..hKKKt.######.b.h....~~~~~~~.x',
+  'x..f,,,,f...KKK.t######.bhh....~~~~~~~.x',
   'T..f,,,,f.......,.====.,r...~~~~~~~~~~.T',
   'x..f,,,,f..T......=========BBBBB~~~~~~.x',
   'T..ffffff.,...c...=========~~~~~~~~~~..T',
@@ -41,7 +41,7 @@ export const WAKE = { x: 320, y: 148 }
 
 const WALKABLE = '.,#=B'
 /** What lies under a thing when it is not grass. */
-const GROUND: Record<string, string> = { G: '=', g: '=', C: '#', B: '~' }
+const GROUND: Record<string, string> = { G: '=', g: '=', k: '#', C: '#', B: '~' }
 const at = (x: number, y: number) => VILLAGE[y]?.[x]
 const ground = (c: string) => ('.,#=~'.includes(c) ? c : GROUND[c] ?? '.')
 
@@ -77,7 +77,7 @@ export function tileName(x: number, y: number): string {
   const same = (set: string) => (dx: number, dy: number) => { const n = at(x + dx, y + dy); return n === undefined || set.includes(ground(n)) }
   const run = (dx: number, dy: number) => at(x + dx, y + dy) === c
   if (c === 'B') return 'wood-bridge-h'
-  if (c === 'r') return `rock-${pick(x, y, 2)}`
+  if (c === 'r') return 'rock-0'
   if (c === 'f') {
     if (run(1, 0) && run(0, 1)) return 'fence-corner-nw'
     if (run(-1, 0) && run(0, 1)) return 'fence-corner-ne'
@@ -85,7 +85,7 @@ export function tileName(x: number, y: number): string {
     if (run(-1, 0) && run(0, -1)) return 'fence-corner-se'
     return run(1, 0) || run(-1, 0) ? 'fence-h' : run(0, 1) || run(0, -1) ? 'fence-v' : 'fence-post'
   }
-  if (c === 'h') return run(0, 1) || run(0, -1) ? 'hedge-v' : run(1, 0) && run(-1, 0) ? 'hedge-h' : run(1, 0) ? 'hedge-w' : run(-1, 0) ? 'hedge-e' : 'hedge-single'
+  if (c === 'h') return run(1, 0) && run(-1, 0) ? 'hedge-h' : run(1, 0) ? 'hedge-w' : 'hedge-e' // hedges run from left to right, at least two tiles
   if (g === '~') { const b = border(same('~')).replace('edge-', '').replace('corner-', ''); return b ? `shore-${b}` : 'water-0' }
   if (g === '=') { const b = border((dx, dy) => same('=#')(dx, dy) || at(x + dx, y + dy) === 'B'); return `dirt-${b || 'center'}` }
   if (g === '#') return !same('=#')(0, -1) ? 'cobble-edge-n' : !same('=#')(0, 1) ? 'cobble-edge-s' : `cobble-${pick(x, y, 5) % 3}`
@@ -100,16 +100,16 @@ const near = (c: string, dx: number, dy: number, radius: number, color: number, 
 /** Every light in the village, measured from the foot of what carries it. The four places to go are the brightest things in the night. */
 export const LIGHTS: Light[] = [
   ...near('G', 0, -24, 120, 0x58d8cc, 1.15, 0.25), // portal
-  ...near('C', 0, -8, 130, 0xffb04a, 1.3, 1), // campfire
-  ...near('A', 15, -12, 76, 0xff9a50, 1.05, 1), // forge
+  ...near('C', 0, -8, 130, 0xffb04a, 0.75, 1), // campfire
+  ...near('A', 15, -12, 76, 0xff9a50, 0.9, 1), // forge
   ...near('A', -22, -24, 40, 0xffc060, 0.7, 0.1), // window
   ...near('M', 0, -20, 84, 0xffd080, 1, 0.25), // counter
   ...near('K', -10, -18, 58, 0x8fd3ff, 0.8, 0.1), // workshop window
-  ...near('K', 6, -10, 60, 0xffc860, 0.6, 0.2),
+  ...near('K', 6, -10, 56, 0xffc860, 0.35, 0.2),
   ...near('H', -14, -18, 44, 0xffb450, 0.8, 0.1),
   ...near('H', 14, -18, 44, 0xffb450, 0.8, 0.1),
   ...near('I', 7, -14, 50, 0xffb450, 0.9, 0.1),
-  ...near('L', 0, -23, 80, 0xffb868, 0.65, 0.5), // street lamps
+  ...near('L', 0, -23, 80, 0xffb868, 0.5, 0.5), // street lamps
 ]
 /** How much a tile holds back light. Low walls and trees let some past: this is a picture, not a floor plan. */
 export const opacity = (x: number, y: number) => (({ T: 0.35, G: 0.5, A: 0.5, K: 0.5, H: 0.5, I: 0.5, M: 0.3, W: 0.4, h: 0.3, b: 0.3, c: 0.3 }) as Record<string, number>)[VILLAGE[y][x]] ?? 0

@@ -26,11 +26,13 @@ export class VillageUi extends Phaser.Scene {
   private logo?: Phaser.GameObjects.Sprite
   private mark!: Phaser.GameObjects.Container
   private hint?: Phaser.GameObjects.Container
+  private namesUntil = 0
   private names: { who: Actor; plate: Phaser.GameObjects.Container }[] = []
 
   constructor() { super('VillageUi') }
 
   create() {
+    this.namesUntil = this.time.now + 5000
     Object.assign(this, { label: undefined, labelOf: '', bubble: undefined, bubbleOf: '', logo: undefined, hint: undefined, names: [] })
     this.marker = animate(this.add.sprite(0, 0, ...art(this, 'village-props', 'exclaim-0')).setOrigin(0.5, 1).setVisible(false), 'village-props:exclaim')
     this.flag = animate(this.add.sprite(0, 0, ...art(this, 'village-props', 'arrow-0')).setOrigin(0.5, 1).setVisible(false), 'village-props:arrow')
@@ -46,7 +48,7 @@ export class VillageUi extends Phaser.Scene {
       this.logo?.setPosition(view.width >> 1, 6)
       this.mark.setPosition(6, 6)
       // On a small window the quick menu needs the bottom row.
-      this.hint?.setPosition(view.width >> 1, view.height - (view.width * view.zoom > 900 ? 6 : 40))
+      this.hint?.setPosition(view.width >> 1, view.height - (view.width * view.zoom > 900 ? 6 : Math.ceil(64 / view.zoom)))
     }
     place()
     this.scale.on('resize', place)
@@ -110,7 +112,7 @@ export class VillageUi extends Phaser.Scene {
     return this.add.container(0, 0, [g, ...texts])
   }
 
-  update(time: number) {
+  update(time: number, delta: number) {
     const v = this.scene.get('Title') as VillageScene
     const cam = v.cameras.main
     this.cameras.main.setScroll(cam.scrollX, cam.scrollY)
@@ -125,9 +127,16 @@ export class VillageUi extends Phaser.Scene {
       this.label = labelOf && near ? this.plate([near.person.label], v.keyName) : undefined
       this.labelOf = labelOf
     }
-    // The four places to go are named all the time, so nobody has to search for them.
-    if (!this.names.length) this.names = v.actors.filter((a) => a.person.open).map((who) => ({ who, plate: this.plate([who.person.label]).setAlpha(0.8) }))
-    for (const { who, plate } of this.names) plate.setPosition(who.x, who.y - who.tall - 2).setVisible(near !== who && speech?.who !== who)
+    // The four places to go are named at first. Later only the nearest one and those close by.
+    if (!this.names.length) this.names = v.actors.filter((a) => a.person.open).map((who) => ({ who, plate: this.plate([who.person.label]) }))
+    if (this.logo?.active) this.namesUntil = time + 5000
+    const far = (a: Actor) => Math.hypot(a.x - v.feet.x, a.y - v.feet.y)
+    const nearest = Math.min(...this.names.map((n) => far(n.who)))
+    for (const { who, plate } of this.names) {
+      const show = time < this.namesUntil || far(who) === nearest || far(who) < 70
+      plate.setPosition(who.x, who.y - who.tall - 2).setVisible(near !== who && speech?.who !== who)
+      plate.setAlpha(Phaser.Math.Clamp(plate.alpha + (show ? delta : -delta) / 400, 0, 0.85))
+    }
 
     this.marker.setVisible(!!labelOf)
     if (near && this.label) {

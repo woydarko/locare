@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import sheet from '../../../public/assets/village/tiles.json'
 import { textWidth } from '../pixel-font'
 import { TUNING } from '../tuning'
 import { CAST, wrap } from './cast'
@@ -61,4 +62,11 @@ it('wraps speech at spaces', () => {
     expect(rows.length).toBeLessThanOrEqual(3)
     for (const r of rows) expect(textWidth(r)).toBeLessThanOrEqual(130)
   }
+})
+
+it('only uses tiles that exist, and hedges with both ends', () => {
+  VILLAGE.forEach((row, y) => {
+    for (let x = 0; x < COLS; x++) expect(sheet.tiles, `${x},${y}`).toHaveProperty(tileName(x, y))
+    for (const run of row.match(/h+/g) ?? []) expect(run.length, `row ${y}`).toBeGreaterThan(1)
+  })
 })

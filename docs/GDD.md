@@ -18,7 +18,7 @@ The **Vault of Locare**: an old underground armory where legendary relics were s
 
 ## 3. Core loop
 ```
-Title -> (optional) Armory: rent gear + set budget
+Village (main menu) -> (optional) Armory: rent gear + set budget
       -> Run: Floor 1 (4-5 rooms) -> Floor 2 (5 rooms) -> Floor 3 (5-6 rooms) -> Boss
       -> Summary (score, time, receipt) -> Play again / Armory
 ```
@@ -34,7 +34,7 @@ Title -> (optional) Armory: rent gear + set budget
 | Attack | J or Left mouse | X / Square |
 | Dodge-roll | K or Space | A / Cross |
 | Gear skill (if gear has one) | L or Right mouse | B / Circle |
-| Interact / confirm | E / Enter | A |
+| Interact / confirm (village: talk; Space too when somebody is near) | E / Enter, or click | A |
 | Pause | Esc / P | Start |
 Attack direction: last movement direction (keyboard) or mouse direction if the mouse moved in the last second. Inputs buffer for 120 ms (*tune*) so an attack pressed during a dodge fires when the dodge ends.
 

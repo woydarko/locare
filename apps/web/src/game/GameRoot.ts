@@ -25,6 +25,8 @@ export function createGame(parent: HTMLElement): { game: Phaser.Game; dispose: (
     measure()
     game.scale.setZoom(view.zoom)
     game.scale.resize(view.width, view.height)
+    // Phaser keeps the old CSS size when the zoom becomes exactly 1.
+    Object.assign(game.canvas.style, { width: `${view.width * view.zoom}px`, height: `${view.height * view.zoom}px` })
     // Resizing clears the canvas; a sleeping game (menu open) must draw its backdrop again.
     if (!game.loop.running) { game.loop.wake(); setTimeout(() => { if (document.querySelector('.overlay')) game.loop.sleep() }, 200) }
   }
