@@ -6,8 +6,10 @@ import { animate, art } from './art'
 import { COLS, find, LIGHTS, opacity, ROWS, TILE, tileName, WORLD, type Spot } from './map'
 
 const BUILDINGS: Record<string, string> = { G: 'dungeon-gate', A: 'armory', M: 'stall', K: 'tinker-hut', H: 'house-a', I: 'house-b', W: 'well', N: 'notice-board' }
-/** Chimney mouth, from the bottom centre of the building. */
-const CHIMNEYS: Record<string, Spot> = { A: { x: -1, y: -57 }, K: { x: 10, y: -46 }, H: { x: -15, y: -50 }, I: { x: 14, y: -46 } }
+/** Where the walls meet the ground, as a share of the height: the door step in front of them lies on the ground. */
+const FOOT: Record<string, number> = { 'dungeon-gate': 0.93, armory: 0.93, stall: 0.93, 'tinker-hut': 0.94, 'house-a': 0.94, 'house-b': 0.94, well: 0.92, 'tree-a': 0.94, 'tree-b': 0.94, 'notice-board': 0.93 }
+/** Chimney mouth, from the foot of the building. */
+const CHIMNEYS: Record<string, Spot> = { A: { x: -1, y: -53 }, K: { x: 10, y: -43 }, H: { x: -15, y: -47 }, I: { x: 14, y: -43 } }
 /** Sprites are sorted by their feet, up to the height of the world. The light lies on top of all of them; what glows by itself is above it. */
 const NIGHT = WORLD.height + 10
 const GLOW = NIGHT + 1
@@ -24,7 +26,7 @@ export function decorate(scene: Phaser.Scene, calm: boolean) {
   for (const [letter, name] of Object.entries(BUILDINGS)) {
     const p = find(letter)[0]
     const moves = scene.anims.exists(`buildings:${name}`) || name === 'stall' || name === 'dungeon-gate'
-    buildings[letter] = animate(add('buildings', moves ? `${name}-0` : name, p), `buildings:${name}`, calm)
+    buildings[letter] = animate(add('buildings', moves ? `${name}-0` : name, p).setOrigin(0.5, FOOT[name]), `buildings:${name}`, calm)
   }
   for (const [letter, frame] of [['c', 'crate'], ['b', 'barrel'], ['v', 'anvil']]) for (const p of find(letter)) prop(frame, p)
   for (const [letter, name] of [['L', 'lamp-post'], ['C', 'campfire']]) {
@@ -37,12 +39,13 @@ export function decorate(scene: Phaser.Scene, calm: boolean) {
   // A tree is drawn in two parts: the crown leans by a pixel when the wind passes.
   const crowns: { crown: Phaser.GameObjects.Image; x: number }[] = []
   for (const p of find('T')) {
-    const [key, frame] = art(scene, 'buildings', (p.x / 8 + p.y) % 3 < 1.5 ? 'tree-a' : 'tree-b')
-    const trunk = scene.add.image(p.x, p.y, key, frame).setOrigin(0.5, 1).setDepth(p.y)
+    const name = (p.x / 8 + p.y) % 3 < 1.5 ? 'tree-a' : 'tree-b'
+    const [key, frame] = art(scene, 'buildings', name)
+    const trunk = scene.add.image(p.x, p.y, key, frame).setOrigin(0.5, FOOT[name]).setDepth(p.y)
     if (calm) continue
     const cut = Math.round(trunk.height * 0.55)
     trunk.setCrop(0, cut, trunk.width, trunk.height - cut)
-    crowns.push({ crown: scene.add.image(p.x, p.y, key, frame).setOrigin(0.5, 1).setDepth(p.y).setCrop(0, 0, trunk.width, cut), x: p.x })
+    crowns.push({ crown: scene.add.image(p.x, p.y, key, frame).setOrigin(0.5, FOOT[name]).setDepth(p.y).setCrop(0, 0, trunk.width, cut), x: p.x })
   }
 
   // Smoke: puffs that rise one after the other, grow through their frames and thin out.
@@ -78,7 +81,7 @@ export function decorate(scene: Phaser.Scene, calm: boolean) {
   const air = new Ambience(scene, lights)
   const fire = (p: Spot, every: number) => air.every(every, () => air.dot(p.x + Phaser.Math.Between(-3, 3), p.y, { vx: Phaser.Math.Between(-6, 6), vy: Phaser.Math.Between(-30, -14), sway: 6, ttl: Phaser.Math.Between(500, 1300), colors: [0xffffff, 0xf2c14e, 0xf2a541, 0xe5534b, 0x8c2727], depth: GLOW }))
   for (const p of find('C')) fire({ x: p.x, y: p.y - 10 }, 160)
-  for (const p of find('A')) fire({ x: p.x + 15, y: p.y - 16 }, 420)
+  for (const p of find('A')) fire({ x: p.x + 15, y: p.y - 12 }, 420)
   const gate = find('G')[0]
   air.every(170, () => air.dot(gate.x + Phaser.Math.Between(-14, 14), gate.y - Phaser.Math.Between(4, 40), { vx: Phaser.Math.Between(-5, 5), vy: Phaser.Math.Between(-14, -4), sway: 5, ttl: 1200, colors: [0xffffff, 0x9ce8dc, 0x4fb3a9, 0x2f6e6b], depth: GLOW }))
   air.fogBank(470, 270, 150, 60, 5, 0x9ce8dc, 0.3)

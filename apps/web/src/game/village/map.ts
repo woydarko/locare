@@ -99,16 +99,16 @@ const near = (c: string, dx: number, dy: number, radius: number, color: number, 
 
 /** Every light in the village, measured from the foot of what carries it. The four places to go are the brightest things in the night. */
 export const LIGHTS: Light[] = [
-  ...near('G', 0, -24, 120, 0x58d8cc, 1.15, 0.25), // portal
+  ...near('G', 0, -20, 120, 0x58d8cc, 1.15, 0.25), // portal
   ...near('C', 0, -8, 130, 0xffb04a, 0.75, 1), // campfire
-  ...near('A', 15, -12, 76, 0xff9a50, 0.9, 1), // forge
-  ...near('A', -22, -24, 40, 0xffc060, 0.7, 0.1), // window
+  ...near('A', 15, -8, 76, 0xff9a50, 0.9, 1), // forge
+  ...near('A', -22, -20, 40, 0xffc060, 0.7, 0.1), // window
   ...near('M', 0, -20, 84, 0xffd080, 1, 0.25), // counter
-  ...near('K', -10, -18, 58, 0x8fd3ff, 0.8, 0.1), // workshop window
-  ...near('K', 6, -10, 56, 0xffc860, 0.35, 0.2),
-  ...near('H', -14, -18, 44, 0xffb450, 0.8, 0.1),
-  ...near('H', 14, -18, 44, 0xffb450, 0.8, 0.1),
-  ...near('I', 7, -14, 50, 0xffb450, 0.9, 0.1),
+  ...near('K', -10, -15, 58, 0x8fd3ff, 0.8, 0.1), // workshop window
+  ...near('K', 6, -7, 56, 0xffc860, 0.35, 0.2),
+  ...near('H', -14, -15, 44, 0xffb450, 0.8, 0.1),
+  ...near('H', 14, -15, 44, 0xffb450, 0.8, 0.1),
+  ...near('I', 7, -11, 50, 0xffb450, 0.9, 0.1),
   ...near('L', 0, -23, 80, 0xffb868, 0.5, 0.5), // street lamps
 ]
 /** How much a tile holds back light. Low walls and trees let some past: this is a picture, not a floor plan. */
