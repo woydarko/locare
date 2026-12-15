@@ -4,8 +4,7 @@ import { sfx } from '../audio/sound'
 import { rentalState } from '../rental-state'
 import { TUNING } from '../tuning'
 
-// shortcut: Ember Bat borrows the wisp sheet (small, ember-tinted) until a bat sheet lands.
-const TEXTURE: Record<EnemyKind, string> = { mossCrawler: 'moss-crawler', lanternWisp: 'lantern-wisp', rustHound: 'rust-hound', shieldGolem: 'shield-golem', emberBat: 'lantern-wisp' }
+const TEXTURE: Record<EnemyKind, string> = { mossCrawler: 'moss-crawler', lanternWisp: 'lantern-wisp', rustHound: 'rust-hound', shieldGolem: 'shield-golem', emberBat: 'ember-bat' }
 const MOVE: Record<EnemyKind, string> = { mossCrawler: 'walk', lanternWisp: 'float', rustHound: 'strafe', shieldGolem: 'march', emberBat: 'float' }
 const ATTACK: Record<EnemyKind, string> = { mossCrawler: 'lunge', lanternWisp: 'cast', rustHound: 'dash', shieldGolem: 'slam', emberBat: 'cast' }
 let nextId = 0
@@ -22,16 +21,23 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   private knockUntil = 0
   private marker?: Phaser.GameObjects.Sprite
   private struck = false
+  private sheet: string
+  /** Without its own sheet the Ember Bat borrows the wisp's: small and ember-tinted. */
+  private borrowed: boolean
 
   constructor(scene: Phaser.Scene, readonly kind: EnemyKind, x: number, y: number) {
-    super(scene, x, y, TEXTURE[kind])
+    const borrowed = kind === 'emberBat' && !scene.anims.exists('ember-bat:float')
+    const sheet = borrowed ? 'lantern-wisp' : TEXTURE[kind]
+    super(scene, x, y, sheet)
+    this.sheet = sheet
+    this.borrowed = borrowed
     scene.add.existing(this)
     scene.physics.add.existing(this)
     this.body.setSize(10, 10).setCollideWorldBounds(true)
     this.hp = ENEMY_STATS[kind].hp
     this.ai = spawnEnemy(kind, { x, y }, scene.time.now)
-    this.play(`${TEXTURE[kind]}:${MOVE[kind]}`)
-    if (kind === 'emberBat') this.setScale(0.7).setTint(0xff8a3d)
+    this.play(`${sheet}:${MOVE[kind]}`)
+    if (borrowed) this.setScale(0.7).setTint(0xff8a3d)
     this.setAlpha(0)
     scene.tweens.add({ targets: this, alpha: 1, duration: 400 }) // spawn fade during the AI's spawn grace
   }
@@ -42,7 +48,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const lantern = rentalState.active && rentalState.gearId === 'lantern-of-echoes'
     this.ai = enemyStep({ ...this.ai, pos: { x: this.x, y: this.y } }, { playerPos: player, nowMs: now, lantern })
     const out: EnemyEvents = {}
-    const tex = TEXTURE[this.kind]
+    const tex = this.sheet
     if (this.ai.mode !== prev) {
       this.marker?.destroy()
       this.marker = undefined
@@ -91,11 +97,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   private telegraph() {
-    const tex = TEXTURE[this.kind]
+    const tex = this.sheet
     this.play(`${tex}:telegraph`)
     sfx(this.scene, 'telegraph', 0.4)
     if (this.kind === 'lanternWisp') this.setTint(0xfff2a8)
-    if (this.kind === 'emberBat') this.setTint(0xfff0c0) // wing flash before the dive
+    if (this.borrowed) this.setTint(0xfff0c0) // wing flash before the dive
     if (this.kind === 'rustHound') {
       const a = Math.atan2(this.ai.attackDir.y, this.ai.attackDir.x)
       this.marker = this.scene.add.sprite(this.x + this.ai.attackDir.x * 32, this.y + this.ai.attackDir.y * 32, 'telegraphs').play('telegraphs:dash-line').setRotation(a).setScale(4, 1).setAlpha(0.8).setDepth(-1)
@@ -105,7 +111,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   private restoreTint() {
     this.clearTint().setTintMode(Phaser.TintModes.MULTIPLY)
-    if (this.kind === 'emberBat') this.setTint(0xff8a3d)
+    if (this.borrowed) this.setTint(0xff8a3d)
     return this
   }
 

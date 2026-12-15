@@ -82,7 +82,7 @@ export class Ambience {
     for (let i = 0; i < count; i++) {
       const img = this.scene.add.image(rand(x, x + w), rand(y, y + h), 'fx-fog').setTint(color).setAlpha(alpha).setDepth(-3).setFlipX(i % 2 === 0)
       this.fog.push({ img, vx: rand(2, 5) * (i % 2 ? 1 : -1), phase: Math.random() * 6 })
-      img.setData('range', [x, x + w])
+      img.setData('range', [x + 36, x + w - 36])
     }
   }
 
@@ -147,10 +147,10 @@ export class Ambience {
     for (const f of this.fog) {
       const [from, to] = f.img.getData('range') as [number, number]
       if (!this.calm) f.img.x += f.vx * s
-      if (f.img.x > to + 36) f.img.x = from - 36
-      if (f.img.x < from - 36) f.img.x = to + 36
+      if (f.img.x > to) f.img.x = from
+      if (f.img.x < from) f.img.x = to
       const l = this.lights.sampleLight(f.img.x, f.img.y)
-      f.img.setVisible(Math.sin(this.now / 2600 + f.phase) > -0.75).setAlpha(0.1 + 0.12 * Math.min(1, l[1]))
+      f.img.setVisible(Math.sin(this.now / 2600 + f.phase) > -0.75).setAlpha((0.1 + 0.12 * Math.min(1, l[1])) * Math.min(1, (f.img.x - from) / 30, (to - f.img.x) / 30)) // gone before it reaches a wall
     }
     for (const [of, sh] of this.shadows) sh.img.setPosition(Math.round(of.x), Math.round(of.y) + sh.dy).setVisible(of.visible).setAlpha(0.6 * Math.min(1, of.alpha * 1.4))
   }

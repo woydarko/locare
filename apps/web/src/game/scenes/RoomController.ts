@@ -45,16 +45,21 @@ export class RoomController {
     fx.lights.setTiles({ cols: 20, rows: 11, tile: 16, opacity: (x, y) => (at(x, y) === TILE.pillar ? 0.16 : !SOLID.includes(at(x, y)) ? 0 : y === 0 ? 0.035 : 0.06), albedo: (x, y) => colors[at(x, y)] ?? [0.2, 0.2, 0.2] })
     const burning = this.scene.anims.exists('props:wall-torch')
     const marks: { x: number; y: number }[] = []
+    const floor: { x: number; y: number }[] = []
     map.forEachTile((t) => {
       const x = t.x * 16 + 8, y = t.y * 16 + 8
       if (t.index === TILE.torch) {
         if (burning) map.putTileAt(TILE.wallN, t.x, t.y) // the sprite brings its own flame
         fx.torch(x, y, 'wall-torch', mood)
       } else if (t.index === 2 || t.index === 3) marks.push({ x, y })
+      if (!SOLID.includes(t.index)) floor.push({ x, y })
     })
     // Braziers stand on the south wall, out of everybody's way.
     for (const x of mood === 'Boss' ? [2, 7, 12, 17] : [6, 13]) fx.torch(x * 16 + 8, 164, 'brazier', mood)
-    const spot = () => ({ x: 24 + Math.random() * 272, y: 28 + Math.random() * 128 })
+    const spot = () => {
+      const p = floor[Math.floor(Math.random() * floor.length)]
+      return { x: p.x + Math.random() * 8 - 4, y: p.y + Math.random() * 8 - 4 }
+    }
     fx.weather(mood, spot, marks)
   }
 

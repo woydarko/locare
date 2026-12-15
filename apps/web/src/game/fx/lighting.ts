@@ -120,7 +120,10 @@ void main ()
   vec3 q = light * (step1 * step1 / max(level, 0.001));
   vec2 edge = (px / uSize - 0.5) * 2.0;
   float shade = 1.0 - uVignette * bands(smoothstep(0.75, 1.7, dot(edge, edge)), 6.0, d);
-  gl_FragColor = vec4((scene * (1.0 + clamp(rim * 3.0, -0.25, 0.9)) + 0.012) * q * shade, 1.0);
+  vec3 lit = (scene * (1.0 + clamp(rim * 3.0, -0.25, 0.8)) + 0.012) * q;
+  // Soft shoulder: bright stone near a torch keeps its pattern instead of burning out.
+  lit /= 1.0 + max(0.0, max(lit.r, max(lit.g, lit.b)) - 0.55) * 0.75;
+  gl_FragColor = vec4(lit * shade, 1.0);
 }
 `
 
