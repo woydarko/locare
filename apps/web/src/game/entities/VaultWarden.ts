@@ -73,6 +73,11 @@ export class VaultWarden extends Phaser.Physics.Arcade.Sprite {
     return out
   }
 
+  /** The attack being announced right now and its locked direction; the light system shines on it. */
+  get warning(): { kind: BossAttack['kind']; x: number; y: number } | null {
+    return this.attack && !this.resolved ? { kind: this.attack.kind, x: this.facing.x, y: this.facing.y } : null
+  }
+
   private startAttack(a: BossAttack, player: Phaser.Math.Vector2) {
     this.attack = a
     this.resolved = false
