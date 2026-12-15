@@ -90,21 +90,26 @@ export function tileName(x: number, y: number): string {
   if (g === '=') { const b = border((dx, dy) => same('=#')(dx, dy) || at(x + dx, y + dy) === 'B'); return `dirt-${b || 'center'}` }
   if (g === '#') return !same('=#')(0, -1) ? 'cobble-edge-n' : !same('=#')(0, 1) ? 'cobble-edge-s' : `cobble-${pick(x, y, 5) % 3}`
   if (g === ',') return `flowers-${pick(x, y, 2)}`
-  return `grass-${pick(x, y, 7) % 4}`
+  return `grass-${Math.max(0, pick(x, y, 10) - 6)}` // mostly plain, or the meadow flickers like rain
 }
 
 export type Light = Spot & { radius: number; color: number; intensity: number; flicker: number }
-const WARM = 0xf2a541
-const near = (c: string, dx: number, dy: number, l: Omit<Light, 'x' | 'y'>): Light[] => find(c).map((p) => ({ x: p.x + dx, y: p.y + dy, ...l }))
+const near = (c: string, dx: number, dy: number, radius: number, color: number, intensity: number, flicker: number): Light[] =>
+  find(c).map((p) => ({ x: p.x + dx, y: p.y + dy, radius, color, intensity, flicker }))
 
-/** Every light in the village. The four places to go are the brightest things in the night. */
+/** Every light in the village, measured from the foot of what carries it. The four places to go are the brightest things in the night. */
 export const LIGHTS: Light[] = [
-  ...near('G', 0, -24, { radius: 92, color: 0x4fb3a9, intensity: 1, flicker: 0.15 }),
-  ...near('C', 0, -8, { radius: 96, color: WARM, intensity: 1, flicker: 0.4 }),
-  ...near('A', 14, -14, { radius: 72, color: 0xff8b73, intensity: 1, flicker: 0.4 }),
-  ...near('M', 0, -22, { radius: 68, color: 0xf2c14e, intensity: 1, flicker: 0.15 }),
-  ...near('K', 0, -16, { radius: 60, color: 0x8fd3ff, intensity: 0.9, flicker: 0.1 }),
-  ...near('H', 0, -14, { radius: 48, color: WARM, intensity: 0.7, flicker: 0.1 }),
-  ...near('I', 0, -14, { radius: 48, color: WARM, intensity: 0.7, flicker: 0.1 }),
-  ...near('L', 0, -22, { radius: 56, color: WARM, intensity: 0.85, flicker: 0.25 }),
+  ...near('G', 0, -24, 120, 0x58d8cc, 1.15, 0.25), // portal
+  ...near('C', 0, -8, 130, 0xffb04a, 1.3, 1), // campfire
+  ...near('A', 15, -12, 76, 0xff9a50, 1.05, 1), // forge
+  ...near('A', -22, -24, 40, 0xffc060, 0.7, 0.1), // window
+  ...near('M', 0, -20, 84, 0xffd080, 1, 0.25), // counter
+  ...near('K', -10, -18, 58, 0x8fd3ff, 0.8, 0.1), // workshop window
+  ...near('K', 6, -10, 60, 0xffc860, 0.6, 0.2),
+  ...near('H', -14, -18, 44, 0xffb450, 0.8, 0.1),
+  ...near('H', 14, -18, 44, 0xffb450, 0.8, 0.1),
+  ...near('I', 7, -14, 50, 0xffb450, 0.9, 0.1),
+  ...near('L', 0, -23, 80, 0xffb868, 0.65, 0.5), // street lamps
 ]
+/** How much a tile holds back light. Low walls and trees let some past: this is a picture, not a floor plan. */
+export const opacity = (x: number, y: number) => (({ T: 0.35, G: 0.5, A: 0.5, K: 0.5, H: 0.5, I: 0.5, M: 0.3, W: 0.4, h: 0.3, b: 0.3, c: 0.3 }) as Record<string, number>)[VILLAGE[y][x]] ?? 0

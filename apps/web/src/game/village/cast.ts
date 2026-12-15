@@ -49,7 +49,7 @@ export const CAST: Person[] = [
     'The smith is left, the stall is right.',
     'If the Warden asks, I was never here.',
   ] },
-  { id: 'cat', home: { x: 344, y: 238 }, label: 'Pet', lines: ['Mrow.', 'Prrr.', '...'] },
+  { id: 'cat', home: { x: 350, y: 262 }, label: 'Pet', lines: ['Mrow.', 'Prrr.', '...'] },
 ]
 
 /** Breaks a line into rows of at most `max` pixels, at spaces. */

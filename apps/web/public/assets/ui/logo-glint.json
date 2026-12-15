@@ -1,0 +1,191 @@
+{
+  "frames": {
+    "glint-0": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 40
+      }
+    },
+    "glint-1": {
+      "frame": {
+        "x": 0,
+        "y": 40,
+        "w": 144,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 40
+      }
+    },
+    "glint-2": {
+      "frame": {
+        "x": 0,
+        "y": 80,
+        "w": 144,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 40
+      }
+    },
+    "glint-3": {
+      "frame": {
+        "x": 0,
+        "y": 120,
+        "w": 144,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 40
+      }
+    },
+    "glint-4": {
+      "frame": {
+        "x": 0,
+        "y": 160,
+        "w": 144,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 40
+      }
+    },
+    "glint-5": {
+      "frame": {
+        "x": 0,
+        "y": 200,
+        "w": 144,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 40
+      }
+    },
+    "glint-6": {
+      "frame": {
+        "x": 0,
+        "y": 240,
+        "w": 144,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 40
+      }
+    },
+    "glint-7": {
+      "frame": {
+        "x": 0,
+        "y": 280,
+        "w": 144,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 40
+      }
+    }
+  },
+  "meta": {
+    "app": "Locare Art Pipeline",
+    "version": "1.0",
+    "image": "logo-glint.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 144,
+      "h": 320
+    },
+    "scale": "1",
+    "grid": {
+      "frameWidth": 144,
+      "frameHeight": 40
+    },
+    "animations": {
+      "glint": [
+        "glint-0",
+        "glint-1",
+        "glint-2",
+        "glint-3",
+        "glint-4",
+        "glint-5",
+        "glint-6",
+        "glint-7"
+      ]
+    }
+  }
+}

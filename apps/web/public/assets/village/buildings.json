@@ -1,0 +1,493 @@
+{
+  "frames": {
+    "dungeon-gate-0": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 56
+      }
+    },
+    "dungeon-gate-1": {
+      "frame": {
+        "x": 66,
+        "y": 0,
+        "w": 64,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 56
+      }
+    },
+    "dungeon-gate-2": {
+      "frame": {
+        "x": 132,
+        "y": 0,
+        "w": 64,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 56
+      }
+    },
+    "dungeon-gate-3": {
+      "frame": {
+        "x": 198,
+        "y": 0,
+        "w": 64,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 56
+      }
+    },
+    "dungeon-gate-4": {
+      "frame": {
+        "x": 264,
+        "y": 0,
+        "w": 64,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 56
+      }
+    },
+    "dungeon-gate-5": {
+      "frame": {
+        "x": 330,
+        "y": 0,
+        "w": 64,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 56
+      }
+    },
+    "armory": {
+      "frame": {
+        "x": 0,
+        "y": 58,
+        "w": 72,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 60
+      }
+    },
+    "stall-0": {
+      "frame": {
+        "x": 74,
+        "y": 58,
+        "w": 48,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 44
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 44
+      }
+    },
+    "stall-1": {
+      "frame": {
+        "x": 124,
+        "y": 58,
+        "w": 48,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 44
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 44
+      }
+    },
+    "stall-2": {
+      "frame": {
+        "x": 174,
+        "y": 58,
+        "w": 48,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 44
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 44
+      }
+    },
+    "stall-3": {
+      "frame": {
+        "x": 224,
+        "y": 58,
+        "w": 48,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 44
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 44
+      }
+    },
+    "tinker-hut": {
+      "frame": {
+        "x": 0,
+        "y": 120,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      }
+    },
+    "house-a": {
+      "frame": {
+        "x": 50,
+        "y": 120,
+        "w": 56,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 52
+      }
+    },
+    "house-b": {
+      "frame": {
+        "x": 108,
+        "y": 120,
+        "w": 52,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 52,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 52,
+        "h": 48
+      }
+    },
+    "well": {
+      "frame": {
+        "x": 162,
+        "y": 120,
+        "w": 32,
+        "h": 36
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 36
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 36
+      }
+    },
+    "tree-a": {
+      "frame": {
+        "x": 196,
+        "y": 120,
+        "w": 40,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 48
+      }
+    },
+    "tree-b": {
+      "frame": {
+        "x": 0,
+        "y": 174,
+        "w": 32,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 48
+      }
+    },
+    "notice-board": {
+      "frame": {
+        "x": 34,
+        "y": 174,
+        "w": 28,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 28
+      }
+    }
+  },
+  "meta": {
+    "app": "Locare Art Pipeline",
+    "version": "1.0",
+    "image": "buildings.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 394,
+      "h": 222
+    },
+    "scale": "1",
+    "anchors": {
+      "dungeon-gate": {
+        "norm": [
+          0.5,
+          0.93
+        ],
+        "px": [
+          32,
+          52
+        ]
+      },
+      "armory": {
+        "norm": [
+          0.5,
+          0.93
+        ],
+        "px": [
+          36,
+          56
+        ]
+      },
+      "stall": {
+        "norm": [
+          0.5,
+          0.93
+        ],
+        "px": [
+          24,
+          41
+        ]
+      },
+      "tinker-hut": {
+        "norm": [
+          0.5,
+          0.94
+        ],
+        "px": [
+          24,
+          45
+        ]
+      },
+      "house-a": {
+        "norm": [
+          0.5,
+          0.94
+        ],
+        "px": [
+          28,
+          49
+        ]
+      },
+      "house-b": {
+        "norm": [
+          0.5,
+          0.94
+        ],
+        "px": [
+          26,
+          45
+        ]
+      },
+      "well": {
+        "norm": [
+          0.5,
+          0.92
+        ],
+        "px": [
+          16,
+          33
+        ]
+      },
+      "tree-a": {
+        "norm": [
+          0.5,
+          0.94
+        ],
+        "px": [
+          20,
+          45
+        ]
+      },
+      "tree-b": {
+        "norm": [
+          0.5,
+          0.94
+        ],
+        "px": [
+          16,
+          45
+        ]
+      },
+      "notice-board": {
+        "norm": [
+          0.5,
+          0.93
+        ],
+        "px": [
+          14,
+          26
+        ]
+      }
+    },
+    "animations": {
+      "dungeon-gate": [
+        "dungeon-gate-0",
+        "dungeon-gate-1",
+        "dungeon-gate-2",
+        "dungeon-gate-3",
+        "dungeon-gate-4",
+        "dungeon-gate-5"
+      ],
+      "stall": [
+        "stall-0",
+        "stall-1",
+        "stall-2",
+        "stall-3"
+      ]
+    }
+  }
+}

@@ -1,10 +1,17 @@
 import Phaser from 'phaser'
+import { Ambience } from '../fx/ambience'
+import { createLighting } from '../fx/lighting'
+import { tileColors } from '../fx/lighting-dungeon'
 import { animate, art } from './art'
-import { COLS, find, LIGHTS, ROWS, TILE, tileName, WORLD, type Spot } from './map'
+import { COLS, find, LIGHTS, opacity, ROWS, TILE, tileName, WORLD, type Spot } from './map'
 
 const BUILDINGS: Record<string, string> = { G: 'dungeon-gate', A: 'armory', M: 'stall', K: 'tinker-hut', H: 'house-a', I: 'house-b', W: 'well', N: 'notice-board' }
 /** Chimney mouth, from the bottom centre of the building. */
-const CHIMNEYS: Record<string, Spot> = { A: { x: -20, y: -56 }, K: { x: 12, y: -46 }, H: { x: 14, y: -46 }, I: { x: 14, y: -46 } }
+const CHIMNEYS: Record<string, Spot> = { A: { x: -1, y: -57 }, K: { x: 10, y: -46 }, H: { x: -15, y: -50 }, I: { x: 14, y: -46 } }
+/** Sprites are sorted by their feet, up to the height of the world. The light lies on top of all of them; what glows by itself is above it. */
+const NIGHT = WORLD.height + 10
+const GLOW = NIGHT + 1
+const AMBIENT = 0x5468a0
 const FLAT: [string, number][] = [['water', 0x1e3d42], ['shore', 0x1e3d42], ['dirt', 0x6e6559], ['cobble', 0x4f4a61], ['fence', 0x8f4b22], ['hedge', 0x7bc96f], ['wood', 0x8f4b22], ['rock', 0x6d6882], ['', 0x274d32]]
 
 /** Draws the village and everything in it that moves by itself. `calm` (reduced motion) keeps fires and water, slowly, and drops the rest. */
@@ -42,7 +49,7 @@ export function decorate(scene: Phaser.Scene, calm: boolean) {
   const puffs = calm ? [] : Object.entries(CHIMNEYS).flatMap(([letter, d]) => [0, 1, 2].map((i) => ({ puff: prop('smoke-0', { x: 0, y: 0 }).setDepth(WORLD.height), x: buildings[letter].x + d.x, y: buildings[letter].y + d.y, t: i / 3 })))
 
   // Fireflies over the grass and leaves from the trees: single pixels, a handful each.
-  const bugs = calm ? [] : Array.from({ length: 16 }, (_, i) => ({ dot: scene.add.rectangle(0, 0, 1, 1, i % 3 ? 0xf2c14e : 0xa8d46f).setDepth(WORLD.height + 1), x: Phaser.Math.Between(40, WORLD.width - 40), y: Phaser.Math.Between(60, WORLD.height - 40), t: Math.random() * 100 }))
+  const bugs = calm ? [] : Array.from({ length: 16 }, (_, i) => ({ dot: scene.add.rectangle(0, 0, 1, 1, i % 3 ? 0xf2c14e : 0xa8d46f).setDepth(GLOW), x: Phaser.Math.Between(40, WORLD.width - 40), y: Phaser.Math.Between(60, WORLD.height - 40), t: Math.random() * 100 }))
   const trees = find('T')
   const leaves = calm ? [] : Array.from({ length: 10 }, (_, i) => ({ leaf: scene.add.rectangle(0, 0, 2, 1, i % 2 ? 0x7bc96f : 0xa8d46f).setDepth(WORLD.height), from: trees[0], age: Math.random() * -6 }))
   let waterAt = 0
@@ -67,13 +74,27 @@ export function decorate(scene: Phaser.Scene, calm: boolean) {
       l.leaf.setVisible(l.age > 0).setPosition(Math.round(l.from.x + t * 9 + Math.sin(t * 4) * 4), Math.round(l.from.y - 24 + t * 8)).setSize(Math.sin(t * 6) > 0 ? 2 : 1, 1)
     }
   }
-  lightUp(scene)
-  return { buildings, update }
+  const lights = lightUp(scene, layer)
+  const air = new Ambience(scene, lights)
+  const fire = (p: Spot, every: number) => air.every(every, () => air.dot(p.x + Phaser.Math.Between(-3, 3), p.y, { vx: Phaser.Math.Between(-6, 6), vy: Phaser.Math.Between(-30, -14), sway: 6, ttl: Phaser.Math.Between(500, 1300), colors: [0xffffff, 0xf2c14e, 0xf2a541, 0xe5534b, 0x8c2727], depth: GLOW }))
+  for (const p of find('C')) fire({ x: p.x, y: p.y - 10 }, 160)
+  for (const p of find('A')) fire({ x: p.x + 15, y: p.y - 16 }, 420)
+  const gate = find('G')[0]
+  air.every(170, () => air.dot(gate.x + Phaser.Math.Between(-14, 14), gate.y - Phaser.Math.Between(4, 40), { vx: Phaser.Math.Between(-5, 5), vy: Phaser.Math.Between(-14, -4), sway: 5, ttl: 1200, colors: [0xffffff, 0x9ce8dc, 0x4fb3a9, 0x2f6e6b], depth: GLOW }))
+  air.fogBank(470, 270, 150, 60, 5, 0x9ce8dc, 0.3)
+  air.fogBank(0, 40, WORLD.width, 60, 6, 0x8fd3ff, 0.25)
+  return { buildings, update, air, lights }
 }
 
-/** The one place where the night and its lights are made. */
-function lightUp(_scene: Phaser.Scene) {
-  void LIGHTS // connected when exp/lighting lands
+/** The one place where the night is made. */
+function lightUp(scene: Phaser.Scene, layer: Phaser.Tilemaps.TilemapLayer | null) {
+  const lights = createLighting(scene, { ambient: AMBIENT, depth: NIGHT, bloomDepth: NIGHT + 2, vignette: 0.35, bounce: 0.8 })
+  for (const l of LIGHTS) lights.addLight(l)
+  if (layer) {
+    const colors = tileColors(scene, 'village-tiles')
+    lights.setTiles({ cols: COLS, rows: ROWS, tile: TILE, opacity, albedo: (x, y) => colors[layer.getTileAt(x, y)?.index ?? 0] ?? colors[0] })
+  }
+  return lights
 }
 
 function ground(scene: Phaser.Scene) {

@@ -1,13 +1,14 @@
 import Phaser from 'phaser'
 import { sfx } from '../audio/sound'
 import { gameEvents } from '../events'
+import type { Ambience } from '../fx/ambience'
 import { puff } from '../fx/effects'
 import { tryDodge, type DodgeState } from '../logic/combat'
 import { firstPad, padEdges, readPad, type PadState } from '../logic/gamepad'
 import { TUNING } from '../tuning'
 import { view } from '../view'
 import { animate, art } from '../village/art'
-import { CAST, type Person } from '../village/cast'
+import { CAST, type Person, type Target } from '../village/cast'
 import { decorate } from '../village/decor'
 import { find, SOLID, SPAWN, WAKE, WORLD, type Spot } from '../village/map'
 import { findPath, moveFeet } from '../village/walk'
@@ -43,10 +44,10 @@ export class VillageScene extends Phaser.Scene {
   talked = false
   /** The player is moving or talking, so the intro can step aside. */
   busy = false
-  private actors: Actor[] = []
+  actors: Actor[] = []
   private hero!: Phaser.GameObjects.Sprite
   private facing = new Phaser.Math.Vector2(0, -1)
-  private feet: Spot = { ...SPAWN }
+  feet: Spot = { ...SPAWN }
   private way: Spot[] = []
   private goal: Actor | null = null
   private roll = { until: 0, dir: new Phaser.Math.Vector2(), state: { lastDodgeMs: -Infinity, extraSpent: false } as DodgeState }
@@ -55,8 +56,12 @@ export class VillageScene extends Phaser.Scene {
   private pad: PadState | null = null
   private lag = new Phaser.Math.Vector2()
   private asleep = false
+  private opening?: Target
   private atPortal = false
   private upAt = 0
+  private air!: Ambience
+  private lastStep = 0
+  private wasRolling = false
   private introUntil = 0
   private living: (time: number, delta: number) => void = () => {}
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -70,15 +75,19 @@ export class VillageScene extends Phaser.Scene {
 
   create() {
     const back = this.registry.has('outcome') // set by RunScene: the player comes back from the dungeon
-    Object.assign(this, { near: null, speech: null, way: [], goal: null, busy: false, wantRoll: false, atPortal: false, asleep: back, feet: { ...(back ? WAKE : SPAWN) } })
+    Object.assign(this, { near: null, speech: null, opening: undefined, way: [], goal: null, busy: false, wantRoll: false, atPortal: false, asleep: back, feet: { ...(back ? WAKE : SPAWN) } })
     this.held.clear()
     this.roll.until = 0
     this.facing.set(0, back ? 1 : -1)
-    const { buildings, update } = decorate(this, this.calm)
+    const { buildings, update, air, lights } = decorate(this, this.calm)
     this.living = update
+    this.air = air
     this.hero = this.add.sprite(this.feet.x, this.feet.y, 'player').setOrigin(0.5, 1)
     if (back) this.hero.setFrame('death-1')
     this.actors = CAST.map((p) => this.cast(p, buildings))
+    for (const s of [this.hero, ...this.actors.filter((a) => a.person.id !== 'board').map((a) => a.sprite)]) air.shadow(s, s.height > 12 ? 'm' : 's', -1)
+    // The player carries a faint light, so nobody gets lost in the dark.
+    lights.everyFrame((add) => add({ x: this.feet.x, y: this.feet.y - 8, radius: 46, color: 0xffe0b0, intensity: 0.35, glow: 0, shadows: false }))
     // First visit: the view starts above the gate, where the logo is, and comes down to the square.
     this.lag.set(0, back || this.calm || this.talked ? 0 : -70)
     this.introUntil = this.time.now + 1200
@@ -164,7 +173,7 @@ export class VillageScene extends Phaser.Scene {
 
   private open(who: Actor) {
     this.hush()
-    gameEvents.emit('village:open', who.person.open)
+    this.opening = who.person.open
   }
 
   private hush() {
@@ -193,6 +202,10 @@ export class VillageScene extends Phaser.Scene {
     }
     this.wander(time, dt)
     this.follow(dt)
+    // Last, because Play stops this scene at once.
+    const { opening } = this
+    this.opening = undefined
+    if (opening) gameEvents.emit('village:open', opening)
   }
 
   private restUp() { this.upAt = this.time.now + 450 }
@@ -225,6 +238,9 @@ export class VillageScene extends Phaser.Scene {
     const before = this.feet
     this.feet = moveFeet(SOLID, before, v.x * dt, v.y * dt)
     if (this.way.length && !rolling && Math.hypot(this.feet.x - before.x, this.feet.y - before.y) < 0.05) this.way = []
+    if (moving && !rolling && time > this.lastStep + 230) { this.lastStep = time; this.air.step(this.feet.x, this.feet.y) }
+    if (this.wasRolling && !rolling) this.air.landing(this.feet.x, this.feet.y)
+    this.wasRolling = rolling
     this.hero.setPosition(this.feet.x, this.feet.y).setDepth(this.feet.y)
     if (this.facing.x !== 0) this.hero.setFlipX(this.facing.x < 0)
     this.hero.play(rolling ? 'player:roll' : moving ? 'player:walk' : 'player:idle', true)

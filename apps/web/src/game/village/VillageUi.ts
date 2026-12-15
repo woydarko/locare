@@ -3,7 +3,7 @@ import { pixelText, textWidth } from '../pixel-font'
 import { view } from '../view'
 import { animate, art } from './art'
 import { wrap } from './cast'
-import type { VillageScene } from '../scenes/VillageScene'
+import type { Actor, VillageScene } from '../scenes/VillageScene'
 
 const PARCHMENT = 0xf2e9d8
 const INK = 0x221f2b
@@ -26,11 +26,12 @@ export class VillageUi extends Phaser.Scene {
   private logo?: Phaser.GameObjects.Sprite
   private mark!: Phaser.GameObjects.Container
   private hint?: Phaser.GameObjects.Container
+  private names: { who: Actor; plate: Phaser.GameObjects.Container }[] = []
 
   constructor() { super('VillageUi') }
 
   create() {
-    Object.assign(this, { label: undefined, labelOf: '', bubble: undefined, bubbleOf: '', logo: undefined, hint: undefined })
+    Object.assign(this, { label: undefined, labelOf: '', bubble: undefined, bubbleOf: '', logo: undefined, hint: undefined, names: [] })
     this.marker = animate(this.add.sprite(0, 0, ...art(this, 'village-props', 'exclaim-0')).setOrigin(0.5, 1).setVisible(false), 'village-props:exclaim')
     this.flag = animate(this.add.sprite(0, 0, ...art(this, 'village-props', 'arrow-0')).setOrigin(0.5, 1).setVisible(false), 'village-props:arrow')
     // The corner mark is the coin cut out of the logo, with the name next to it.
@@ -44,7 +45,8 @@ export class VillageUi extends Phaser.Scene {
       this.cameras.main.setSize(view.width, view.height)
       this.logo?.setPosition(view.width >> 1, 6)
       this.mark.setPosition(6, 6)
-      this.hint?.setPosition(view.width >> 1, view.height - 34)
+      // On a small window the quick menu needs the bottom row.
+      this.hint?.setPosition(view.width >> 1, view.height - (view.width * view.zoom > 900 ? 6 : 40))
     }
     place()
     this.scale.on('resize', place)
@@ -53,7 +55,7 @@ export class VillageUi extends Phaser.Scene {
 
   private intro() {
     const big = view.width >= 320 && view.height >= 200 ? 2 : 1
-    this.logo = this.add.sprite(0, 0, 'logo').setOrigin(0.5, 0).setScale(big).setScrollFactor(0)
+    this.logo = this.add.sprite(0, 0, 'logo').setOrigin(0.5, 0).setScale(big).setScrollFactor(0).setDepth(10)
     if (this.anims.exists('logo-glint:glint')) this.time.delayedCall(500, () => this.logo?.active && this.logo.play({ key: 'logo-glint:glint', repeat: 0 }))
     this.time.delayedCall(2500, () => this.endIntro())
   }
@@ -123,16 +125,22 @@ export class VillageUi extends Phaser.Scene {
       this.label = labelOf && near ? this.plate([near.person.label], v.keyName) : undefined
       this.labelOf = labelOf
     }
+    // The four places to go are named all the time, so nobody has to search for them.
+    if (!this.names.length) this.names = v.actors.filter((a) => a.person.open).map((who) => ({ who, plate: this.plate([who.person.label]).setAlpha(0.8) }))
+    for (const { who, plate } of this.names) plate.setPosition(who.x, who.y - who.tall - 2).setVisible(near !== who && speech?.who !== who)
+
     this.marker.setVisible(!!labelOf)
     if (near && this.label) {
-      const y = near.y - near.tall - 2
+      // Somebody standing in front of the player gets the plate at their feet, or it would cover the player.
+      const below = near.y > v.feet.y + 4
+      const y = Math.round(near.y) + (below ? 15 : -near.tall - 2)
       this.label.setPosition(this.keepIn(near.x, this.label), y)
-      this.marker.setPosition(near.x, y - 14 + bob)
+      this.marker.setPosition(Math.round(near.x), (below ? Math.round(near.y) - near.tall : y - 14) + bob).setVisible(!below)
     }
     // Before the first talk an arrow over the gate shows where the game starts.
     const gate = v.gatekeeper
     this.flag.setVisible(!v.talked && !this.logo?.active && near !== gate && !v.menuOpen)
-    this.flag.setPosition(gate.x, gate.y - gate.tall - 2 + bob)
+    this.flag.setPosition(gate.x, gate.y - gate.tall - 16 + bob)
 
     const bubbleOf = speech ? `${speech.who.person.id}:${speech.text}` : ''
     if (bubbleOf !== this.bubbleOf) {
