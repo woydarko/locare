@@ -139,7 +139,7 @@ docs/       product, design, security, testing and hackathon docs
 | --- | --- |
 | Browser Fiber nodes | Real on testnet. Every renter and owner runs one. |
 | Per-minute payments | Real Fiber payments via Bottle. Measured fee 0.5% for CKB and cWBTC. |
-| Gear | Real Spore DOBs on CKB testnet: one cluster, 5 gear minted. |
+| Gear | Real Spore DOBs on CKB testnet: one cluster, 6 items minted (5 kinds of gear). |
 | Listings and tick ledger | Real, on Cloudflare D1. |
 | LSP or own server | None. Only Cloudflare Pages, Functions and D1. |
 | Owner offline | Owners earn only while the stall tab is open. A closed stall cannot be rented. A hosted LSP is roadmap. |

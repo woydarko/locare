@@ -26,12 +26,14 @@ No custom scripts. Existing deployed scripts used:
 | Rattan Ward #1 | spore `0xb4f343fbb8b5445097fd37dd65013e321feae5833a003ad54ad8ebec88e6497e` | [0x9ac7ac18...](https://pudge.explorer.nervos.org/transaction/0x9ac7ac1835535f9365e729460738566fdc033bbe54dca4573a48b59c227df793) | n/a | same |
 | Wind Sandals #1 | spore `0x49d384dbbd37277433b2565b76f81b00b0bd0790aa6501454be04b2a17ab7c8b` | [0x5241df98...](https://pudge.explorer.nervos.org/transaction/0x5241df98d8e3f1d63d48753702a4c83da92433b37e3788066af34b60cfe086a0) | n/a | same |
 | Lantern of Echoes #1 | spore `0x21128050c9d22690b44e11e0f12befd0b2ef184e4c9f5722edcc3c8daaadbc4a` | [0xf04df415...](https://pudge.explorer.nervos.org/transaction/0xf04df415851eaf0eb52adec8b541d4bda995831cfbcff00fd56787c9e1914eaa) | n/a | same |
+| Storm Spear #2 | spore `0xdd5805157c347670fb799190d2b9d19812f3bd47f5352e005e317d635e1e1eb8` | [0x623442c2...](https://pudge.explorer.nervos.org/transaction/0x623442c26cd72257259b3c90506a0084ca5f1510a66c3ee520dfb59d9ba234df) | n/a | same |
 
 ## Roles and keys (names only)
 | Role | Address | Key storage |
 | --- | --- | --- |
 | Admin / cluster owner (mints gear) | `ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqtev06dffra50hm0zjqshdry023t4dynjcxh8wa6` (funded 10,000 CKB from faucet) | `ADMIN_MINT_PRIVATE_KEY` in `tools/mint/.env` on the builder's machine (gitignored burner, testnet) |
 | Demo owner 1 (spike B, holds all 5 gear) | `ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdkz238yqqsvxdm58sjgjkcmuq82dlg8qc42flhf` | Browser burner (localStorage key `locare-spike-B`) |
+| Demo owner 2 (always-on stall test, holds Storm Spear #2) | `ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqv5j7uyk8j4ykxuefqjq8gzjqxgfujdlggtnuan5` | Headless Chrome profile `~/.locare-stall` on the builder's machine, run by `tools/stall-keeper/keeper.mjs` (testnet burner, never copy the folder) |
 | Demo renter | Not created yet | Browser burner (BrowserStorage) |
 
 ## Demo state

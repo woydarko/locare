@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "web", "runtimeExecutable": "pnpm", "runtimeArgs": ["-F", "web", "dev", "--port", "5173", "--strictPort"], "port": 5173 }
+    { "name": "web", "runtimeExecutable": "pnpm", "runtimeArgs": ["-F", "web", "dev", "--port", "5173", "--strictPort"], "port": 5173 },
+    { "name": "full", "runtimeExecutable": "pnpm", "runtimeArgs": ["-F", "web", "exec", "wrangler", "pages", "dev", "dist", "--port", "8788", "--binding", "API_KEY_PEPPER=local-dev-pepper-at-least-32-characters"], "port": 8788 }
   ]
 }

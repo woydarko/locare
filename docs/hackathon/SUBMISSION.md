@@ -248,7 +248,7 @@ Source: `docs/TESTING.md` (Results) and `docs/hackathon/DEPLOYMENTS.md`, as of 2
 - Per-minute rental in CKB: 2 minutes paid, proofs verified, owner earnings 2 CKB.
 - cWBTC rental: 1 minute paid.
 - Cooperative channel close, refund confirmed on chain.
-- Cluster and 5 gear items minted.
+- Cluster and 6 gear items minted (5 kinds).
 
 ### Built, not run live
 - Chain-lightning effect in a paid rental.
