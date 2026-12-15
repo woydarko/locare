@@ -3,6 +3,7 @@ import { Enemy } from '../entities/Enemy'
 import { tileColors, type DungeonFx, type MoodName } from '../fx/lighting-dungeon'
 import type { EnemyKind } from '../logic/enemy-ai'
 import { mulberry32, type RoomPlan } from '../logic/run-builder'
+import { placeDecals } from '../rooms/decals'
 import { ROOM_TEMPLATES } from '../rooms/templates'
 
 // cellar.json tile indices
@@ -32,6 +33,8 @@ export class RoomController {
     this.layer = this.map.createLayer(0, tiles, 0, 0) as Phaser.Tilemaps.TilemapLayer
     this.layer.setDepth(-10).setCollision(SOLID)
     this.decorate(key, mood)
+    // Its own dice: the spawn points of the waves must not depend on decoration.
+    fx.decals(placeDecals(mood, (x, y) => data[y][x] === TILE.floor[0], mulberry32(seed ^ 0xdeca15)))
   }
 
   /** Fire, light, shadows and air of this room. Looks only: the collision map above stays as it is. */

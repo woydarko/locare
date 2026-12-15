@@ -5,6 +5,7 @@ import type { Player } from '../entities/Player'
 import type { VaultWarden } from '../entities/VaultWarden'
 import type { EnemyKind } from '../logic/enemy-ai'
 import { Ambience, ditherTexture } from './ambience'
+import type { Decal } from '../rooms/decals'
 import { createLighting, type Lighting, type LightHandle, type LightOptions } from './lighting'
 import type { Rgb } from './lighting-grid'
 
@@ -46,9 +47,10 @@ export function tileColors(scene: Phaser.Scene, key: string): Rgb[] {
 }
 
 const HOT = new Set([0xffffff, 0xff8b73, 0xe5534b, 0xf2c14e, 0x9ce8dc, 0x4fb3a9, 0x8fd3ff])
-/** Copy of an atlas that keeps only the glowing palette colours, with the same frames. */
-function emberSheet(scene: Phaser.Scene, key: string): string | null {
-  const name = `${key}-embers`
+/** The blues and teals of the palette as reds of the same brightness. */
+const RED: Record<number, number> = { 0x1e3d42: 0x4a161e, 0x284b7a: 0x4a161e, 0x2f6e6b: 0x8c2727, 0x4fb3a9: 0xe5534b, 0x5aa9e6: 0xe5534b, 0x9ce8dc: 0xff8b73, 0x8fd3ff: 0xff8b73 }
+/** Copy of an atlas with the same frames and every pixel passed through `paint` (null leaves it out). */
+function repaint(scene: Phaser.Scene, key: string, name: string, paint: (color: number) => number | null): string | null {
   if (scene.textures.exists(name)) return name
   const from = scene.textures.get(key)
   const image = from.getSourceImage() as HTMLImageElement
@@ -56,11 +58,23 @@ function emberSheet(scene: Phaser.Scene, key: string): string | null {
   if (!t) return null
   t.context.drawImage(image, 0, 0)
   const data = t.context.getImageData(0, 0, image.width, image.height)
-  for (let i = 0; i < data.data.length; i += 4) if (!HOT.has((data.data[i] << 16) | (data.data[i + 1] << 8) | data.data[i + 2])) data.data[i + 3] = 0
+  const d = data.data
+  for (let i = 0; i < d.length; i += 4) {
+    const c = paint((d[i] << 16) | (d[i + 1] << 8) | d[i + 2])
+    if (c === null) d[i + 3] = 0
+    else { d[i] = c >> 16; d[i + 1] = (c >> 8) & 255; d[i + 2] = c & 255 }
+  }
   t.context.putImageData(data, 0, 0)
   t.refresh()
   for (const f of from.getFrameNames()) { const c = from.get(f); t.add(f, 0, c.cutX, c.cutY, c.cutWidth, c.cutHeight) }
   return name
+}
+
+/** How the moving decals run and shine. */
+const LIVE: Record<string, { fps: number; light?: Pick<LightOptions, 'color' | 'radius' | 'intensity' | 'flicker' | 'glow'> }> = {
+  puddle: { fps: 2.5 },
+  'ember-crack': { fps: 4, light: { color: 0xff5a20, radius: 22, intensity: 1, flicker: 0.8, glow: 0.12 } },
+  rune: { fps: 3, light: { color: 0x4fb3d9, radius: 26, intensity: 0.7, flicker: 0.3, glow: 0.08 } },
 }
 
 type Watched = {
@@ -80,6 +94,7 @@ export class DungeonFx {
   private torches: Torch[] = []
   private roomLights: LightHandle[] = []
   private things: Phaser.GameObjects.GameObject[] = []
+  private runes: { sprite: Phaser.GameObjects.Sprite; light: LightHandle }[] = []
   private lastStep = 0
   private rollEnd = 0
 
@@ -114,7 +129,7 @@ export class DungeonFx {
   /** Eyes, embers and hot blades keep shining in the dark: a copy of the sprite with only its glowing colours, drawn unlit on top. */
   embers(who: Phaser.GameObjects.Sprite) {
     const { scene } = this
-    const key = emberSheet(scene, who.texture.key)
+    const key = repaint(scene, who.texture.key, `${who.texture.key}-embers`, (c) => (HOT.has(c) ? c : null))
     if (!key) return
     const glow = scene.add.sprite(who.x, who.y, key, who.frame.name)
     const follow = () => glow.setFrame(who.frame.name).setPosition(who.x, who.y).setFlipX(who.flipX).setScale(who.scaleX, who.scaleY).setAlpha(who.alpha).setDepth(who.depth + 0.01).setVisible(who.visible && who.tintMode === Phaser.TintModes.MULTIPLY)
@@ -129,6 +144,7 @@ export class DungeonFx {
     this.roomLights = []
     this.torches = []
     this.things = []
+    this.runes = []
     this.air.clear()
   }
 
@@ -164,7 +180,6 @@ export class DungeonFx {
     if (name === 'Cellar') {
       air.every(260, mote([0xa79f8f], 0.7))
       air.fogBank(16, 40, 288, 120, 5, 0x4fb3a9, 0.16)
-      for (let i = 0; i < 2; i++) this.puddle(spot())
       air.every(900, () => this.drip(spot()))
     } else if (name === 'Forge') {
       const ember = (p: { x: number; y: number }) => air.dot(p.x, p.y, { vx: -3 + Math.random() * 6, vy: -14 - Math.random() * 16, sway: 9, ttl: 1600 + Math.random() * 1600, colors: [0xf2c14e, 0xf2a541, 0xff8b73, 0xe5534b, 0x8c2727], size: Math.random() < 0.15 ? 2 : 1 })
@@ -180,10 +195,37 @@ export class DungeonFx {
     }
   }
 
-  /** Phase 3: the hall turns red and the fires with it. */
+  /** Flat decorations on the floor: below the light, the shadows and everything that moves. */
+  decals(list: readonly Decal[]) {
+    const { scene, air } = this
+    if (!scene.textures.exists('decals')) return
+    for (const d of list) {
+      const count = scene.textures.get('decals').getFrameNames().filter((f) => f.replace(/-\d+$/, '') === d.kind).length
+      const first = Math.floor(d.pick * count)
+      const sprite = scene.add.sprite(d.x, d.y, 'decals', `${d.kind}-${first}`).setDepth(-9).setAlpha(d.kind === 'rune' ? 0.7 : 1) // quieter than a reflected orb
+      this.things.push(sprite)
+      const live = LIVE[d.kind]
+      if (!live) continue
+      if (!air.calm) sprite.play({ key: `decals:${d.kind}`, startFrame: first, frameRate: live.fps })
+      if (!live.light) continue
+      const light = this.light({ x: d.x, y: d.y, shadows: false, ...live.light })
+      if (d.kind === 'rune') this.runes.push({ sprite, light })
+    }
+  }
+
+  /** Phase 3: the hall turns red, and the fires and runes with it. */
   rage() {
     this.lights.setAmbient(0x4c1c30, 900)
     for (const t of this.torches) t.light.color = t.halo.color = 0xff4426
+    const red = this.runes.length ? repaint(this.scene, 'decals', 'decals-red', (c) => RED[c] ?? c) : null
+    if (red && !this.scene.anims.exists('decals:rune-red')) this.scene.anims.create({ key: 'decals:rune-red', frames: [0, 1, 2, 3].map((n) => ({ key: red, frame: `rune-${n}` })), repeat: -1 })
+    for (const r of this.runes) {
+      r.light.color = 0xff4426
+      r.light.intensity = 1.1
+      r.sprite.setAlpha(1)
+      if (red) r.sprite.stop().setTexture(red, r.sprite.frame.name)
+      if (red && !this.air.calm) r.sprite.play({ key: 'decals:rune-red', frameRate: 5 })
+    }
     this.lights.flash(160, 88, 0xff4426, 190, 700, 2)
     const { air } = this
     air.every(60, () => air.dot(20 + Math.random() * 280, 30 + Math.random() * 140, { vy: -20 - Math.random() * 20, sway: 10, ttl: 1600, colors: [0xf2c14e, 0xff8b73, 0xe5534b, 0x8c2727] }))
@@ -277,15 +319,6 @@ export class DungeonFx {
       add({ x: b.x + (w.x * c - w.y * s) * 30, y: b.y + (w.x * s + w.y * c) * 30, radius: 34, color: DANGER, intensity: 1.3 * pulse, glow: 0.2, shadows: false })
     }
     else add({ x: b.x, y: b.y, radius: 64, color: DANGER, intensity: 1.8 * pulse, glow: 0.3, shadows: false })
-  }
-
-  /** Flat water with one slow glint. */
-  private puddle(p: { x: number; y: number }) {
-    const { scene, air } = this
-    const key = ditherTexture(scene, 'fx-puddle', 19, 8, (x, y) => (Math.hypot((x - 9) / 9.4, (y - 3.5) / 3.8) < 1 ? 1 : 0), '#0e2f63')
-    const x = Math.round(p.x), y = Math.round(p.y)
-    this.things.push(scene.add.image(x, y, key).setAlpha(0.6).setDepth(-9))
-    air.every(1800, () => { for (const i of [0, 1]) air.dot(x - 5 + i, y + Math.round(Math.random() * 2 - 1), { vx: 6, ttl: 1500, colors: [0x5aa9e6, 0x8fd3ff, 0x5aa9e6], lit: true, depth: -4 }) })
   }
 
   /** A drop falls from the ceiling and breaks on the floor. */
