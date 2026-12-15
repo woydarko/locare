@@ -88,6 +88,15 @@ export function App() {
     run()
   }
   const needFiber = (target: Screen) => { if (session) setScreen(target); else { setAfter(target); setScreen('onboarding') } }
+  const openers = { play, armory: () => setScreen('armory'), stall: () => needFiber('stall'), settings: () => setScreen('settings') }
+  // The people in the village open the same screens as the quick menu. The ref keeps one listener on the current session.
+  const village = useRef(openers)
+  useEffect(() => { village.current = openers })
+  useEffect(() => {
+    const onOpen = (what: keyof typeof openers) => village.current[what]()
+    gameEvents.on('village:open', onOpen)
+    return () => { gameEvents.off('village:open', onOpen) }
+  }, [])
   const onReady = useCallback((s: FiberSession) => { setSession(s); setScreen(after) }, [after])
 
   useEffect(() => {
@@ -103,11 +112,11 @@ export function App() {
       {/* The menu waits for the assets: starting a run before they are loaded breaks the scene until a reload. */}
       {screen === 'title' && !ready && <p className="title-menu">Loading...</p>}
       {screen === 'title' && ready && (
-        <nav className="title-menu" aria-label="Main menu">
-          <Button onClick={play} autoFocus>Play</Button>
-          <Button variant="secondary" onClick={() => setScreen('armory')}>Armory</Button>
-          <Button variant="secondary" onClick={() => needFiber('stall')}>My Stall</Button>
-          <Button variant="secondary" onClick={() => setScreen('settings')}>Settings</Button>
+        <nav className="title-menu" aria-label="Quick menu">
+          <Button variant="secondary" onClick={openers.play}>Play</Button>
+          <Button variant="secondary" onClick={openers.armory}>Armory</Button>
+          <Button variant="secondary" onClick={openers.stall}>My Stall</Button>
+          <Button variant="secondary" onClick={openers.settings}>Settings</Button>
         </nav>
       )}
       {screen === 'settings' && <div className="overlay"><Settings session={session} onClose={() => setScreen('title')} /></div>}

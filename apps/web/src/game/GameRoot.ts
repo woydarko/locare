@@ -2,8 +2,9 @@ import Phaser from 'phaser'
 import { HudScene } from './hud/HudScene'
 import { BootScene } from './scenes/BootScene'
 import { RunScene } from './scenes/RunScene'
-import { TitleScene } from './scenes/TitleScene'
+import { VillageScene } from './scenes/VillageScene'
 import { computeView, view } from './view'
+import { VillageUi } from './village/VillageUi'
 
 export function createGame(parent: HTMLElement): { game: Phaser.Game; dispose: () => void } {
   const measure = () => Object.assign(view, computeView(innerWidth, innerHeight, devicePixelRatio))
@@ -18,7 +19,7 @@ export function createGame(parent: HTMLElement): { game: Phaser.Game; dispose: (
     roundPixels: true,
     physics: { default: 'arcade', arcade: { debug: false } },
     scale: { mode: Phaser.Scale.NONE, zoom: view.zoom },
-    scene: [BootScene, TitleScene, RunScene, HudScene],
+    scene: [BootScene, VillageScene, VillageUi, RunScene, HudScene],
   })
   const onResize = () => {
     measure()
