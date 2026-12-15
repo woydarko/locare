@@ -222,7 +222,7 @@ Threat model and trust assumptions: [docs/SECURITY.md](docs/SECURITY.md).
 
 - Sprites: Pixel Art Atlas 1.4M (CC0) and sprites generated for Locare.
 - Sound and music: Juhani Junkala (SubspaceAudio), CC0, from OpenGameArt.
-- Font: Pixelify Sans (OFL-1.1).
+- Font: Locare Pixel, drawn for this game (`apps/web/src/game/pixel-font.ts`; menu web font built by `tools/font/build-webfont.py`).
 - Per-file sources: [apps/web/public/assets/LICENSES.md](apps/web/public/assets/LICENSES.md).
 
 ## Docs

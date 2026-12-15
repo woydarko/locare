@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type Phaser from 'phaser'
 import { createGame } from '../game/GameRoot'
 import { gameEvents } from '../game/events'
+import { startRun } from '../game/start-run'
 import { Button } from './components/Button'
 import { Onboarding } from './onboarding/Onboarding'
 import { Armory } from './armory/Armory'
@@ -54,7 +55,8 @@ export function App() {
     return () => { gameEvents.off('run:start', onStart); gameEvents.off('run:end', onEnd); gameEvents.off('frame', onFrame); gameEvents.off('room:cleared', onRoom); dispose() }
   }, [])
 
-  const play = () => { setReceipt((r) => (runtime.current ? r : { gearId: null, pricePerMin: 0n, rows: [] })); game.current?.scene.start('Run') }
+  const run = () => { if (game.current) startRun(game.current.scene) }
+  const play = () => { setReceipt((r) => (runtime.current ? r : { gearId: null, pricePerMin: 0n, rows: [] })); run() }
   const startRental = async (r: StartedRental) => {
     if (!session) return
     setRental(r)
@@ -64,14 +66,14 @@ export function App() {
     setReceipt({ gearId: r.listing.gearId as GearId, pricePerMin: r.pricePerMin, asset: r.asset, rows: [] })
     await rt.start()
     // Skipped by "Play without gear" meanwhile: the run already started.
-    if (runtime.current === rt) game.current?.scene.start('Run')
+    if (runtime.current === rt) run()
   }
   const playWithoutGear = () => {
     const rt = runtime.current
     runtime.current = null
     void rt?.end().then((rows) => setReceipt((r) => (r ? { ...r, rows } : r)))
     resetRentalState()
-    game.current?.scene.start('Run')
+    run()
   }
   const needFiber = (target: Screen) => { if (session) setScreen(target); else { setAfter(target); setScreen('onboarding') } }
   const onReady = useCallback((s: FiberSession) => { setSession(s); setScreen(after) }, [after])

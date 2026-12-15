@@ -189,9 +189,6 @@ importers:
       '@fiber-pay/sdk':
         specifier: 0.3.1
         version: 0.3.1(@nervosnetwork/fiber-js@0.10.1)
-      '@fontsource/pixelify-sans':
-        specifier: 5.2.7
-        version: 5.2.7
       '@locare/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -519,9 +516,6 @@ packages:
         optional: true
       express:
         optional: true
-
-  '@fontsource/pixelify-sans@5.2.7':
-    resolution: {integrity: sha512-F/UuV2M9poAj/BJ5/6u95mOy6ptp8/+dpfnxh4TFzKeAB+vdanAjQ8fLJcS0q+WHYgesRRxPwNFr2Pqm18CVGg==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -1886,8 +1880,6 @@ snapshots:
       zod: 4.6.6
     optionalDependencies:
       '@nervosnetwork/fiber-js': 0.10.1
-
-  '@fontsource/pixelify-sans@5.2.7': {}
 
   '@img/colour@1.1.0': {}
 

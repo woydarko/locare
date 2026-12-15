@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { preloadAudio } from '../audio/sound'
+import { registerPixelFont } from '../pixel-font'
 
 const ATLASES = ['sprites/vault-warden', 'sprites/player', 'sprites/moss-crawler', 'sprites/lantern-wisp', 'sprites/rust-hound', 'sprites/shield-golem', 'vfx/projectiles', 'vfx/telegraphs', 'vfx/particles', 'vfx/weapon-fx', 'vfx/props', 'ui/heart', 'ui/keycaps', 'ui/icons', 'ui/coin']
 const FPS: Record<string, number> = { telegraph: 12, dash: 16, lunge: 14, slam: 10, roll: 16, death: 8, hurt: 12 }
@@ -15,6 +16,7 @@ export class BootScene extends Phaser.Scene {
     preloadAudio(this)
   }
   create() {
+    registerPixelFont(this)
     // One animation per frame prefix: "<atlas>:<prefix>" (e.g. "moss-crawler:walk").
     for (const a of ATLASES) {
       const key = a.split('/')[1]

@@ -22,8 +22,8 @@ Proposal - needs approval. Contrast values are to be verified with a checker in 
 | color.error | #E5534B | Failed, danger telegraphs (always with a text label) |
 | color.focus | #8FD3FF | Focus ring (2 px outline + 2 px offset) |
 | rarity.uncommon / rare / epic | #A8D46F / #5AA9E6 / #C17BE8 | Always paired with the rarity word |
-| font.display | "Pixelify Sans" 700, 32/40 px | Titles (OFL, self-hosted) |
-| font.body | "Pixelify Sans" 400, 16/24 px | Body copy |
+| font.display | "Locare Pixel" 2x the body size (32 to 40 px) | Titles |
+| font.body | "Locare Pixel" 16 to 20 px, set from the device pixel ratio | Body copy |
 | font.mono | "JetBrains Mono" 400, 13/20 px | Payment hashes, addresses |
 | space.unit | 4 px (scale 4, 8, 12, 16, 24, 32, 48) | All spacing |
 | radius.control | 0 px (square pixel corners) | Buttons, inputs, cards |
@@ -136,7 +136,7 @@ Earnings today: 12.0 CKB   Renting now: Storm Spear (renter 0x02ab..)
 ```
 
 ### 4. Type scale
-Pixelify Sans (OFL, self-hosted, fallback `ui-monospace, monospace`): h1 32/40, h2 24/32, h3 20/28, h4 18/24, body 16/24, small 14/20, caption 12/16. Weights 400 and 700 only. Max line length 70 characters. In-game text uses a bitmap pixel font at 1x internal resolution (CC0 font, to be chosen).
+Locare Pixel, drawn for this game (7 px capitals, fallback `ui-monospace, monospace`), one weight. Source: `apps/web/src/game/pixel-font.ts`; the menu web font is built from it with `tools/font/build-webfont.py`. Only 1x (body) and 2x (h2) sizes: one font pixel must be a whole number of device pixels, so `menuFontSize()` picks 16 to 20 px for the screen scaling. The game canvas follows the same rule (`computeScale()`). In-game text uses the same glyphs as a bitmap font at 320x180; never use Phaser `add.text`, it is anti-aliased and turns blurry when scaled up. Max line length 70 characters.
 
 ### 5. Color roles
 See UI tokens. Decision: dark theme only. Contrast checks (to run in Phase 5): text on background, text.muted on surface, primary button text on primary, error text on surface, warning text on surface.
@@ -176,4 +176,5 @@ UI library: none (plain React + CSS variables for tokens). Custom components in 
 | --- | --- | --- |
 | 2026-12-13 | Dark theme only, warm torchlight palette | Matches dungeon setting, single theme saves time |
 | 2026-12-13 | React overlays + Phaser canvas | Forms easier in DOM; game in canvas |
-| 2026-12-13 | Pixelify Sans for UI | Pixel look with better readability than 8x8 fonts (Proposal) |
+| 2026-12-13 | Pixelify Sans for UI | Replaced on 2026-12-15 |
+| 2026-12-15 | Locare Pixel for menus and game | User report: blurry text. Pixelify Sans read "2" as "8" and "CKB" as "CKG" at menu sizes; canvas text was anti-aliased at 320x180 |

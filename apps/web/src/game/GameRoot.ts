@@ -2,7 +2,6 @@ import Phaser from 'phaser'
 import { computeScale, GAME_HEIGHT, GAME_WIDTH } from './scale'
 import { BootScene } from './scenes/BootScene'
 import { RunScene } from './scenes/RunScene'
-import { SummaryScene } from './scenes/SummaryScene'
 import { TitleScene } from './scenes/TitleScene'
 
 export function createGame(parent: HTMLElement): { game: Phaser.Game; dispose: () => void } {
@@ -15,10 +14,10 @@ export function createGame(parent: HTMLElement): { game: Phaser.Game; dispose: (
     pixelArt: true,
     roundPixels: true,
     physics: { default: 'arcade', arcade: { debug: false } },
-    scale: { mode: Phaser.Scale.NONE, zoom: computeScale(innerWidth, innerHeight) },
-    scene: [BootScene, TitleScene, RunScene, SummaryScene],
+    scale: { mode: Phaser.Scale.NONE, zoom: computeScale(innerWidth, innerHeight, devicePixelRatio) },
+    scene: [BootScene, TitleScene, RunScene],
   })
-  const onResize = () => game.scale.setZoom(computeScale(innerWidth, innerHeight))
+  const onResize = () => game.scale.setZoom(computeScale(innerWidth, innerHeight, devicePixelRatio))
   const noMenu = (e: Event) => e.preventDefault()
   addEventListener('resize', onResize)
   parent.addEventListener('contextmenu', noMenu)

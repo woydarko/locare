@@ -12,6 +12,7 @@ import { chainTargets, reflects, stormSpearHit } from '../logic/gear-effects'
 import { firstPad, readPad } from '../logic/gamepad'
 import { buildRun, type RunPlan } from '../logic/run-builder'
 import { createPauseController } from '../pause'
+import { pixelText } from '../pixel-font'
 import { rentalState } from '../rental-state'
 import { GAME_HEIGHT, GAME_WIDTH } from '../scale'
 import { TUNING } from '../tuning'
@@ -36,12 +37,12 @@ export class RunScene extends Phaser.Scene {
   private projectiles: Projectile[] = []
   private pickups: { sprite: Phaser.GameObjects.Sprite; halfHearts: number }[] = []
   private hearts: Phaser.GameObjects.Image[] = []
-  private label!: Phaser.GameObjects.Text
+  private label!: Phaser.GameObjects.BitmapText
   private ended = false
   private boss?: VaultWarden
   private frozenUntil = 0
   private trail: TrailSpot[] = []
-  private echo?: Phaser.GameObjects.Text
+  private echo?: Phaser.GameObjects.BitmapText
   private padPause = false
   private padQuit = false
   private prompts: Record<'move' | 'attack' | 'dodge', Phaser.GameObjects.Container> | null = null
@@ -62,7 +63,7 @@ export class RunScene extends Phaser.Scene {
     this.player.setDepth(5)
     this.meter = new RentalMeter(this)
     for (let i = 0; i < TUNING.player.hearts; i++) this.hearts.push(this.add.image(8 + i * 9, 8, 'heart-hud', 0).setDepth(100))
-    this.label = this.add.text(GAME_WIDTH - 4, 3, '', { fontFamily: 'monospace', fontSize: '8px', color: '#F2E9D8' }).setOrigin(1, 0).setDepth(100)
+    this.label = pixelText(this, GAME_WIDTH - 4, 5, '', { align: 'right' }).setDepth(100)
     this.player.onAttack.on('swing', (origin: Phaser.Math.Vector2, facing: Phaser.Math.Vector2, damage: number, w: Weapon) => this.swing(origin, facing, damage, w))
     const onDodge = () => {
       sfx(this, 'dodge')
@@ -148,7 +149,7 @@ export class RunScene extends Phaser.Scene {
   private showPrompts() {
     const row = (x: number, keys: string[], label: string) => this.add.container(x, 160, [
       ...keys.map((k, i) => this.add.image(i * 17, 0, 'keycaps', `${k}-up`)),
-      this.add.text(keys.length * 17 - 6, 0, label, { fontFamily: 'monospace', fontSize: '8px', color: '#F2E9D8' }).setOrigin(0, 0.5),
+      pixelText(this, keys.length * 17 - 6, -4, label),
     ]).setDepth(90)
     this.prompts = { move: row(28, ['w', 'a', 's', 'd'], 'move'), attack: row(150, ['j'], 'attack'), dodge: row(228, ['k'], 'dodge') }
   }
@@ -182,7 +183,7 @@ export class RunScene extends Phaser.Scene {
     const floor = this.plan.floors[this.floor]
     const next = floor.rooms[this.roomIndex + 1] ?? this.plan.floors[this.floor + 1]?.rooms[0]
     const text = next ? `${next.waves.flat().length} ahead` : 'boss ahead'
-    this.echo = this.add.text(GAME_WIDTH - 20, 72, text, { fontFamily: 'monospace', fontSize: '8px', color: '#F2C14E' }).setOrigin(1, 0.5).setDepth(90)
+    this.echo = pixelText(this, GAME_WIDTH - 20, 69, text, { color: 0xf2c14e, align: 'right' }).setDepth(90)
   }
 
   private hitStop(ms: number) {
@@ -191,7 +192,7 @@ export class RunScene extends Phaser.Scene {
   }
 
   private banner(text: string) {
-    const t = this.add.text(GAME_WIDTH / 2, 60, text, { fontFamily: 'monospace', fontSize: '12px', color: '#F2C14E' }).setOrigin(0.5).setDepth(150)
+    const t = pixelText(this, GAME_WIDTH / 2, 53, text, { color: 0xf2c14e, scale: 2, align: 'center' }).setDepth(150)
     this.tweens.add({ targets: t, alpha: 0, delay: 1200, duration: 600, onComplete: () => t.destroy() })
   }
 
@@ -376,7 +377,7 @@ export class RunScene extends Phaser.Scene {
     stopMusic()
     this.physics.pause()
     this.cameras.main.fadeOut(result === 'death' ? 700 : 400)
-    this.cameras.main.once('camerafadeoutcomplete', () => { gameEvents.emit('run:end', outcome); this.scene.start('Summary') })
+    this.cameras.main.once('camerafadeoutcomplete', () => { gameEvents.emit('run:end', outcome); this.scene.start('Title') })
   }
 
   private onPauseEvent(e: 'pause' | 'resume' | 'run:end') {
@@ -388,8 +389,8 @@ export class RunScene extends Phaser.Scene {
       this.anims.pauseAll()
       this.overlay = this.add.container(0, 0, [
         this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x14121a, 0.8),
-        this.add.text(GAME_WIDTH / 2, 70, 'PAUSED', { fontFamily: 'monospace', fontSize: '16px', color: '#F2E9D8' }).setOrigin(0.5),
-        this.add.text(GAME_WIDTH / 2, 100, 'Esc/P/Start: resume    Q/Back: quit run', { fontFamily: 'monospace', fontSize: '8px', color: '#A79F8F' }).setOrigin(0.5),
+        pixelText(this, GAME_WIDTH / 2, 63, 'PAUSED', { scale: 2, align: 'center' }),
+        pixelText(this, GAME_WIDTH / 2, 97, 'Esc/P/Start: resume    Q/Back: quit run', { color: 0xa79f8f, align: 'center' }),
       ]).setDepth(200)
     } else {
       this.overlay?.destroy()
