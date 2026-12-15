@@ -15,7 +15,8 @@ import { CELL, computeReach, flicker, LIGHT_MAX, LightGrid, toRgb, type LightMap
  *
  * Draw order decides what is lit. Everything below `depth` (default -5: floor, walls, houses, decoration) is relit per pixel,
  * with shadows, coloured bounce, bands and dithering. Everything above it keeps its own colours, so flames, projectiles,
- * markers and pickups glow in the dark; characters above it take the light through `lit()`. A bloom is added at `bloomDepth`.
+ * markers and pickups glow in the dark; characters above it take the light through `lit()`. A bloom is added at `bloomDepth`,
+ * by default right above the lit layer and below the characters, so strong light never washes them out.
  * Text belongs in its own scene. Nothing has to be cleaned up: the lights end with the scene.
  *
  * `setTiles()` says which tiles cast shadows and what colour they bounce. `refresh()` after moving a light is not needed.
@@ -120,7 +121,10 @@ void main ()
   vec3 q = light * (step1 * step1 / max(level, 0.001));
   vec2 edge = (px / uSize - 0.5) * 2.0;
   float shade = 1.0 - uVignette * bands(smoothstep(0.75, 1.7, dot(edge, edge)), 6.0, d);
-  gl_FragColor = vec4((scene * (1.0 + clamp(rim * 3.0, -0.25, 0.9)) + 0.012) * q * shade, 1.0);
+  vec3 lit = (scene * (1.0 + clamp(rim * 3.0, -0.25, 0.8)) + 0.012) * q;
+  // Soft shoulder: bright stone near a torch keeps its pattern instead of burning out.
+  lit /= 1.0 + max(0.0, max(lit.r, max(lit.g, lit.b)) - 0.55) * 0.75;
+  gl_FragColor = vec4(lit * shade, 1.0);
 }
 `
 
@@ -163,6 +167,7 @@ class PixelLighting implements Lighting {
   private ambientAt = 0
   private ambientMs = 0
   private now = 0
+  private drawnAt = 0
   private calm = calm()
   private gl: Phaser.Renderer.WebGL.Wrappers.WebGLTextureWrapper
   private lightTexture: Phaser.Textures.Texture
@@ -183,7 +188,7 @@ class PixelLighting implements Lighting {
     scene.cameras.main.setForceComposite(true) // a capture needs a framebuffer
     const depth = config.depth ?? -5
     this.capture = scene.add.captureFrame(`${key}-scene`).setDepth(depth)
-    this.quads = [depth, config.bloomDepth ?? 30].map((d, bloom) => {
+    this.quads = [depth, config.bloomDepth ?? depth + 1.5].map((d, bloom) => {
       const quad = scene.add.shader({
         name: 'PixelLight', fragmentSource: SHADER,
         setupUniforms: (set: (name: string, value: unknown) => void, ctx: Phaser.Renderer.WebGL.DrawingContext) => {
@@ -233,6 +238,7 @@ class PixelLighting implements Lighting {
       tiles = { ...tiles, opacity: (x, y) => cells[y * cols + x][0], albedo: (x, y) => cells[y * cols + x][1] }
     }
     this.tiles = tiles
+    this.drawnAt = 0
     for (const s of this.sources) s.key = ''
     this.grid.paintAlbedo(tiles, toRgb(this.config.outside ?? 0x30303c))
   }
@@ -248,8 +254,15 @@ class PixelLighting implements Lighting {
 
   sampleLight(x: number, y: number) { return this.grid.sample(x, y, this.probe) }
 
+  /** Sprites take their light every frame; the grid itself is worked out at most every 20 ms, which the eye cannot tell apart. */
   private update() {
     const started = performance.now()
+    if (started - this.drawnAt >= 20) { this.drawnAt = started; this.relight() }
+    for (const [a, look] of this.actors) this.tint(a, look)
+    this.cpuMs += (performance.now() - started - this.cpuMs) * 0.05
+  }
+
+  private relight() {
     const now = (this.now = this.scene.time.now)
     const cam = this.scene.cameras.main
     const x0 = Math.floor(cam.scrollX / CELL) - PAD, y0 = Math.floor(cam.scrollY / CELL) - PAD
@@ -271,8 +284,6 @@ class PixelLighting implements Lighting {
     const g = this.renderer.gl
     this.gl.update(grid.bytes as unknown as object, grid.w, grid.h, false, g.CLAMP_TO_EDGE, g.CLAMP_TO_EDGE, g.LINEAR, g.LINEAR, g.RGBA)
     for (const q of this.quads) q.setPosition(x0 * CELL, y0 * CELL).setSize(grid.w * CELL, grid.h * CELL)
-    for (const [a, look] of this.actors) this.tint(a, look)
-    this.cpuMs += (performance.now() - started - this.cpuMs) * 0.05
   }
 
   /** A lasting light keeps its shadows until it moves. A flickering one sways between two spots, so its shadows dance. */
@@ -306,8 +317,10 @@ class PixelLighting implements Lighting {
     const b = toRgb(look.base)
     for (let i = 0; i < 4; i++) {
       const l = this.grid.sample(a.x + (i % 2 ? 6 : -6), a.y + (i > 1 ? 7 : -5), this.probe)
+      const top = Math.max(l[0], l[1], l[2], 0.001), bright = Math.min(1, top * 0.85)
       let hex = 0
-      for (let c = 0; c < 3; c++) hex = (hex << 8) | Math.round(255 * b[c] * (min + (1 - min) * Math.min(1, l[c] * 0.85)))
+      // Mostly brightness, only a third of the light's hue: characters keep their own colours beside any fire.
+      for (let c = 0; c < 3; c++) hex = (hex << 8) | Math.round(255 * b[c] * (min + (1 - min) * bright) * (0.67 + (0.33 * l[c]) / top))
       last[i] = hex
     }
     a.tintTopLeft = last[0]; a.tintTopRight = last[1]; a.tintBottomLeft = last[2]; a.tintBottomRight = last[3]

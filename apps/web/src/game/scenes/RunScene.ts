@@ -122,7 +122,8 @@ export class RunScene extends Phaser.Scene {
   private enterBossRoom() {
     this.enterRoom(true)
     this.boss = new VaultWarden(this, 240, 88)
-    this.fx.join(this.boss, 'l', 0.66, 14)
+    this.fx.join(this.boss, 'l', 0.8, 14)
+    this.fx.embers(this.boss)
     this.colliders.push(this.physics.add.collider(this.boss, this.room!.layer))
     hud.boss = 1
     hud.banner = 'The Vault Warden'
@@ -198,6 +199,7 @@ export class RunScene extends Phaser.Scene {
     if (this.boss?.active && this.inArc(origin, facing, this.boss, w.range + 10)) {
       landed = true
       sfx(this, 'hit')
+      this.fx.hit(this.boss.x, this.boss.y)
       damageNumber(this.scene.get('Hud'), this.boss.x, this.boss.y - 10, damage)
       if (this.boss.hit(damage) === 'killed') this.bossDefeated()
       else this.hitStop(HIT_STOP_MS.hit)

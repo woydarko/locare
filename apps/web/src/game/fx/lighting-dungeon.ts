@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import type { Enemy } from '../entities/Enemy'
+import { getSettings } from '../../settings'
 import type { Player } from '../entities/Player'
 import type { VaultWarden } from '../entities/VaultWarden'
 import type { EnemyKind } from '../logic/enemy-ai'
@@ -11,10 +12,10 @@ export type MoodName = 'Cellar' | 'Forge' | 'Reliquary' | 'Boss'
 type Mood = { ambient: number; outside: number; torch: number; power: number; radius: number; bounce: number; shimmer: number; vignette: number }
 /** Cool ambient, warm fire. One look per floor. */
 export const MOODS: Record<MoodName, Mood> = {
-  Cellar: { ambient: 0x2f5a68, outside: 0x2c4a50, torch: 0xffac48, power: 1.8, radius: 108, bounce: 1, shimmer: 0, vignette: 0.55 },
-  Forge: { ambient: 0x54405a, outside: 0x4a2a20, torch: 0xff9038, power: 1.25, radius: 92, bounce: 0.8, shimmer: 1, vignette: 0.55 },
-  Reliquary: { ambient: 0x41587f, outside: 0x2c4468, torch: 0xffbe5c, power: 1.6, radius: 104, bounce: 0.8, shimmer: 0, vignette: 0.5 },
-  Boss: { ambient: 0x2c3560, outside: 0x282c48, torch: 0xffac48, power: 1.7, radius: 100, bounce: 0.9, shimmer: 0, vignette: 0.75 },
+  Cellar: { ambient: 0x265866, outside: 0x24444c, torch: 0xffac48, power: 2.5, radius: 98, bounce: 1, shimmer: 0, vignette: 0.55 },
+  Forge: { ambient: 0x50405c, outside: 0x4a2a20, torch: 0xff9a40, power: 1.7, radius: 94, bounce: 0.9, shimmer: 1, vignette: 0.55 },
+  Reliquary: { ambient: 0x374a6c, outside: 0x22344e, torch: 0xffbe5c, power: 2.1, radius: 100, bounce: 0.9, shimmer: 0, vignette: 0.5 },
+  Boss: { ambient: 0x222c54, outside: 0x1c2240, torch: 0xffa440, power: 2.5, radius: 88, bounce: 0.9, shimmer: 0, vignette: 0.8 },
 }
 
 const DEBRIS: Record<EnemyKind, readonly number[]> = {
@@ -44,6 +45,24 @@ export function tileColors(scene: Phaser.Scene, key: string): Rgb[] {
   return out
 }
 
+const HOT = new Set([0xffffff, 0xff8b73, 0xe5534b, 0xf2c14e, 0x9ce8dc, 0x4fb3a9, 0x8fd3ff])
+/** Copy of an atlas that keeps only the glowing palette colours, with the same frames. */
+function emberSheet(scene: Phaser.Scene, key: string): string | null {
+  const name = `${key}-embers`
+  if (scene.textures.exists(name)) return name
+  const from = scene.textures.get(key)
+  const image = from.getSourceImage() as HTMLImageElement
+  const t = scene.textures.createCanvas(name, image.width, image.height)
+  if (!t) return null
+  t.context.drawImage(image, 0, 0)
+  const data = t.context.getImageData(0, 0, image.width, image.height)
+  for (let i = 0; i < data.data.length; i += 4) if (!HOT.has((data.data[i] << 16) | (data.data[i + 1] << 8) | data.data[i + 2])) data.data[i + 3] = 0
+  t.context.putImageData(data, 0, 0)
+  t.refresh()
+  for (const f of from.getFrameNames()) { const c = from.get(f); t.add(f, 0, c.cutX, c.cutY, c.cutWidth, c.cutHeight) }
+  return name
+}
+
 type Watched = {
   player: Player
   enemies: () => readonly Enemy[]
@@ -52,7 +71,7 @@ type Watched = {
   pickups: () => readonly { sprite: Phaser.GameObjects.Sprite }[]
   boss: () => VaultWarden | undefined
 }
-type Torch = { sprite: Phaser.GameObjects.Sprite | null; light: LightHandle; x: number; y: number; gust: number }
+type Torch = { sprite: Phaser.GameObjects.Sprite | null; light: LightHandle; halo: LightHandle; x: number; y: number; gust: number }
 
 /** Light, air and small reactions of a run. Only watches the game; nothing here decides anything. */
 export class DungeonFx {
@@ -73,7 +92,7 @@ export class DungeonFx {
       scene.events.on('room:tiles', (key: string) => scene.textures.exists(key) && rock.setTexture(key, 1))
       scene.events.once('shutdown', () => scene.events.off('room:tiles'))
     }
-    this.join(watch.player, 'm', 0.72)
+    this.join(watch.player, 'm', 0.82)
     this.lights.everyFrame((add, now) => this.combatLights(add, now))
     const step = () => this.react()
     scene.events.on('postupdate', step)
@@ -88,12 +107,24 @@ export class DungeonFx {
 
   enemy(e: Enemy) {
     const floats = e.kind === 'lanternWisp' || e.kind === 'emberBat'
-    this.join(e, floats ? 's' : 'm', floats ? 0.8 : 0.64, floats ? 11 : 7)
+    this.join(e, floats ? 's' : 'm', e.kind === 'lanternWisp' ? 1 : 0.8, floats ? 11 : 7)
+    this.embers(e)
+  }
+
+  /** Eyes, embers and hot blades keep shining in the dark: a copy of the sprite with only its glowing colours, drawn unlit on top. */
+  embers(who: Phaser.GameObjects.Sprite) {
+    const { scene } = this
+    const key = emberSheet(scene, who.texture.key)
+    if (!key) return
+    const glow = scene.add.sprite(who.x, who.y, key, who.frame.name)
+    const follow = () => glow.setFrame(who.frame.name).setPosition(who.x, who.y).setFlipX(who.flipX).setScale(who.scaleX, who.scaleY).setAlpha(who.alpha).setDepth(who.depth + 0.01).setVisible(who.visible && who.tintMode === Phaser.TintModes.MULTIPLY)
+    scene.events.on('prerender', follow)
+    who.once('destroy', () => { scene.events.off('prerender', follow); glow.destroy() })
   }
 
   clearRoom() {
     for (const l of this.roomLights) l.destroy()
-    for (const t of this.torches) { t.light.destroy(); t.sprite?.destroy() }
+    for (const t of this.torches) { t.light.destroy(); t.halo.destroy(); t.sprite?.destroy() }
     for (const o of this.things) o.destroy()
     this.roomLights = []
     this.torches = []
@@ -113,8 +144,10 @@ export class DungeonFx {
     const { scene, air } = this
     const anim = `props:${kind}`
     const sprite = scene.anims.exists(anim) ? scene.add.sprite(x, y, 'props').play({ key: anim, startFrame: Math.floor(Math.random() * 3), frameRate: 7 + Math.random() * 3 }).setDepth(-4.5) : null
-    const light = this.lights.addLight({ x, y: kind === 'brazier' ? y - 6 : y + 10, radius: m.radius, color: m.torch, intensity: m.power * (kind === 'brazier' ? 0.85 : 1), flicker: 1, glow: 0.55 })
-    this.torches.push({ sprite, light, x: light.x, y, gust: 0 })
+    const light = this.lights.addLight({ x, y: kind === 'brazier' ? y - 6 : y + 10, radius: m.radius, color: m.torch, intensity: m.power * (kind === 'brazier' ? 0.85 : 1), flicker: 1, glow: 0.1 })
+    // The flame itself: lights the wall it hangs on and blooms.
+    const halo = this.lights.addLight({ x, y: y - 3, radius: 34, color: m.torch, intensity: 0.9, flicker: 1, glow: 0.75, shadows: false })
+    this.torches.push({ sprite, light, halo, x: light.x, y, gust: 0 })
     air.every(420, () => air.sparks(x, y - 4, 1))
     air.every(520, () => air.smoke(x, y - 7))
   }
@@ -131,7 +164,7 @@ export class DungeonFx {
     if (name === 'Cellar') {
       air.every(260, mote([0xa79f8f], 0.7))
       air.fogBank(16, 40, 288, 120, 5, 0x4fb3a9, 0.16)
-      for (let i = 0; i < 4; i++) this.puddle(spot())
+      for (let i = 0; i < 2; i++) this.puddle(spot())
       air.every(900, () => this.drip(spot()))
     } else if (name === 'Forge') {
       const ember = (p: { x: number; y: number }) => air.dot(p.x, p.y, { vx: -3 + Math.random() * 6, vy: -14 - Math.random() * 16, sway: 9, ttl: 1600 + Math.random() * 1600, colors: [0xf2c14e, 0xf2a541, 0xff8b73, 0xe5534b, 0x8c2727], size: Math.random() < 0.15 ? 2 : 1 })
@@ -149,8 +182,8 @@ export class DungeonFx {
 
   /** Phase 3: the hall turns red and the fires with it. */
   rage() {
-    this.lights.setAmbient(0x6a2028, 900)
-    for (const t of this.torches) t.light.color = 0xff4426
+    this.lights.setAmbient(0x4c1c30, 900)
+    for (const t of this.torches) t.light.color = t.halo.color = 0xff4426
     this.lights.flash(160, 88, 0xff4426, 190, 700, 2)
     const { air } = this
     air.every(60, () => air.dot(20 + Math.random() * 280, 30 + Math.random() * 140, { vy: -20 - Math.random() * 20, sway: 10, ttl: 1600, colors: [0xf2c14e, 0xff8b73, 0xe5534b, 0x8c2727] }))
@@ -205,7 +238,7 @@ export class DungeonFx {
     for (const t of this.torches) {
       if (Math.abs(t.gust) < 0.2) continue
       t.gust *= 0.93
-      t.light.x = t.x + t.gust
+      t.light.x = t.halo.x = t.x + t.gust
       t.sprite?.setFlipX(t.gust < -1.5)
     }
   }
@@ -213,10 +246,12 @@ export class DungeonFx {
   private combatLights(add: (o: LightOptions) => void, now: number) {
     const { player, enemies, projectiles, fire, pickups, boss } = this.watch
     if (player.active) add({ x: player.x, y: player.y, radius: 70, color: 0xffcf96, intensity: 0.55, glow: 0 })
-    const pulse = 0.75 + 0.25 * Math.sin(now / 45)
+    const pulse = getSettings().flashes && !this.air.calm ? 0.75 + 0.25 * Math.sin(now / 60) : 1
     for (const e of enemies()) {
       if (!e.active) continue
       const warns = e.ai.mode === 'telegraph'
+      // Pale ground under every enemy: its dark outline stands out in the darkest corner.
+      add({ x: e.x, y: e.y + 2, radius: 30, color: 0xa8bce0, intensity: 0.6 * e.alpha, glow: 0, shadows: false })
       if (e.kind === 'lanternWisp') add({ x: e.x, y: e.y, radius: warns ? 56 : 36, color: 0xffb860, intensity: (warns ? 1.6 * pulse : 0.8) * e.alpha, glow: warns ? 0.6 : 0.3, shadows: false })
       else if (e.kind === 'emberBat') add({ x: e.x, y: e.y, radius: warns ? 46 : 30, color: 0xff7a38, intensity: (warns ? 1.6 * pulse : 0.9) * e.alpha, glow: warns ? 0.6 : 0.3, shadows: false })
       if (!warns) continue
@@ -244,13 +279,13 @@ export class DungeonFx {
     else add({ x: b.x, y: b.y, radius: 64, color: DANGER, intensity: 1.8 * pulse, glow: 0.3, shadows: false })
   }
 
+  /** Flat water with one slow glint. */
   private puddle(p: { x: number; y: number }) {
     const { scene, air } = this
-    const shape = (x: number, y: number) => (Math.hypot((x - 9) / 9, (y - 3.5) / 3.5) < 1 ? 1 : 0)
-    const key = ditherTexture(scene, 'fx-puddle', 19, 8, shape)
+    const key = ditherTexture(scene, 'fx-puddle', 19, 8, (x, y) => (Math.hypot((x - 9) / 9.4, (y - 3.5) / 3.8) < 1 ? 1 : 0), '#0e2f63')
     const x = Math.round(p.x), y = Math.round(p.y)
-    this.things.push(scene.add.image(x, y, key).setTint(0x1e3d42).setDepth(-9), scene.add.image(x, y - 1, key).setTint(0x14121a).setScale(0.8, 0.6).setDepth(-9))
-    air.every(700, () => air.dot(x + Math.round(Math.random() * 10 - 5), y + Math.round(Math.random() * 3 - 1), { ttl: 420, colors: [0x9ce8dc, 0xffffff, 0xf2c14e], lit: true, depth: -4 }))
+    this.things.push(scene.add.image(x, y, key).setAlpha(0.6).setDepth(-9))
+    air.every(1800, () => { for (const i of [0, 1]) air.dot(x - 5 + i, y + Math.round(Math.random() * 2 - 1), { vx: 6, ttl: 1500, colors: [0x5aa9e6, 0x8fd3ff, 0x5aa9e6], lit: true, depth: -4 }) })
   }
 
   /** A drop falls from the ceiling and breaks on the floor. */
@@ -270,8 +305,8 @@ export class DungeonFx {
       const edge = 1 - Math.abs(px - middle) / half
       return edge <= 0 ? 0 : Math.min(0.5, edge * 0.8) * (1 - py / H) ** 0.6
     })
-    const beam = scene.add.image(x, 16, key).setOrigin(0.25, 0).setTint(0x8fd3ff).setAlpha(0.16).setBlendMode(Phaser.BlendModes.ADD).setDepth(24)
-    if (!this.air.calm) scene.tweens.add({ targets: beam, alpha: 0.06, duration: 2600 + x * 9, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [6] })
+    const beam = scene.add.image(x, 16, key).setOrigin(0.25, 0).setTint(0x8fd3ff).setAlpha(0.34).setBlendMode(Phaser.BlendModes.ADD).setDepth(24)
+    if (!this.air.calm) scene.tweens.add({ targets: beam, alpha: 0.14, duration: 2600 + x * 9, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [6] })
     this.things.push(beam)
     this.light({ x: x + 34, y: 112, radius: 52, color: 0x8fd3ff, intensity: 0.8, glow: 0.08, shadows: false })
     this.light({ x: x + 4, y: 40, radius: 40, color: 0xc8e8ff, intensity: 0.5, glow: 0.05, shadows: false })

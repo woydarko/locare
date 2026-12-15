@@ -34,7 +34,7 @@ export function lightning(scene: Phaser.Scene, from: { x: number; y: number }, t
       for (let s = 0; s < steps; s++) if (dy >= 0 || (i + s) % 3 === 0) g.fillRect(Math.round(ax + ((bx - ax) * s) / steps), Math.round(ay + ((by - ay) * s) / steps) + Math.max(0, dy), 1, 1)
     }
   }
-  scene.tweens.add({ targets: g, alpha: 0, duration: 200, ease: 'Stepped', easeParams: [4], onComplete: () => g.destroy() })
+  scene.tweens.add({ targets: g, alpha: 0, delay: 70, duration: 160, ease: 'Stepped', easeParams: [4], onComplete: () => g.destroy() })
 }
 
 export function puff(scene: Phaser.Scene, x: number, y: number, anim: 'spark' | 'dust' | 'soul-wisp') {

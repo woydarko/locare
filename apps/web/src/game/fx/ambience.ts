@@ -23,11 +23,11 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Draws a small white dithered texture once; `ink` gives the coverage (0 to 1) of a pixel. */
-export function ditherTexture(scene: Phaser.Scene, key: string, w: number, h: number, ink: (x: number, y: number) => number): string {
+/** Draws a small dithered texture once (white takes a tint; the canvas renderer has no tints, so what must be dark is drawn dark); `ink` gives the coverage (0 to 1) of a pixel. */
+export function ditherTexture(scene: Phaser.Scene, key: string, w: number, h: number, ink: (x: number, y: number) => number, color = '#ffffff'): string {
   if (scene.textures.exists(key)) return key
   const t = scene.textures.createCanvas(key, w, h)!
-  t.context.fillStyle = '#ffffff'
+  t.context.fillStyle = color
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ink(x, y) > (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16) t.context.fillRect(x, y, 1, 1)
   t.refresh()
   return key
@@ -44,9 +44,9 @@ export class Ambience {
 
   constructor(private scene: Phaser.Scene, private lights: Lighting) {
     ditherTexture(scene, 'fx-dot', 1, 1, () => 1)
-    ditherTexture(scene, 'fx-shadow-s', 10, 4, oval(10, 4, 3))
-    ditherTexture(scene, 'fx-shadow', 14, 5, oval(14, 5, 2.6))
-    ditherTexture(scene, 'fx-shadow-l', 28, 8, oval(28, 8, 2.6))
+    ditherTexture(scene, 'fx-shadow-s', 10, 4, oval(10, 4, 3), '#0b0a0f')
+    ditherTexture(scene, 'fx-shadow', 14, 5, oval(14, 5, 2.6), '#0b0a0f')
+    ditherTexture(scene, 'fx-shadow-l', 28, 8, oval(28, 8, 2.6), '#0b0a0f')
     ditherTexture(scene, 'fx-fog', 72, 18, oval(72, 18, 0.5))
     scene.events.on('update', this.update, this)
     scene.events.once('shutdown', () => scene.events.off('update', this.update, this))
@@ -82,13 +82,13 @@ export class Ambience {
     for (let i = 0; i < count; i++) {
       const img = this.scene.add.image(rand(x, x + w), rand(y, y + h), 'fx-fog').setTint(color).setAlpha(alpha).setDepth(-3).setFlipX(i % 2 === 0)
       this.fog.push({ img, vx: rand(2, 5) * (i % 2 ? 1 : -1), phase: Math.random() * 6 })
-      img.setData('range', [x, x + w])
+      img.setData('range', [x + 36, x + w - 36])
     }
   }
 
   /** Soft shadow that follows a character. `dy` is the distance from its middle to its feet. */
   shadow(of: Shadowed, size: 's' | 'm' | 'l' = 'm', dy = 7) {
-    const img = this.scene.add.image(of.x, of.y + dy, size === 'm' ? 'fx-shadow' : `fx-shadow-${size}`).setTint(0x0b0a0f).setDepth(-4)
+    const img = this.scene.add.image(of.x, of.y + dy, size === 'm' ? 'fx-shadow' : `fx-shadow-${size}`).setDepth(-4)
     this.shadows.set(of, { img, dy })
     of.once('destroy', () => { img.destroy(); this.shadows.delete(of) })
   }
@@ -147,10 +147,10 @@ export class Ambience {
     for (const f of this.fog) {
       const [from, to] = f.img.getData('range') as [number, number]
       if (!this.calm) f.img.x += f.vx * s
-      if (f.img.x > to + 36) f.img.x = from - 36
-      if (f.img.x < from - 36) f.img.x = to + 36
+      if (f.img.x > to) f.img.x = from
+      if (f.img.x < from) f.img.x = to
       const l = this.lights.sampleLight(f.img.x, f.img.y)
-      f.img.setVisible(Math.sin(this.now / 2600 + f.phase) > -0.75).setAlpha(0.1 + 0.12 * Math.min(1, l[1]))
+      f.img.setVisible(Math.sin(this.now / 2600 + f.phase) > -0.75).setAlpha((0.1 + 0.12 * Math.min(1, l[1])) * Math.min(1, (f.img.x - from) / 30, (to - f.img.x) / 30)) // gone before it reaches a wall
     }
     for (const [of, sh] of this.shadows) sh.img.setPosition(Math.round(of.x), Math.round(of.y) + sh.dy).setVisible(of.visible).setAlpha(0.6 * Math.min(1, of.alpha * 1.4))
   }
