@@ -58,7 +58,16 @@ export function App() {
     return () => { gameEvents.off('title:ready', onReady); gameEvents.off('run:start', onStart); gameEvents.off('run:end', onEnd); gameEvents.off('frame', onFrame); gameEvents.off('room:cleared', onRoom); dispose() }
   }, [])
 
-  const run = () => { if (game.current) startRun(game.current.scene) }
+  const run = () => { if (game.current) { game.current.loop.wake(); startRun(game.current.scene) } }
+
+  // Behind a menu the canvas is only a backdrop: stop drawing it (the demo stall stays in a menu for days). The delay lets the scene behind finish its first frames.
+  useEffect(() => {
+    if (!ready || screen === 'title' || screen === 'run') return
+    const loop = game.current!.loop
+    const id = setTimeout(() => loop.sleep(), 600)
+    return () => { clearTimeout(id); loop.wake() }
+  }, [screen, ready])
+
   const play = () => { setReceipt((r) => (runtime.current ? r : { gearId: null, pricePerMin: 0n, rows: [] })); run() }
   const startRental = async (r: StartedRental) => {
     if (!session) return

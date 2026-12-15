@@ -10,7 +10,6 @@ export class BootScene extends Phaser.Scene {
   preload() {
     for (const id of ['vault-blade', 'storm-spear', 'ember-keris', 'rattan-ward', 'wind-sandals', 'lantern-of-echoes']) this.load.image(`gear-${id}`, `/assets/gear/${id}.png`)
     for (const a of ATLASES) this.load.atlas(a.split('/')[1], `/assets/${a}.png`, `/assets/${a}.json`)
-    this.load.spritesheet('heart-hud', '/assets/ui/heart-hud.png', { frameWidth: 8, frameHeight: 8 })
     for (const t of ['cellar', 'forge', 'reliquary']) this.load.spritesheet(t, `/assets/tiles/${t}.png`, { frameWidth: 16, frameHeight: 16 })
     this.load.image('logo', '/assets/ui/logo-locare.png')
     preloadAudio(this)

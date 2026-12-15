@@ -21,8 +21,8 @@
   --motion-fast: 120ms; --motion-base: 200ms;
 }
 html, body { margin: 0; height: 100%; background: var(--color-background); color: var(--color-text); }
-#game { position: fixed; inset: 0; display: grid; place-items: center; }
-#game canvas { image-rendering: pixelated; }
+#game { position: fixed; inset: 0; overflow: hidden; }
+#game canvas { display: block; image-rendering: pixelated; }
 :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 

@@ -7,15 +7,15 @@ import { getSettings } from '../../settings'
 import { playMusic, sfx, stopMusic } from '../audio/sound'
 import { damageNumber, puff, shake } from '../fx/effects'
 import { HIT_STOP_MS } from '../fx/juice'
-import { RentalMeter } from '../hud/RentalMeter'
+import { hud, resetHud, type Prompt } from '../hud/hud-state'
 import { chainTargets, reflects, stormSpearHit } from '../logic/gear-effects'
 import { firstPad, readPad } from '../logic/gamepad'
 import { buildRun, type RunPlan } from '../logic/run-builder'
 import { createPauseController } from '../pause'
-import { pixelText } from '../pixel-font'
 import { rentalState } from '../rental-state'
-import { GAME_HEIGHT, GAME_WIDTH } from '../scale'
+import { GAME_WIDTH } from '../scale'
 import { TUNING } from '../tuning'
+import { fitArena } from '../view'
 import { ROOM_ENTRY, RoomController } from './RoomController'
 
 type Weapon = { id: string; range: number; swingMs: number }
@@ -31,29 +31,26 @@ export class RunScene extends Phaser.Scene {
   private colliders: Phaser.Physics.Arcade.Collider[] = []
   private floor = 0
   private roomIndex = 0
-  private meter!: RentalMeter
   private activeMs = 0
   private spearCount = 0
   private projectiles: Projectile[] = []
   private pickups: { sprite: Phaser.GameObjects.Sprite; halfHearts: number }[] = []
-  private hearts: Phaser.GameObjects.Image[] = []
-  private label!: Phaser.GameObjects.BitmapText
   private ended = false
   private boss?: VaultWarden
   private frozenUntil = 0
   private trail: TrailSpot[] = []
-  private echo?: Phaser.GameObjects.BitmapText
   private padPause = false
   private padQuit = false
-  private prompts: Record<'move' | 'attack' | 'dodge', Phaser.GameObjects.Container> | null = null
-  private bossBar?: Phaser.GameObjects.Rectangle
   private pause = createPauseController((e) => this.onPauseEvent(e))
-  private overlay?: Phaser.GameObjects.Container
   constructor() { super('Run') }
 
   create() {
     this.pause = createPauseController((e) => this.onPauseEvent(e))
-    Object.assign(this, { activeMs: 0, spearCount: 0, floor: 0, roomIndex: 0, projectiles: [], pickups: [], hearts: [], colliders: [], ended: false, boss: undefined, bossBar: undefined, frozenUntil: 0, prompts: null, trail: [] })
+    Object.assign(this, { activeMs: 0, spearCount: 0, floor: 0, roomIndex: 0, projectiles: [], pickups: [], colliders: [], ended: false, boss: undefined, frozenUntil: 0, trail: [] })
+    resetHud(TUNING.player.hearts)
+    fitArena(this)
+    this.scene.launch('Hud')
+    this.events.once('shutdown', () => this.scene.stop('Hud'))
     // A restarted scene must not touch the previous run's room: its layer died with the old scene.
     this.room = undefined
     this.events.once('shutdown', () => { this.room?.destroy(); this.room = undefined })
@@ -63,9 +60,6 @@ export class RunScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, GAME_WIDTH, 176)
     this.player = new Player(this, ROOM_ENTRY.x, ROOM_ENTRY.y)
     this.player.setDepth(5)
-    this.meter = new RentalMeter(this)
-    for (let i = 0; i < TUNING.player.hearts; i++) this.hearts.push(this.add.image(8 + i * 9, 8, 'heart-hud', 0).setDepth(100))
-    this.label = pixelText(this, GAME_WIDTH - 4, 5, '', { align: 'right' }).setDepth(100)
     this.player.onAttack.on('swing', (origin: Phaser.Math.Vector2, facing: Phaser.Math.Vector2, damage: number, w: Weapon) => this.swing(origin, facing, damage, w))
     const onDodge = () => {
       sfx(this, 'dodge')
@@ -82,7 +76,6 @@ export class RunScene extends Phaser.Scene {
     this.events.once('shutdown', () => { gameEvents.off('boss:phase3', onPhase3); stopMusic() })
     playMusic(this, 'music-dungeon')
     this.enterRoom()
-    this.showPrompts()
 
     const kb = this.input.keyboard!
     kb.on('keydown-ESC', () => !this.ended && this.pause.toggle())
@@ -105,7 +98,7 @@ export class RunScene extends Phaser.Scene {
     for (const p of this.projectiles) p.sprite.destroy()
     for (const p of this.pickups) p.sprite.destroy()
     for (const t of this.trail) t.sprite.destroy()
-    this.echo?.destroy()
+    hud.echo = ''
     this.trail = []
     this.projectiles = []
     this.pickups = []
@@ -114,11 +107,11 @@ export class RunScene extends Phaser.Scene {
     this.room = room
     this.colliders.push(this.physics.add.collider(this.player, room.layer))
     this.player.setPosition(ROOM_ENTRY.x, ROOM_ENTRY.y)
-    this.label.setText(bossHall ? 'Vault Warden' : `${floor.name} ${this.roomIndex + 1}/${floor.rooms.length}`)
+    hud.room = bossHall ? 'Vault Warden' : `${floor.name} ${this.roomIndex + 1}/${floor.rooms.length}`
     this.cameras.main.fadeIn(250)
     if (this.floor + this.roomIndex > 0 || bossHall) sfx(this, 'door-lock', 0.7)
     if (bossHall) return
-    if (this.roomIndex === 0) this.banner(`Floor ${this.floor + 1}: ${floor.name}`)
+    if (this.roomIndex === 0) hud.banner = `Floor ${this.floor + 1}: ${floor.name}`
     this.room!.spawnWave(this.playerPos)
   }
 
@@ -126,9 +119,8 @@ export class RunScene extends Phaser.Scene {
     this.enterRoom(true)
     this.boss = new VaultWarden(this, 240, 88)
     this.colliders.push(this.physics.add.collider(this.boss, this.room!.layer))
-    this.add.rectangle(GAME_WIDTH / 2, 172, 122, 6, 0x0b0a0f).setDepth(100)
-    this.bossBar = this.add.rectangle(GAME_WIDTH / 2 - 60, 172, 120, 4, 0xd94a4a).setOrigin(0, 0.5).setDepth(101)
-    this.banner('The Vault Warden')
+    hud.boss = 1
+    hud.banner = 'The Vault Warden'
     playMusic(this, 'music-boss')
   }
 
@@ -144,23 +136,11 @@ export class RunScene extends Phaser.Scene {
         this.spawnProjectile(b.x, b.y, new Phaser.Math.Vector2(Math.cos(a), Math.sin(a)), 55, 1, 'warden-orb')
       }
     }
-    this.bossBar?.setSize((120 * b.hp) / b.maxHp, 4)
+    hud.boss = b.hp / b.maxHp
   }
 
-  /** Room-1 key prompts (F-03): each disappears once used, unless the player asked to always show them. */
-  private showPrompts() {
-    const row = (x: number, keys: string[], label: string) => this.add.container(x, 160, [
-      ...keys.map((k, i) => this.add.image(i * 17, 0, 'keycaps', `${k}-up`)),
-      pixelText(this, keys.length * 17 - 6, -4, label),
-    ]).setDepth(90)
-    this.prompts = { move: row(28, ['w', 'a', 's', 'd'], 'move'), attack: row(150, ['j'], 'attack'), dodge: row(228, ['k'], 'dodge') }
-  }
-
-  private usedPrompt(which: 'move' | 'attack' | 'dodge') {
-    const p = this.prompts?.[which]
-    if (!p?.visible || getSettings().alwaysShowPrompts) return
-    this.tweens.add({ targets: p, alpha: 0, duration: 400, onComplete: () => p.setVisible(false) })
-  }
+  /** Room-1 key prompts (F-03) disappear once used; HudScene keeps them when the player asked to always show them. */
+  private usedPrompt(which: Prompt) { hud.prompts[which] = false }
 
   private dropFire() {
     const k = TUNING.gear.emberKeris
@@ -185,17 +165,12 @@ export class RunScene extends Phaser.Scene {
     const floor = this.plan.floors[this.floor]
     const next = floor.rooms[this.roomIndex + 1] ?? this.plan.floors[this.floor + 1]?.rooms[0]
     const text = next ? `${next.waves.flat().length} ahead` : 'boss ahead'
-    this.echo = pixelText(this, GAME_WIDTH - 20, 69, text, { color: 0xf2c14e, align: 'right' }).setDepth(90)
+    hud.echo = text
   }
 
   private hitStop(ms: number) {
     this.frozenUntil = Math.max(this.frozenUntil, this.time.now + ms)
     this.physics.pause()
-  }
-
-  private banner(text: string) {
-    const t = pixelText(this, GAME_WIDTH / 2, 53, text, { color: 0xf2c14e, scale: 2, align: 'center' }).setDepth(150)
-    this.tweens.add({ targets: t, alpha: 0, delay: 1200, duration: 600, onComplete: () => t.destroy() })
   }
 
   private nextRoom() {
@@ -218,7 +193,7 @@ export class RunScene extends Phaser.Scene {
     if (this.boss?.active && this.inArc(origin, facing, this.boss, w.range + 10)) {
       landed = true
       sfx(this, 'hit')
-      damageNumber(this, this.boss.x, this.boss.y - 10, damage)
+      damageNumber(this.scene.get('Hud'), this.boss.x, this.boss.y - 10, damage)
       if (this.boss.hit(damage) === 'killed') this.bossDefeated()
       else this.hitStop(HIT_STOP_MS.hit)
     }
@@ -238,7 +213,7 @@ export class RunScene extends Phaser.Scene {
       return false
     }
     puff(this, e.x, e.y, 'spark')
-    damageNumber(this, e.x, e.y, damage)
+    damageNumber(this.scene.get('Hud'), e.x, e.y, damage)
     if (r === 'killed') {
       puff(this, e.x, e.y, 'soul-wisp')
       e.destroy()
@@ -260,7 +235,7 @@ export class RunScene extends Phaser.Scene {
     sfx(this, 'kill')
     for (const e of this.room!.enemies) e.destroy()
     this.time.timeScale = 0.4 // short victory slow-mo
-    this.time.delayedCall(500, () => { this.time.timeScale = 1; b.destroy(); this.bossBar?.destroy(); this.endRun('victory') })
+    this.time.delayedCall(500, () => { this.time.timeScale = 1; b.destroy(); hud.boss = null; this.endRun('victory') })
   }
 
   private inArc(origin: Phaser.Math.Vector2, facing: Phaser.Math.Vector2, e: { x: number; y: number }, range: number) {
@@ -367,10 +342,6 @@ export class RunScene extends Phaser.Scene {
     if (this.room!.cleared && this.player.x > GAME_WIDTH - 12) this.nextRoom()
   }
 
-  private updateHearts() {
-    this.hearts.forEach((h, i) => h.setFrame(this.player.hearts >= (i + 1) * 2 ? 0 : this.player.hearts === i * 2 + 1 ? 1 : 2))
-  }
-
   private endRun(result: RunOutcome['result']) {
     if (this.ended) return
     this.ended = true
@@ -383,20 +354,14 @@ export class RunScene extends Phaser.Scene {
   }
 
   private onPauseEvent(e: 'pause' | 'resume' | 'run:end') {
-    if (e === 'run:end') { this.overlay?.destroy(); this.endRun('quit'); return }
+    hud.paused = e === 'pause'
+    if (e === 'run:end') { this.endRun('quit'); return }
     gameEvents.emit(e)
     if (e === 'pause') {
       this.physics.pause()
       this.tweens.pauseAll()
       this.anims.pauseAll()
-      this.overlay = this.add.container(0, 0, [
-        this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x14121a, 0.8),
-        pixelText(this, GAME_WIDTH / 2, 63, 'PAUSED', { scale: 2, align: 'center' }),
-        pixelText(this, GAME_WIDTH / 2, 97, 'Esc/P/Start: resume    Q/Back: quit run', { color: 0xa79f8f, align: 'center' }),
-      ]).setDepth(200)
     } else {
-      this.overlay?.destroy()
-      this.overlay = undefined
       if (this.time.now >= this.frozenUntil) this.physics.resume() // otherwise update() resumes it when the hit-stop ends
       this.tweens.resumeAll()
       this.anims.resumeAll()
@@ -420,12 +385,12 @@ export class RunScene extends Phaser.Scene {
     gameEvents.emit('frame', delta, playing)
     if (!playing) return
     this.activeMs += Math.min(delta, TUNING.rental.maxDeltaMs)
-    this.meter.update(this.activeMs, time)
+    hud.activeMs = this.activeMs
     if (time < this.frozenUntil) return // hit-stop
     if (this.physics.world.isPaused) this.physics.resume()
     if (this.player.body.velocity.lengthSq() > 0) this.usedPrompt('move')
     this.player.update(time)
     this.updateCombat(time)
-    this.updateHearts()
+    hud.halfHearts = this.player.hearts
   }
 }

@@ -1,23 +1,32 @@
 import Phaser from 'phaser'
-import { computeScale, GAME_HEIGHT, GAME_WIDTH } from './scale'
+import { HudScene } from './hud/HudScene'
 import { BootScene } from './scenes/BootScene'
 import { RunScene } from './scenes/RunScene'
 import { TitleScene } from './scenes/TitleScene'
+import { computeView, view } from './view'
 
 export function createGame(parent: HTMLElement): { game: Phaser.Game; dispose: () => void } {
+  const measure = () => Object.assign(view, computeView(innerWidth, innerHeight, devicePixelRatio))
+  measure()
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
-    width: GAME_WIDTH,
-    height: GAME_HEIGHT,
+    width: view.width,
+    height: view.height,
     backgroundColor: '#14121A',
     pixelArt: true,
     roundPixels: true,
     physics: { default: 'arcade', arcade: { debug: false } },
-    scale: { mode: Phaser.Scale.NONE, zoom: computeScale(innerWidth, innerHeight, devicePixelRatio) },
-    scene: [BootScene, TitleScene, RunScene],
+    scale: { mode: Phaser.Scale.NONE, zoom: view.zoom },
+    scene: [BootScene, TitleScene, RunScene, HudScene],
   })
-  const onResize = () => game.scale.setZoom(computeScale(innerWidth, innerHeight, devicePixelRatio))
+  const onResize = () => {
+    measure()
+    game.scale.setZoom(view.zoom)
+    game.scale.resize(view.width, view.height)
+    // Resizing clears the canvas; a sleeping game (menu open) must draw its backdrop again.
+    if (!game.loop.running) { game.loop.wake(); setTimeout(() => { if (document.querySelector('.overlay')) game.loop.sleep() }, 200) }
+  }
   const noMenu = (e: Event) => e.preventDefault()
   addEventListener('resize', onResize)
   parent.addEventListener('contextmenu', noMenu)
