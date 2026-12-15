@@ -25,6 +25,7 @@ export function App() {
   const host = useRef<HTMLDivElement>(null)
   const game = useRef<Phaser.Game | null>(null)
   const [screen, setScreen] = useState<Screen>('title')
+  const [ready, setReady] = useState(false)
   const [after, setAfter] = useState<Screen>('armory')
   const [session, setSession] = useState<FiberSession | null>(null)
   const [listing, setListing] = useState<Listing | null>(null)
@@ -48,11 +49,13 @@ export function App() {
     }
     const onFrame = (delta: number, playing: boolean) => { void runtime.current?.frame(delta, playing) }
     const onRoom = () => runtime.current?.onRoomCleared()
+    const onReady = () => setReady(true)
+    gameEvents.on('title:ready', onReady)
     gameEvents.on('run:start', onStart)
     gameEvents.on('run:end', onEnd)
     gameEvents.on('frame', onFrame)
     gameEvents.on('room:cleared', onRoom)
-    return () => { gameEvents.off('run:start', onStart); gameEvents.off('run:end', onEnd); gameEvents.off('frame', onFrame); gameEvents.off('room:cleared', onRoom); dispose() }
+    return () => { gameEvents.off('title:ready', onReady); gameEvents.off('run:start', onStart); gameEvents.off('run:end', onEnd); gameEvents.off('frame', onFrame); gameEvents.off('room:cleared', onRoom); dispose() }
   }, [])
 
   const run = () => { if (game.current) startRun(game.current.scene) }
@@ -79,7 +82,8 @@ export function App() {
   const onReady = useCallback((s: FiberSession) => { setSession(s); setScreen(after) }, [after])
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && screen !== 'run' && screen !== 'title') setScreen('title') }
+    // Not while minute 1 is being paid: the run would start over whatever screen comes next. "Play without gear" is the way out.
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && screen !== 'run' && screen !== 'title' && screen !== 'starting') setScreen('title') }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   }, [screen])
@@ -87,7 +91,9 @@ export function App() {
   return (
     <>
       <div id="game" ref={host} />
-      {screen === 'title' && (
+      {/* The menu waits for the assets: starting a run before they are loaded breaks the scene until a reload. */}
+      {screen === 'title' && !ready && <p className="title-menu">Loading...</p>}
+      {screen === 'title' && ready && (
         <nav className="title-menu" aria-label="Main menu">
           <Button onClick={play} autoFocus>Play</Button>
           <Button variant="secondary" onClick={() => setScreen('armory')}>Armory</Button>

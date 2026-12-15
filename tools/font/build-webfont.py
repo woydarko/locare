@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib.tables import otTables as ot
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "apps/web/src/game/pixel-font.ts"
@@ -70,6 +71,10 @@ fb.setupHorizontalHeader(ascent=9 * PX, descent=-2 * PX)
 fb.setupNameTable({"familyName": "Locare Pixel", "styleName": "Regular"})
 fb.setupOS2(sTypoAscender=9 * PX, sTypoDescender=-2 * PX, usWinAscent=9 * PX, usWinDescent=2 * PX, sCapHeight=7 * PX, sxHeight=5 * PX)
 fb.setupPost()
+# Colour layers in the plain text colour. Chrome on Windows draws colour glyphs as shapes, without the ClearType
+# filter that puts a grey column beside every stem. Browsers without COLRv1 use the normal outlines.
+fb.setupCOLR({n: {"Format": ot.PaintFormat.PaintGlyph, "Paint": {"Format": ot.PaintFormat.PaintSolid, "PaletteIndex": 0xFFFF, "Alpha": 1}, "Glyph": n} for n in order if outlines[n].numberOfContours > 0}, version=1)
+fb.setupCPAL([[(1, 1, 1, 1)]])
 fb.font["head"].created = fb.font["head"].modified = 0  # same bytes on every run
 fb.font.recalcTimestamp = False
 fb.font.flavor = "woff2"

@@ -57,6 +57,8 @@ export class RunScene extends Phaser.Scene {
     // A restarted scene must not touch the previous run's room: its layer died with the old scene.
     this.room = undefined
     this.events.once('shutdown', () => { this.room?.destroy(); this.room = undefined })
+    // Player keys are captured for the whole page; release them or Space and arrows stay dead in the menus.
+    this.events.once('shutdown', () => this.input.keyboard?.clearCaptures())
     this.plan = buildRun(Date.now() >>> 0)
     this.physics.world.setBounds(0, 0, GAME_WIDTH, 176)
     this.player = new Player(this, ROOM_ENTRY.x, ROOM_ENTRY.y)
