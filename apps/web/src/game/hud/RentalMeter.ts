@@ -5,6 +5,7 @@ import { pixelText } from '../pixel-font'
 import { rentalState } from '../rental-state'
 import { GAME_HEIGHT } from '../scale'
 import { TUNING } from '../tuning'
+import { view } from '../view'
 
 const Y = GAME_HEIGHT + 7
 const TEXT_X = 22
@@ -22,7 +23,7 @@ export class RentalMeter {
   constructor(private scene: Phaser.Scene) {
     this.ring = scene.add.graphics()
     this.label = pixelText(scene, TEXT_X, Y - 3, '')
-    this.status = pixelText(scene, TEXT_X, Y - 3, '', { color: 0xf2c14e }).setMaxWidth(206)
+    this.status = pixelText(scene, TEXT_X, Y - 3, '', { color: 0xf2c14e })
     if (rentalState.gearId && scene.textures.exists(`gear-${rentalState.gearId}`)) this.icon = scene.add.image(9, Y, `gear-${rentalState.gearId}`)
   }
 
@@ -36,8 +37,9 @@ export class RentalMeter {
     this.label.setText(`${rentalState.minutesPaid} min paid  ${formatAsset(rentalState.asset, rentalState.spent)}`)
     const status = rentalState.message ?? (rentalState.pending ? 'payment pending' : rentalState.fading ? 'rental ending' : '')
     this.talking = status !== ''
-    // Long messages wrap to two lines inside the bar.
-    this.status.setText(status).setPosition(this.label.x + this.label.width + 8, rentalState.message ? Y - 8 : Y - 3)
+    // A long message in a narrow window wraps to two lines inside the bar.
+    this.status.setMaxWidth(view.right - this.label.x - this.label.width - 12).setText(status)
+    this.status.setPosition(this.label.x + this.label.width + 8, this.status.height > 14 ? Y - 8 : Y - 3)
     this.icon?.setAlpha(rentalState.active ? 1 : 0.4)
     if (rentalState.minutesPaid > this.lastMinutes) {
       this.lastMinutes = rentalState.minutesPaid

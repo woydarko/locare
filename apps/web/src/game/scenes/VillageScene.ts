@@ -122,6 +122,7 @@ export class VillageScene extends Phaser.Scene {
         ;(document.activeElement as HTMLElement | null)?.blur() // walking leaves the quick menu, so Enter talks again
       } else if (e.repeat) return
       else if (e.code === 'KeyK') this.wantRoll = true
+      else if (e.code === 'Escape') this.speech = null // walk away before the screen opens
       // Enter and Space belong to a focused button of the quick menu.
       else if (e.code === 'KeyE' || ((e.code === 'Enter' || e.code === 'Space') && !(e.target as Element).closest?.('button, a, input, select'))) this.act(e.code === 'Space')
     }

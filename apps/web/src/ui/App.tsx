@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type Phaser from 'phaser'
 import { createGame } from '../game/GameRoot'
 import { gameEvents } from '../game/events'
+import { firstPad, readPad } from '../game/logic/gamepad'
 import { startRun } from '../game/start-run'
 import { Button } from './components/Button'
 import { Onboarding } from './onboarding/Onboarding'
@@ -101,9 +102,18 @@ export function App() {
 
   useEffect(() => {
     // Not while minute 1 is being paid: the run would start over whatever screen comes next. "Play without gear" is the way out.
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && screen !== 'run' && screen !== 'title' && screen !== 'starting') setScreen('title') }
+    if (screen === 'run' || screen === 'title' || screen === 'starting') return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setScreen('title') }
+    // Button B on a gamepad closes the panel too. It must go down while the panel is open.
+    let held = true
+    const pad = setInterval(() => {
+      const raw = firstPad()
+      const b = raw !== null && readPad(raw).held.skill
+      if (b && !held) setScreen('title')
+      held = b
+    }, 100)
     addEventListener('keydown', onKey)
-    return () => removeEventListener('keydown', onKey)
+    return () => { removeEventListener('keydown', onKey); clearInterval(pad) }
   }, [screen])
 
   return (

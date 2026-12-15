@@ -35,9 +35,9 @@ export const TILE = 16
 export const COLS = VILLAGE[0].length
 export const ROWS = VILLAGE.length
 export const WORLD = { width: COLS * TILE, height: ROWS * TILE }
-/** Feet positions. After a run the player wakes up in front of the gate. */
+/** Feet positions. After a run the player wakes up before the gate, out of reach of the gatekeeper: a stray key press must not start a new run. */
 export const SPAWN = { x: 320, y: 182 }
-export const WAKE = { x: 320, y: 148 }
+export const WAKE = { x: 320, y: 174 }
 
 const WALKABLE = '.,#=B'
 /** What lies under a thing when it is not grass. */

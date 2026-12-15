@@ -48,7 +48,7 @@ export class VillageUi extends Phaser.Scene {
       this.logo?.setPosition(view.width >> 1, 6)
       this.mark.setPosition(6, 6)
       // On a small window the quick menu needs the bottom row.
-      this.hint?.setPosition(view.width >> 1, view.height - (view.width * view.zoom > 900 ? 6 : Math.ceil(64 / view.zoom)))
+      this.hint?.setPosition(view.width >> 1, view.height - (view.width * view.zoom > 1150 ? 6 : Math.ceil(64 / view.zoom)))
     }
     place()
     this.scale.on('resize', place)

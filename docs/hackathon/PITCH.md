@@ -167,7 +167,7 @@ The organizers list nine criteria with no weights.
 | Functional completeness | Golden path on testnet: onboarding, Armory, rental, per-minute payment, summary with proofs |
 | User flow and experience | Free run first; 3 floors and a boss; no payment prompt during a fight |
 | Relevance to Fiber Network and CKB | A Fiber node in every browser, per-minute payments through Bottle, Spore DOB gear |
-| Technical soundness | Spikes before build, payment proofs, on-chain ownership checks, 194 passing tests (24 shared, 168 web, 2 mint) |
+| Technical soundness | Spikes before build, payment proofs, on-chain ownership checks, 210 passing tests (24 shared, 184 web, 2 mint) |
 | User friendliness | No wallet to play, budget cap shown before paying, plain failure messages |
 | Market viability | Problem, market and business model above, including the gaps |
 | Documentation quality | PRD, GDD, architecture, security, testing and deployment evidence in `docs/` |

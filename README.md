@@ -6,13 +6,13 @@ Locare is a 2D pixel-art dungeon game for desktop browsers, built for "Show Me t
 
 Live: https://locare-2mm.pages.dev
 
-![Title screen](docs/media/title.png)
+![The village that is the main menu](docs/media/title.png)
 
-*Title screen.*
+*The main menu is a village: the gatekeeper starts a run, the blacksmith opens the Armory, the merchant opens My Stall, the tinker opens Settings.*
 
-![A free run with the base kit, Cellar room 1 of 5](docs/media/run.png)
+![A free run with the base kit, Reliquary room 2 of 5](docs/media/run.png)
 
-*A free run with the base kit (no rental), Cellar room 1 of 5.*
+*A free run with the base kit (no rental), third floor.*
 
 ![Armory listing Ember Keris and Storm Spear, both Closed](docs/media/armory.png)
 
@@ -106,7 +106,7 @@ pnpm -F web exec wrangler pages dev dist --binding API_KEY_PEPPER=local-dev-pepp
 Tests and type check:
 
 ```bash
-pnpm -r test            # 2026-12-15: shared 24/24, web 168/168, tools/mint 2/2
+pnpm -r test            # 2026-12-15: shared 24/24, web 184/184, tools/mint 2/2
 pnpm -F web typecheck
 ```
 
