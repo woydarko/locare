@@ -41,13 +41,13 @@ All visual and audio assets under `apps/web/public/assets/` follow CC0 1.0 Unive
 | --- | --- | --- |
 | `gear/ember-keris.png` | Drawn by agy (Gemini) for Locare on `Locare-32`, redrawn 2026-12-15 | Original project asset (CC0-1.0 compatible) |
 | `gear/ember-keris@4x.png` | Nearest-neighbor 4x upscale of `gear/ember-keris.png` | CC0-1.0 |
-| `gear/storm-spear.png` | Drawn by agy (Gemini) for Locare on `Locare-32`, redrawn 2026-12-15 | Original project asset (CC0-1.0 compatible) |
+| `gear/storm-spear.png` | Drawn by Claude for Locare on `Locare-32`, redrawn 2026-12-15 | Original project asset (CC0-1.0 compatible) |
 | `gear/storm-spear@4x.png` | Nearest-neighbor 4x upscale of `gear/storm-spear.png` | CC0-1.0 |
 | `gear/rattan-ward.png` | Drawn by agy (Gemini) for Locare on `Locare-32`, redrawn 2026-12-15 | Original project asset (CC0-1.0 compatible) |
 | `gear/rattan-ward@4x.png` | Nearest-neighbor 4x upscale of `gear/rattan-ward.png` | CC0-1.0 |
 | `gear/vault-blade.png` | Drawn by agy (Gemini) for Locare on `Locare-32`, redrawn 2026-12-15 | Original project asset (CC0-1.0 compatible) |
 | `gear/vault-blade@4x.png` | Nearest-neighbor 4x upscale of `gear/vault-blade.png` | CC0-1.0 |
-| `gear/wind-sandals.png` | Drawn by agy (Gemini) for Locare on `Locare-32`, redrawn 2026-12-15 | Original project asset (CC0-1.0 compatible) |
+| `gear/wind-sandals.png` | Drawn by Claude for Locare on `Locare-32`, redrawn 2026-12-15 | Original project asset (CC0-1.0 compatible) |
 | `gear/wind-sandals@4x.png` | Nearest-neighbor 4x upscale of `gear/wind-sandals.png` | CC0-1.0 |
 | `gear/lantern-of-echoes.png` | Drawn by agy (Gemini) for Locare on `Locare-32`, redrawn 2026-12-15 | Original project asset (CC0-1.0 compatible) |
 | `gear/lantern-of-echoes@4x.png` | Nearest-neighbor 4x upscale of `gear/lantern-of-echoes.png` | CC0-1.0 |
