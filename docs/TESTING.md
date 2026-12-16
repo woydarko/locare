@@ -97,4 +97,6 @@ Before the demo: the golden path (PRD F-04 -> F-05 -> F-06/F-07 -> F-09 -> F-10)
 
 - 2026-12-17 01:40 +0700 Pixel panels and village talk order live (`ac953803`): web 207/207, typecheck and build Passed; T3 review APPROVE, both minors fixed. Live: Armory to receipt with the new panels, minute 1 paid in 6.0 s, two clicks on Start run in the same tick made TWO rentals and two payments (found in D1). Fixed in the shared Button (`run-once.ts`): replayed locally, 3 clicks made 3 rentals before and 1 after. A deploy broke the open demo stall page (old page asked for a removed chunk); pages now reload themselves once, replayed locally. Not run: cWBTC in the new panels, Firefox and Safari, a real gamepad, a full human run to victory.
 
+- 2026-12-17 05:55 +0700 Village music (`music-village`, ElevenLabs, gitignored like the sound effects): web 214/214, typecheck and build Passed. Traced in headless Chrome: plays with the night ambience at 0.30, drops to 0.19 while a panel is open and goes on from the same place, fades to the dungeon track, returns after the run summary. Not run: listening test by a person; the wait for the first click has only a unit test.
+
 Record each execution here: date, command, result, failures, untested limitations. Keep Not run distinct from Passed.
