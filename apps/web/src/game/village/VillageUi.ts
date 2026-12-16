@@ -10,7 +10,7 @@ const INK = 0x221f2b
 const NIGHT = 0x14121a
 const SEEN = 'locare-village-seen'
 const COIN = { x: 25, y: 1, size: 27 } // where the coin sits in logo-locare.png
-const HINT = 'WASD to walk, E to talk'
+const HINT = 'WASD to walk, E to interact'
 
 /** Set once per page load: coming back from a run must not show the big logo again. */
 let introDone = false
