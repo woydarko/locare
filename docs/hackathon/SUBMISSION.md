@@ -274,7 +274,7 @@ Source: `docs/TESTING.md` (Results) and `docs/hackathon/DEPLOYMENTS.md`, as of 2
 - Rentals are shared: several players can rent one item at the same time.
 - Gear effects are enforced in the client.
 
-Automated tests on 2026-12-15: 24 shared and 206 web tests passed; typecheck and build passed.
+Automated tests on 2026-12-15: 24 shared and 207 web tests passed; typecheck and build passed.
 
 ## Criteria map
 
@@ -285,7 +285,7 @@ Nine criteria, no weights published.
 | Functional completeness | Onboarding to paid minute to receipt, on testnet | Sections 6, working list |
 | User flow and experience | Free run first, budget cap, gear is not cut off instantly on a failed payment | Sections 1, 4, 6 |
 | Relevance to Fiber Network and CKB | Node per browser, invoice per minute through Bottle, Spore gear | Section 6 |
-| Technical soundness | Payment proofs, ownership checks, 232 tests, stated trust limits | Section 6 |
+| Technical soundness | Payment proofs, ownership checks, 233 tests, stated trust limits | Section 6 |
 | User friendliness | No wallet to play, staged onboarding, plain failure messages | Section 4 |
 | Market viability | Sources, hypothesis, test plan, stated gaps | Section 2 |
 | Documentation quality | PRD, GDD, architecture, security, testing, deployments in `docs/` | Repo |

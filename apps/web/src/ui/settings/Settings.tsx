@@ -42,8 +42,8 @@ export function Settings({ session, onClose }: { session?: FiberSession | null; 
               <option value="off">Off</option>
             </Select>
           </label>
-          <label className="screen-row">Screen flashes <input className="lever" type="checkbox" checked={s.flashes} onChange={(e) => set({ flashes: e.target.checked })} /></label>
-          <label className="screen-row">Always show key prompts <input className="lever" type="checkbox" checked={s.alwaysShowPrompts} onChange={(e) => set({ alwaysShowPrompts: e.target.checked })} /></label>
+          <label className="screen-row">Screen flashes <span className="switch">{s.flashes ? 'On' : 'Off'} <input className="lever" type="checkbox" checked={s.flashes} onChange={(e) => set({ flashes: e.target.checked })} /></span></label>
+          <label className="screen-row">Always show key prompts <span className="switch">{s.alwaysShowPrompts ? 'On' : 'Off'} <input className="lever" type="checkbox" checked={s.alwaysShowPrompts} onChange={(e) => set({ alwaysShowPrompts: e.target.checked })} /></span></label>
         </section>
         <section className="inset bench-wide" aria-label="Controls">
           <h3 className="heading">Controls</h3>

@@ -136,6 +136,8 @@ input.field::-webkit-inner-spin-button { appearance: none; }
   .select option:checked { color: var(--color-primary); }
 }
 .lever { --art: url('/assets/ui/kit/check-off.png'); appearance: none; margin: 0; flex: none; cursor: pointer; width: calc(14 * var(--px)); height: calc(14 * var(--px)); padding: calc(4 * var(--px)); }
+.switch { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
+.switch:has(:checked) { color: var(--color-primary); }
 .lever:checked { --art: url('/assets/ui/kit/check-on.png'); background-color: var(--color-primary); }
 
 .slider { position: relative; display: grid; align-items: center; height: calc(16 * var(--px)); min-width: 0; }
@@ -277,6 +279,13 @@ input.field::-webkit-inner-spin-button { appearance: none; }
 .ledger li > :last-child { text-align: right; }
 @keyframes ink-in { from { opacity: 0; } }
 @container (min-width: 52em) { .counter:has(.ledger) { grid-template-columns: minmax(0, 1fr) 22.6em; } }
+/* Stacked: the newest payments come right under the figures, or they end up below the fold. */
+@container (max-width: 51.99em) {
+  .counter:has(.ledger) > div { display: contents; }
+  .counter:has(.ledger) > div > :not(.figures) { order: 2; }
+  .ledger { order: 1; align-self: auto; }
+  .ledger li:nth-child(n + 5) { display: none; }
+}
 
 /* ---- Run summary: the receipt ---- */
 .receipt { width: round(down, min(38em, 100%), calc(2 * var(--px))); max-height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-4); animation: drop-in var(--motion-base) steps(4); }
