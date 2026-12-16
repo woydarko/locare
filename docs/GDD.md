@@ -22,6 +22,7 @@ Village (main menu) -> (optional) Armory: rent gear + set budget
       -> Run: Floor 1 (4-5 rooms) -> Floor 2 (5 rooms) -> Floor 3 (5-6 rooms) -> Boss
       -> Summary (score, time, receipt) -> Play again / Armory
 ```
+- **Village**: every person is a menu entry: gatekeeper (Play), blacksmith (Armory), merchant (My Stall), tinker (Settings). Interacting opens the screen at once, with no dialogue first. The person says one short line with voice when that screen closes; the line never blocks the player. After a run the player wakes at the gate and the gatekeeper comments on the victory, death or early exit once the summary is closed. Screens opened from the quick menu close in silence. Villagers, the cat and the notice board have no screen and answer right away.
 - **Moment to moment (seconds)**: move, read telegraph, dodge, strike, chain kills.
 - **Room (20-40 s)**: doors lock, enemies spawn in 1-2 waves, room cleared, doors open, small heal chance.
 - **Run (3-5 min)**: escalate enemy mix per floor, boss at the end. Personal best time and score saved locally.
@@ -34,7 +35,7 @@ Village (main menu) -> (optional) Armory: rent gear + set budget
 | Attack | J or Left mouse | X / Square |
 | Dodge-roll | K or Space | A / Cross |
 | Gear skill (if gear has one) | L or Right mouse | B / Circle |
-| Interact / confirm (village: talk; Space too when somebody is near) | E / Enter, or click | A |
+| Interact / confirm (village: opens the person's screen at once; Space too when somebody is near) | E / Enter, or click | A |
 | Pause | Esc / P | Start |
 Attack direction: last movement direction (keyboard) or mouse direction if the mouse moved in the last second. Inputs buffer for 120 ms (*tune*) so an attack pressed during a dodge fires when the dodge ends.
 

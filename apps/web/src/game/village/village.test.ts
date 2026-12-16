@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import sheet from '../../../public/assets/village/tiles.json'
 import { textWidth } from '../pixel-font'
 import { TUNING } from '../tuning'
-import { CAST, wrap } from './cast'
+import { AFTER, CAST, linesFor, wrap } from './cast'
 import { border, COLS, find, SOLID, SPAWN, tileName, VILLAGE, WAKE } from './map'
 import { blocked, findPath, moveFeet } from './walk'
 
@@ -56,12 +56,25 @@ describe('walking', () => {
 })
 
 it('wraps speech at spaces', () => {
-  for (const who of CAST) for (const line of who.lines) {
+  for (const line of [...CAST.flatMap((who) => who.lines ?? []), ...Object.values(AFTER).flat()]) {
     const rows = wrap(line, 130)
     expect(rows.join(' ')).toBe(line)
     expect(rows.length).toBeLessThanOrEqual(3)
     for (const r of rows) expect(textWidth(r)).toBeLessThanOrEqual(130)
   }
+})
+
+it('picks the lines that fit what just happened', () => {
+  const who = (id: string) => CAST.find((p) => p.id === id)!
+  expect(linesFor(who('tinker'))).toBe(AFTER.settings)
+  expect(linesFor(who('blacksmith'), 'death')).toBe(AFTER.armory) // an old run result never leaks into other people
+  expect(linesFor(who('merchant'))).toBe(AFTER.stall)
+  for (const r of ['victory', 'death', 'quit'] as const) expect(linesFor(who('gatekeeper'), r)).toBe(AFTER[r])
+  expect(linesFor(who('gatekeeper'))).toEqual([]) // no run yet: nothing to say
+  expect(linesFor(who('cat'))).toContain('Mrow.')
+  const all = Object.values(AFTER)
+  for (const lines of all) expect(lines).toHaveLength(3)
+  expect(new Set(all.flat()).size).toBe(18)
 })
 
 it('only uses tiles that exist', () => {

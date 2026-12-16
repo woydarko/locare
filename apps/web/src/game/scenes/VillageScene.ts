@@ -8,15 +8,15 @@ import { firstPad, padEdges, readPad, type PadState } from '../logic/gamepad'
 import { TUNING } from '../tuning'
 import { view } from '../view'
 import { animate, art } from '../village/art'
-import { CAST, type Person, type Target } from '../village/cast'
+import { CAST, linesFor, type Person, type Target } from '../village/cast'
 import { decorate } from '../village/decor'
 import { find, SOLID, SPAWN, WAKE, WORLD, type Spot } from '../village/map'
 import { findPath, moveFeet } from '../village/walk'
+import type { RunOutcome } from './RunScene'
 
 const REACH = 32 // px between feet to talk to somebody
 const DOOR = 22 // px to the middle of a building's front
-const GO_ON_MS = 1300 // a line stays this long, then its screen opens
-const CHAT_MS = 2600
+const CHAT_MS = 2500
 const MOVE: Record<string, [number, number]> = {
   KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
 }
@@ -41,7 +41,7 @@ export type Actor = {
 /** Main menu: a night village to walk through. People open Play, Armory, My Stall and Settings through the `village:open` event. */
 export class VillageScene extends Phaser.Scene {
   near: Actor | null = null
-  speech: { who: Actor; text: string; until: number } | null = null
+  speech: { who: Actor; text: string; until: number; leash: number } | null = null
   /** The player used the village at least once since the page loaded. */
   talked = false
   /** The player is moving or talking, so the intro can step aside. */
@@ -55,8 +55,13 @@ export class VillageScene extends Phaser.Scene {
   private roll = { until: 0, dir: new Phaser.Math.Vector2(), state: { lastDodgeMs: -Infinity, extraSpent: false } as DodgeState }
   private wantRoll = false
   private held = new Set<string>()
+  /** Keys that are down, also while a screen is open: only a fresh press may open something. */
+  private down = new Set<string>()
   private pad: PadState | null = null
   private lag = new Phaser.Math.Vector2()
+  /** Speaks when the open screen closes. Null when the quick menu opened it. */
+  private speaksNext: Actor | null = null
+  private hadMenu = false
   private asleep = false
   private opening?: Target
   private atPortal = false
@@ -77,8 +82,9 @@ export class VillageScene extends Phaser.Scene {
 
   create() {
     const back = this.registry.has('outcome') // set by RunScene: the player comes back from the dungeon
-    Object.assign(this, { near: null, speech: null, opening: undefined, way: [], goal: null, busy: false, wantRoll: false, atPortal: false, asleep: back, feet: { ...(back ? WAKE : SPAWN) } })
+    Object.assign(this, { near: null, speech: null, opening: undefined, speaksNext: null, hadMenu: false, way: [], goal: null, busy: false, wantRoll: false, atPortal: false, asleep: back, feet: { ...(back ? WAKE : SPAWN) } })
     this.held.clear()
+    this.down.clear()
     this.anims.resumeAll() // shared by all scenes, and still paused after quitting from the pause panel
     this.roll.until = 0
     this.facing.set(0, back ? 1 : -1)
@@ -88,6 +94,7 @@ export class VillageScene extends Phaser.Scene {
     this.hero = this.add.sprite(this.feet.x, this.feet.y, 'player').setOrigin(0.5, 1)
     if (back) this.hero.setFrame('death-1')
     this.actors = CAST.map((p) => this.cast(p, buildings))
+    if (back) this.speaksNext = this.gatekeeper
     for (const s of [this.hero, ...this.actors.filter((a) => a.person.id !== 'board').map((a) => a.sprite)]) air.shadow(s, s.height > 12 ? 'm' : 's', -1)
     // The player carries a faint light, so nobody gets lost in the dark.
     lights.everyFrame((add) => add({ x: this.feet.x, y: this.feet.y - 8, radius: 46, color: 0xffe0b0, intensity: 0.2, glow: 0, shadows: false }))
@@ -115,7 +122,7 @@ export class VillageScene extends Phaser.Scene {
     sprite.setDepth(spot.y)
     if (person.id !== 'board') animate(sprite, `npcs:${person.id}-idle`)
     return {
-      person, sprite, x: spot.x, y: spot.y, tall: sprite.height, next: Phaser.Math.Between(0, person.lines.length - 1), way: [], restUntil: Phaser.Math.Between(500, 3000),
+      person, sprite, x: spot.x, y: spot.y, tall: sprite.height, next: Phaser.Math.Between(0, 2), way: [], restUntil: Phaser.Math.Between(500, 3000),
       areas: house ? [sprite, house] : [sprite], door: house && { x: house.x, y: house.y + 8 },
     }
   }
@@ -123,18 +130,19 @@ export class VillageScene extends Phaser.Scene {
   private listen() {
     // Plain DOM events, not Phaser keys: Phaser queues presses while the game sleeps behind a menu and would replay them here.
     const down = (e: KeyboardEvent) => {
+      const fresh = !e.repeat && !this.down.has(e.code)
+      this.down.add(e.code)
       if (this.menuOpen || e.ctrlKey || e.metaKey || e.altKey) return
       if (MOVE[e.code]) {
         this.held.add(e.code)
         ;(document.activeElement as HTMLElement | null)?.blur() // walking leaves the quick menu, so Enter talks again
-      } else if (e.repeat) return
+      } else if (!fresh) return
       else if (e.code === 'KeyK') this.wantRoll = true
-      else if (e.code === 'Escape') this.speech = null // walk away before the screen opens
       // Enter and Space belong to a focused button of the quick menu.
       else if (e.code === 'KeyE' || ((e.code === 'Enter' || e.code === 'Space') && !(e.target as Element).closest?.('button, a, input, select'))) this.act(e.code === 'Space')
     }
-    const up = (e: KeyboardEvent) => this.held.delete(e.code)
-    const blur = () => this.held.clear()
+    const up = (e: KeyboardEvent) => { this.held.delete(e.code); this.down.delete(e.code) }
+    const blur = () => { this.held.clear(); this.down.clear() }
     addEventListener('keydown', down)
     addEventListener('keyup', up)
     addEventListener('blur', blur)
@@ -150,7 +158,7 @@ export class VillageScene extends Phaser.Scene {
       if (this.menuOpen) return
       ;(document.activeElement as HTMLElement | null)?.blur()
       const who = under(p)
-      if (who && who === (this.speech?.who ?? this.near)) return this.talk(who)
+      if (who && who === this.near) return this.talk(who)
       this.goal = who ?? null
       const to = who ? who.door && !who.sprite.getBounds().contains(p.x + cam.scrollX, p.y + cam.scrollY) ? who.door : who : { x: p.x + cam.scrollX, y: p.y + cam.scrollY + 2 }
       this.way = findPath(SOLID, this.feet, to)
@@ -165,26 +173,30 @@ export class VillageScene extends Phaser.Scene {
     else if (rollInstead) this.wantRoll = true
   }
 
-  /** First press: a short line. Second press, or a moment later: the screen. */
+  /** A screen opens at once. Somebody without one answers; a second press ends the answer. */
   private talk(who: Actor) {
-    const again = this.speech?.who === who
     this.talked = this.busy = true
     this.way = []
     this.goal = null
-    if (again) return who.person.open ? this.open(who) : void (this.speech = null)
-    const { lines, open } = who.person
-    sfx(this, VOICE[who.person.id] ?? 'interact')
-    this.speech = { who, text: lines[who.next++ % lines.length], until: this.time.now + (open ? GO_ON_MS : CHAT_MS) }
-    who.way = []
-    who.sprite.setFlipX(this.feet.x < who.x)
     this.facing.set(who.x - this.feet.x || this.facing.x, who.y - this.feet.y).normalize()
-    animate(who.sprite, `npcs:${who.person.id}-${this.anims.exists(`npcs:${who.person.id}-talk`) ? 'talk' : 'idle'}`)
+    const again = this.speech?.who === who
+    this.hush()
+    if (who.person.open) {
+      this.opening = who.person.open
+      this.speaksNext = who.person.open === 'play' ? null : who
+      sfx(this, 'ui-open')
+    } else if (!again) this.say(who)
   }
 
-  private open(who: Actor) {
+  private say(who: Actor) {
+    const lines = linesFor(who.person, (this.registry.get('outcome') as RunOutcome | undefined)?.result)
+    if (!lines.length) return
     this.hush()
-    this.opening = who.person.open
-    sfx(this, 'ui-open')
+    sfx(this, VOICE[who.person.id] ?? 'interact')
+    this.speech = { who, text: lines[who.next++ % lines.length], until: this.time.now + CHAT_MS, leash: Math.max(1.8, this.away(who) + 0.8) }
+    who.way = []
+    who.sprite.setFlipX(this.feet.x < who.x)
+    animate(who.sprite, `npcs:${who.person.id}-${this.anims.exists(`npcs:${who.person.id}-talk`) ? 'talk' : 'idle'}`)
   }
 
   private hush() {
@@ -201,13 +213,18 @@ export class VillageScene extends Phaser.Scene {
     const pressed = pad ? padEdges(this.pad?.held, pad.held) : null
     this.pad = pad
     if (this.menuOpen) {
+      this.hadMenu = true
       this.held.clear()
       this.way = []
-      this.speech = null
+      this.hush()
       this.wantRoll = false
     } else {
-      if (this.asleep) { this.asleep = false; this.restUp() }
-      if (pressed?.dodge) this.act(true)
+      if (this.hadMenu) { // the screen has just closed
+        if (this.asleep) { this.asleep = false; this.restUp() }
+        if (this.speaksNext) this.say(this.speaksNext)
+        this.speaksNext = null
+      } else if (pressed?.dodge) this.act(true) // a button held while the screen closed is not a fresh press
+      this.hadMenu = false
       this.move(time, dt)
       this.notice(time)
     }
@@ -259,8 +276,13 @@ export class VillageScene extends Phaser.Scene {
     this.hero.play(rolling ? 'player:roll' : moving ? 'player:walk' : 'player:idle', true)
   }
 
+  /** Distance to a person or their door; under 1 is close enough to interact. */
+  private away(a: Actor) {
+    return Math.min(Math.hypot(a.x - this.feet.x, a.y - this.feet.y) / REACH, a.door ? Math.hypot(a.door.x - this.feet.x, a.door.y - this.feet.y) / DOOR : Infinity)
+  }
+
   private notice(time: number) {
-    const away = (a: Actor) => Math.min(Math.hypot(a.x - this.feet.x, a.y - this.feet.y) / REACH, a.door ? Math.hypot(a.door.x - this.feet.x, a.door.y - this.feet.y) / DOOR : Infinity)
+    const away = (a: Actor) => this.away(a)
     const close = this.actors.filter((a) => away(a) < 1).sort((a, b) => Number(!a.person.open) - Number(!b.person.open) || away(a) - away(b))
     this.near = close[0] ?? null
     if (this.goal && (away(this.goal) < 0.8 || (!this.way.length && away(this.goal) < 1))) this.talk(this.goal)
@@ -271,12 +293,10 @@ export class VillageScene extends Phaser.Scene {
     // Walking into the portal is the same as asking for a run.
     const gate = this.gatekeeper
     const inPortal = Math.abs(this.feet.x - gate.door!.x) < 14 && this.feet.y < gate.door!.y - 1
-    if (inPortal && !this.atPortal && this.speech?.who !== gate) this.talk(gate)
+    if (inPortal && !this.atPortal) this.talk(gate)
     this.atPortal = inPortal
     const s = this.speech
-    if (!s) return
-    if (away(s.who) > 1.8) this.hush() // walked off: nothing opens behind the player's back
-    else if (time > s.until) { if (s.who.person.open) this.open(s.who); else this.hush() }
+    if (s && (away(s.who) > s.leash || time > s.until)) this.hush() // walked off, or said
   }
 
   /** Villagers and the cat stroll around their home, rest, and stop for a talk. */
