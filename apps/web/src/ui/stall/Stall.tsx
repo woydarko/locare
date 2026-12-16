@@ -142,13 +142,13 @@ export function Stall({ session, onClose }: { session: FiberSession; onClose: ()
           </div>
           {canReceive !== null && canReceive.cwbtc == null && (
             <div className="offer">
-              <Button variant="secondary" loading={cwStage !== null} onClick={() => void openCwbtc()}>Open cWBTC channel (10 cWBTC)</Button>
+              <Button variant="secondary" loading={cwStage !== null} onClick={openCwbtc}>Open cWBTC channel (10 cWBTC)</Button>
               <p className={cwStage ? 'waiting' : 'muted'}>{cwStage ? `Channel: ${cwStage}` : 'Optional: also accept testnet cWBTC. Needs 11 cWBTC and about 185 CKB on your address; 1 cWBTC goes to Bottle so renters can pay you.'}</p>
             </div>
           )}
           {canReceive?.cwbtc === 0n && (
             <div className="offer">
-              <Button variant="secondary" loading={cwStage !== null} onClick={() => void openCwbtc()}>Send 1 cWBTC to Bottle to receive cWBTC</Button>
+              <Button variant="secondary" loading={cwStage !== null} onClick={openCwbtc}>Send 1 cWBTC to Bottle to receive cWBTC</Button>
               <p className="muted">Bottle starts with 0 cWBTC on its side, so you cannot receive yet. This sends 1 testnet cWBTC to Bottle.</p>
             </div>
           )}

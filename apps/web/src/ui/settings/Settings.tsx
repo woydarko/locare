@@ -95,7 +95,7 @@ function CloseChannel({ session }: { session: FiberSession }) {
       {state === 'confirm' && (
         <>
           <p className="note">This closes your Bottle channel cooperatively. Your balance returns to your CKB address on chain within a few minutes. You cannot rent or earn until you open a new channel (reload the page).</p>
-          <div className="row"><Button onClick={() => void close()}>Close channel</Button><Button variant="secondary" onClick={() => setState('idle')}>Keep it open</Button></div>
+          <div className="row"><Button onClick={close}>Close channel</Button><Button variant="secondary" onClick={() => setState('idle')}>Keep it open</Button></div>
         </>
       )}
       {state === 'closing' && <p className="waiting">Closing with Bottle... this can take a few minutes.{chState ? ` Channel state: ${chState}.` : ''}</p>}
@@ -107,7 +107,7 @@ function CloseChannel({ session }: { session: FiberSession }) {
       {typeof state === 'object' && 'error' in state && (
         <>
           <p className="alert" role="alert">{state.error}{chState ? ` Last state: ${chState}.` : ''}</p>
-          {state.retryId && <Button variant="secondary" onClick={() => void recheck(state.retryId!)}>Check again</Button>}
+          {state.retryId && <Button variant="secondary" onClick={() => recheck(state.retryId!)}>Check again</Button>}
         </>
       )}
     </section>

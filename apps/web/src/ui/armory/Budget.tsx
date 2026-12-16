@@ -72,7 +72,7 @@ export function Budget({ listing, session, onStart, onClose }: { listing: Listin
         </div>
       </div>
       {cap === 0 && balance !== null && asset === 'cwbtc' && (
-        <div className="row"><Button variant="secondary" loading={opening !== null} onClick={() => void openCwbtc()}>Open cWBTC channel (10 cWBTC)</Button><span className={opening ? 'waiting' : 'muted'}>{opening ? `Channel: ${opening}` : 'This gear is priced in testnet cWBTC.'}</span></div>
+        <div className="row"><Button variant="secondary" loading={opening !== null} onClick={openCwbtc}>Open cWBTC channel (10 cWBTC)</Button><span className={opening ? 'waiting' : 'muted'}>{opening ? `Channel: ${opening}` : 'This gear is priced in testnet cWBTC.'}</span></div>
       )}
       {cap === 0 && balance !== null && asset === 'ckb' && <p className="alert">Not enough channel balance for one minute.</p>}
       {error && <p className="alert" role="alert">{error}</p>}

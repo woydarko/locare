@@ -106,7 +106,7 @@ pnpm -F web exec wrangler pages dev dist --binding API_KEY_PEPPER=local-dev-pepp
 Tests and type check:
 
 ```bash
-pnpm -r test            # 2026-12-15: shared 24/24, web 207/207, tools/mint 2/2
+pnpm -r test            # 2026-12-15: shared 24/24, web 209/209, tools/mint 2/2
 pnpm -F web typecheck
 ```
 
