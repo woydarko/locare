@@ -8,7 +8,7 @@ import { RentalMeter } from './RentalMeter'
 
 const TOP = -16 // hearts are 16 px and sit right above the arena wall
 const PROMPT_Y = GAME_HEIGHT + 7
-const PROMPTS: [Prompt, string[], number][] = [['move', ['w', 'a', 's', 'd'], 122], ['attack', ['j'], 222], ['dodge', ['k'], 272]]
+const PROMPTS: [Prompt, string[], number][] = [['move', ['w', 'a', 's', 'd'], 130], ['attack', ['j'], 226], ['dodge', ['k'], 276]]
 
 /** Everything the player reads, outside the arena and above its light, shake and flash. Draws hud-state.ts; holds no game logic. */
 export class HudScene extends Phaser.Scene {

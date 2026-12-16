@@ -93,4 +93,6 @@ Before the demo: the golden path (PRD F-04 -> F-05 -> F-06/F-07 -> F-09 -> F-10)
 
 - 2026-12-15 18:30 +0700 RUN OVER and text fixes, deployed (`5b2e9531`): `pnpm -F web test` 168/168, typecheck and build Passed. Scripted Chrome at 125%, 100% and 390 px: every screen sharp, menu text is two flat colours, Enter during loading and Enter mid-run are harmless, Space works on Play again. Live with the headless stall: two paid rentals in a row, minute 1 paid in 4.6 s and 2.8 s, no `RUN OVER` over the second run, Escape ignored on `Paying minute 1...`. Not run: Firefox and Safari, moving the window between monitors, the Forge, Reliquary and boss screens with the new font.
 
+- 2026-12-17 01:00 +0700 Experience upgrade live (village menu, lighting, redrawn art, HUD outside the arena, ElevenLabs sound): web 206/206, shared 24/24, mint 2/2, typecheck and build Passed, also from a clean clone without the sound files. T3 review of the visual part: APPROVE, its minors fixed; the last decals, the village round 2 and the sound were not reviewed. Live: 54 sound files load, one paid minute in 3.8 s, demo stall open. Not run: listening test by a person, Firefox and Safari, a real gamepad, a full human run to victory.
+
 Record each execution here: date, command, result, failures, untested limitations. Keep Not run distinct from Passed.
