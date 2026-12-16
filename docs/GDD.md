@@ -116,10 +116,10 @@ Stats and sprites live in the game client keyed by `gear` and `v`; the chain pro
 
 ## 11. Audio
 - SFX: swing, hit, kill, hurt, dodge, pickup, door lock/unlock, boss telegraphs, coin tick (soft, distinct, never louder than combat).
-- Music: one dungeon loop (calm, rhythmic), one boss loop with an extra layer for phase 3.
+- Music: one village loop (quiet lute and harp, D dorian, tuned to the portal hum, softer while a menu is open), one dungeon loop (calm, rhythmic), one boss loop with an extra layer for phase 3.
 - Volume sliders: Master, Music, SFX. Default music 60%, SFX 80%.
 - Ambience: one looping bed per floor and for the village, under the music; torches, campfire and portal get louder as the player comes near.
-- Sources: sound effects and ambience generated with ElevenLabs (user decision 2026-12-15, list in `tools/sfx/generate.mjs`), music from CC0 packs; licenses in `apps/web/public/assets/LICENSES.md`.
+- Sources: sound effects and ambience generated with ElevenLabs (user decision 2026-12-15, list in `tools/sfx/generate.mjs`), village music with Eleven Music (`tools/sfx/music.mjs`), other music from CC0 packs; licenses in `apps/web/public/assets/LICENSES.md`.
 
 ## 12. Art direction (2D pixel)
 - Internal resolution 320x180, integer scaling (x4 = 1280x720, x6 = 1920x1080), nearest-neighbor, no sub-pixel rendering.

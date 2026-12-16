@@ -44,8 +44,8 @@ describe('sound', () => {
     const all = [...audio.FIRST_SCREEN, ...audio.LATER.flat()]
     expect(new Set(all).size).toBe(all.length)
     const files = Object.keys(import.meta.glob('../../../public/assets/audio/*.ogg')).map((p) => p.replace(/^.*\/|\.ogg$/g, ''))
-    // A clone of the public repository has only the music: the ElevenLabs files may not be shared on their own.
-    const expected = files.includes('amb-cellar') ? all : all.filter((f) => f.startsWith('music-'))
+    // A clone of the public repository has only the CC0 music: the ElevenLabs files may not be shared on their own.
+    const expected = files.includes('amb-cellar') ? all : all.filter((f) => f.startsWith('music-') && f !== 'music-village')
     expect(files.sort()).toEqual(expected.sort())
   })
   it('stays silent, without a crash, when files are missing', async () => {
@@ -76,7 +76,7 @@ describe('sound', () => {
     audio.playMusic(scene, 'music-dungeon')
     run(500)
     loaded = true
-    run(1_000)
+    run(2_600)
     expect(volume(loops, 'music-dungeon')).toBeCloseTo(0.6 * 0.5)
   })
   it('cross-fades ambience in about a second and leaves music alone', async () => {
@@ -120,6 +120,68 @@ describe('sound', () => {
       expect(volume(loops, 'amb-village-night')).toBeCloseTo(0.2)
       expect(game.sound.update).toHaveBeenCalled() // Phaser schedules the next round of a loop there
     } finally { vi.useRealTimers() }
+  })
+  it('crosses from village to dungeon slowly and keeps the boss entrance fast', async () => {
+    const { audio, scene, loops, run } = await setup()
+    audio.playMusic(scene, 'music-village')
+    run(2_600)
+    expect(volume(loops, 'music-village')).toBeCloseTo(0.3)
+    audio.playMusic(scene, 'music-dungeon')
+    run(1_300)
+    expect(loops.map((l) => l.key).sort()).toEqual(['music-dungeon', 'music-village'])
+    run(1_400)
+    expect(loops.map((l) => l.key)).toEqual(['music-dungeon'])
+    audio.playMusic(scene, 'music-boss')
+    run(650)
+    expect(loops.map((l) => l.key)).toEqual(['music-boss'])
+  })
+  it('plays the village music 4 dB softer behind a menu without starting it again, and leaves the dungeon alone', async () => {
+    const { audio, scene, loops, run } = await setup()
+    audio.playMusic(scene, 'music-village')
+    run(2_600)
+    const before = loops[0]
+    audio.setMenuOpen(true)
+    run(600)
+    expect(20 * Math.log10(volume(loops, 'music-village') / 0.3)).toBeCloseTo(-4, 1)
+    audio.setMenuOpen(false)
+    run(600)
+    expect(volume(loops, 'music-village')).toBeCloseTo(0.3)
+    expect(loops[0]).toBe(before)
+    audio.setMenuOpen(true)
+    audio.playMusic(scene, 'music-dungeon')
+    run(2_700)
+    expect(volume(loops, 'music-dungeon')).toBeCloseTo(0.3)
+  })
+  it('lets the sting of a run end before the village music starts', async () => {
+    const { audio, scene, loops, run } = await setup()
+    audio.sfx(scene, 'defeat')
+    audio.playMusic(scene, 'music-village')
+    run(2_700)
+    expect(loops).toEqual([])
+    run(300)
+    expect(loops.map((l) => l.key)).toEqual(['music-village'])
+  })
+  it('dips the music a little under a voice', async () => {
+    const { audio, scene, loops, run } = await setup()
+    audio.playMusic(scene, 'music-village')
+    run(2_600)
+    audio.sfx(scene, 'voice-tinker')
+    run(500)
+    expect(volume(loops, 'music-village')).toBeCloseTo(0.3 * 0.7)
+    run(1_000)
+    expect(volume(loops, 'music-village')).toBeCloseTo(0.3)
+  })
+  it('waits for the first click, so music and ambience still fade in', async () => {
+    const { audio, scene, loops, context, run } = await setup()
+    context.state = 'suspended'
+    audio.ambience(scene, 'amb-village-night')
+    audio.playMusic(scene, 'music-village')
+    run(5_000)
+    expect(loops).toEqual([])
+    context.state = 'running'
+    run(100)
+    expect(volume(loops, 'music-village')).toBeGreaterThan(0)
+    expect(volume(loops, 'music-village')).toBeLessThan(0.05)
   })
   it('ducks the music under the roar and brings it back', async () => {
     const { audio, scene, loops, run } = await setup()

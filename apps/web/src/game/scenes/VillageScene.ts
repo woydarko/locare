@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { ambience, footsteps, positional, setListener, setSurface, sfx, type SfxKey } from '../audio/sound'
+import { ambience, footsteps, playMusic, positional, setListener, setMenuOpen, setSurface, sfx, type SfxKey } from '../audio/sound'
 import { gameEvents } from '../events'
 import type { Ambience } from '../fx/ambience'
 import { puff } from '../fx/effects'
@@ -102,6 +102,7 @@ export class VillageScene extends Phaser.Scene {
     this.lag.set(0, back || this.calm || this.talked ? 0 : -70)
     this.introUntil = this.time.now + 1200
     ambience(this, 'amb-village-night')
+    if (!back) playMusic(this, 'music-village') // after a run it starts when the player wakes up
     setSurface('grass')
     for (const p of find('C')) positional(this, 'fire-crackle', p.x, p.y - 8)
     for (const p of find('A')) positional(this, 'fire-crackle', p.x + 15, p.y - 12)
@@ -212,6 +213,7 @@ export class VillageScene extends Phaser.Scene {
     const pad = raw ? readPad(raw) : null
     const pressed = pad ? padEdges(this.pad?.held, pad.held) : null
     this.pad = pad
+    setMenuOpen(this.menuOpen)
     if (this.menuOpen) {
       this.hadMenu = true
       this.held.clear()
@@ -220,7 +222,7 @@ export class VillageScene extends Phaser.Scene {
       this.wantRoll = false
     } else {
       if (this.hadMenu) { // the screen has just closed
-        if (this.asleep) { this.asleep = false; this.restUp() }
+        if (this.asleep) { this.asleep = false; this.restUp(); playMusic(this, 'music-village') }
         if (this.speaksNext) this.say(this.speaksNext)
         this.speaksNext = null
       } else if (pressed?.dodge) this.act(true) // a button held while the screen closed is not a fresh press

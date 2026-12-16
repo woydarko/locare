@@ -16,16 +16,16 @@ const SFX = {
 export type SfxKey = keyof typeof SFX
 export type AmbienceKey = 'amb-village-night' | 'amb-cellar' | 'amb-forge' | 'amb-reliquary'
 export type EmitterKey = 'fire-crackle' | 'portal-hum'
-export type MusicKey = 'music-dungeon' | 'music-boss' | 'music-boss-phase3'
+export type MusicKey = 'music-village' | 'music-dungeon' | 'music-boss' | 'music-boss-phase3'
 export type Surface = 'stone' | 'grass'
 
 const filesOf = (key: SfxKey) => (SFX[key] === 1 ? [`sfx-${key}`] : Array.from({ length: SFX[key] }, (_, i) => `sfx-${key}-${i + 1}`))
 const FIRST_KEYS: SfxKey[] = ['footstep-grass', 'ui-move', 'ui-confirm', 'ui-back', 'ui-open', 'interact', 'voice-blacksmith', 'voice-merchant', 'voice-gatekeeper', 'voice-tinker', 'cat-meow']
 /** Loaded before the village appears. */
 export const FIRST_SCREEN = ['amb-village-night', 'fire-crackle', 'portal-hum', ...FIRST_KEYS.flatMap(filesOf)]
-/** Loaded in the background afterwards: one-shots first, then the long loops. */
+/** Loaded in the background afterwards: the village music and the one-shots first, then the other long loops. */
 export const LATER = [
-  (Object.keys(SFX) as SfxKey[]).filter((k) => !FIRST_KEYS.includes(k)).flatMap(filesOf),
+  ['music-village', ...(Object.keys(SFX) as SfxKey[]).filter((k) => !FIRST_KEYS.includes(k)).flatMap(filesOf)],
   ['amb-cellar', 'amb-forge', 'amb-reliquary', 'music-dungeon', 'music-boss', 'music-boss-phase3'],
 ]
 const url = (file: string) => `/assets/audio/${file}.ogg`
@@ -60,8 +60,11 @@ async function loadLater(g: Phaser.Game) {
 
 const DEFAULT_GAP_MS = 45 // several hits in one frame are one sound, not a louder one
 const GAP_MS: Partial<Record<SfxKey, number>> = { kill: 80, lightning: 150, telegraph: 120, 'warden-roar': 1_000, 'crawler-skitter': 200, 'wisp-cast': 150, 'hound-growl': 250, 'golem-slam': 150, 'bat-flap': 200, coin: 400, 'footstep-stone': 120, 'footstep-grass': 120 }
-/** Big moments push the music down for this long. */
-const DUCK_MS: Partial<Record<SfxKey, number>> = { 'warden-roar': 2_000, 'warden-death': 2_500, victory: 2_800, defeat: 2_800 }
+/** Big moments push the music down, voices only a little: [how long, to what level]. */
+const DUCK: Partial<Record<SfxKey, [ms: number, level: number]>> = {
+  'warden-roar': [2_000, 0.5], 'warden-death': [2_500, 0.5], victory: [2_800, 0.5], defeat: [2_800, 0.5],
+  'voice-blacksmith': [900, 0.7], 'voice-merchant': [900, 0.7], 'voice-gatekeeper': [900, 0.7], 'voice-tinker': [900, 0.7],
+}
 const gate = createGate()
 const lastVariant = new Map<SfxKey, number>()
 
@@ -77,7 +80,9 @@ export function sfx(host: Host, key: SfxKey, gain = 1) {
   if (!host.cache.audio.exists(file) || !gate(key, performance.now(), GAP_MS[key] ?? DEFAULT_GAP_MS)) return
   lastVariant.set(key, variant)
   host.sound.play(file, { volume, rate: pitchJitter() })
-  duckMs = Math.max(duckMs, DUCK_MS[key] ?? 0)
+  const [ms, level] = DUCK[key] ?? [0, 1]
+  duckTo = duckMs > 0 ? Math.min(duckTo, level) : level
+  duckMs = Math.max(duckMs, ms)
 }
 
 /** Sound for the React interface, which has no scene. */
@@ -85,19 +90,25 @@ export const uiSfx = (key: SfxKey) => { if (game) sfx(game, key) }
 
 // Looping beds: music and ambience. Each fades towards `target`; `mix` runs once per game step, so live volumes, fades
 // and ducking need no timers, and a bed asked for before its file has loaded starts when the file arrives.
-type Bed = { layer: 'music' | 'ambience'; level: number; target: 0 | 1; sound?: Sound }
+type Bed = { layer: 'music' | 'ambience'; level: number; target: 0 | 1; fadeMs: number; sound?: Sound }
 const beds = new Map<string, Bed>()
-const FADE_MS = { music: 600, ambience: 1_000 }
-const DUCK_LEVEL = 0.5
+const MENU_LEVEL = 0.63 // -4 dB
 let duckMs = 0
+let duckTo = 1
 let duck = 1
+let menuOpen = false
+let menuLevel = 1
+/** The village music steps back while a menu panel is open. */
+export function setMenuOpen(open: boolean) { menuOpen = open }
 
 function fadeTo(layer: Bed['layer'], key: string | null, keepOthers = false) {
-  if (!keepOthers) for (const b of beds.values()) if (b.layer === layer) b.target = 0
+  // Places melt into each other; the boss arrives at once.
+  const [fadeOut, fadeIn] = layer === 'ambience' ? [1_000, 1_000] : key?.startsWith('music-boss') ? [600, 600] : [1_500, 2_500]
+  if (!keepOthers) for (const b of beds.values()) if (b.layer === layer) { b.target = 0; b.fadeMs = fadeOut }
   if (!key) return
   const bed = beds.get(key)
-  if (bed) bed.target = 1
-  else beds.set(key, { layer, level: 0, target: 1 })
+  if (bed) { bed.target = 1; bed.fadeMs = fadeIn }
+  else beds.set(key, { layer, level: 0, target: 1, fadeMs: fadeIn })
 }
 
 /** Loops `key`, fading out other music unless `layer` (the boss phase-3 layer plays on top). */
@@ -128,19 +139,25 @@ const setVolume = (s: Sound, v: number) => { if (s.volume !== v) s.setVolume?.(v
 function mix(g: Phaser.Game, delta: number) {
   const s = getSettings()
   duckMs = Math.max(0, duckMs - delta)
-  duck = approach(duck, duckMs > 0 ? DUCK_LEVEL : 1, delta / 300)
+  duck = approach(duck, duckMs > 0 ? duckTo : 1, delta / 300)
+  menuLevel = approach(menuLevel, menuOpen ? MENU_LEVEL : 1, delta / 1_000)
   // The music files are mastered 10 dB hotter than the rest: 0.5 leaves room to hear the place and the blows.
   const volume = { music: s.master * s.music * 0.5 * duck, ambience: s.master * s.sfx }
 
+  const context = contextOf(g)
+  const audible = !context || context.state === 'running' // before the first click a bed would spend its fade-in unheard
+
   for (const [key, b] of beds) {
-    if (!b.sound && b.target && g.cache.audio.exists(key)) {
+    const village = key === 'music-village'
+    // The village music waits until the sting of the last run has ended.
+    if (!b.sound && b.target && audible && !(village && duckMs > 0) && g.cache.audio.exists(key)) {
       b.sound = g.sound.add(key, { loop: true, volume: 0 }) as Sound
       // The phase-3 layer is the same track as the boss music: join it where it is, or the two play as a canon.
       b.sound.play({ loop: true, volume: 0, seek: key === 'music-boss-phase3' ? (beds.get('music-boss')?.sound?.seek ?? 0) : 0 })
     }
-    if (b.sound || !b.target) b.level = approach(b.level, b.target, delta / FADE_MS[b.layer])
+    if (b.sound || !b.target) b.level = approach(b.level, b.target, delta / b.fadeMs)
     if (b.level === 0 && b.target === 0) { b.sound?.destroy(); beds.delete(key) }
-    else if (b.sound) setVolume(b.sound, fadeGain(b.level) * volume[b.layer])
+    else if (b.sound) setVolume(b.sound, fadeGain(b.level) * volume[b.layer] * (village ? menuLevel : 1))
   }
 
   const all = [...emitters]

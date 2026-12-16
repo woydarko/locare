@@ -1,6 +1,6 @@
 # Locare Asset Licenses
 
-All assets under `apps/web/public/assets/` follow CC0 1.0 Universal (`https://creativecommons.org/publicdomain/zero/1.0/`) or are original works generated for Locare, except the sound effects and ambience made with ElevenLabs, which are **not CC0** (see Audio). Every dataset sprite is palette-mapped to `Locare-32` (`apps/web/public/assets/palette/locare-32.hex`).
+All assets under `apps/web/public/assets/` follow CC0 1.0 Universal (`https://creativecommons.org/publicdomain/zero/1.0/`) or are original works generated for Locare, except the sound effects, ambience and village music made with ElevenLabs, which are **not CC0** (see Audio). Every dataset sprite is palette-mapped to `Locare-32` (`apps/web/public/assets/palette/locare-32.hex`).
 
 ## Palette & Guides
 | File | Origin / Attribution | License |
@@ -103,6 +103,13 @@ All assets under `apps/web/public/assets/` follow CC0 1.0 Universal (`https://cr
 | `audio/sfx-*.ogg`, `audio/amb-*.ogg`, `audio/fire-crackle.ogg`, `audio/portal-hum.ogg` | Generated for Locare on 2026-12-15 with ElevenLabs Sound Effects (elevenlabs.io, model `eleven_text_to_sound_v2`), then trimmed, levelled and encoded with ffmpeg. Prompt, length and chosen take of every file: `tools/sfx/generate.mjs` | ElevenLabs Terms of Service (https://elevenlabs.io/terms-of-use) and ElevenCreative Terms, Exhibit 4 Sound Effects (https://elevenlabs.io/sound-effects-terms), both last updated 2026-10-09 |
 
 What those terms allow: use inside a game, combined with other material. Not allowed: offering the files on their own, as samples, or as part of a sound library. Commercial use needs a paid subscription plan; these files were made on a `payg` account with its first 10,000 credits, which the pricing page lists together with Free, so treat them as **non-commercial** until ElevenLabs confirms otherwise or they are made again on a paid plan. The terms ask for no attribution line.
+
+### Village music (ElevenLabs, not CC0)
+| File | Origin / Attribution | License |
+| --- | --- | --- |
+| `audio/music-village.ogg` | Created in collaboration with ElevenLabs: composed for Locare on 2026-12-17 with Eleven Music (elevenlabs.io, model `music_v2_5`), then arranged from two takes, tuned and levelled with ffmpeg. Prompts and arrangement: `tools/sfx/music.mjs` | ElevenLabs Terms of Service and Music Terms (https://elevenlabs.io/music-terms, last updated 2026-10-09) |
+
+The Music Terms are stricter than the sound terms. The Free plan allows individual use with the credit "Created in collaboration with ElevenLabs", and lists neither API access nor downloads; a game may use the music commercially from the Starter plan up, as an Indie Game (under $500,000 lifetime revenue). The terms do not name `payg`, the tier of this account. Until ElevenLabs confirms its rights, treat this file as **non-commercial** and keep the credit.
 
 ### Removed on 2026-12-15
 Replaced by the ElevenLabs sounds and no longer in the game: `audio/sfx-{swing,hit,kill,hurt,dodge,pickup,door-lock,door-open,telegraph,lightning,reflect,coin}.ogg` as they were before that date, from *512 Sound Effects (8-bit style)* by Juhani Junkala (SubspaceAudio), https://opengameart.org/content/512-sound-effects-8-bit-style, CC0-1.0. Files with the same name today are the new ones.
