@@ -6,6 +6,7 @@ import { rentalState } from '../../game/rental-state'
 import { Button } from '../components/Button'
 import { getSettings, saveSettings, type Settings as S } from '../../settings'
 import { Panel } from '../components/Panel'
+import { Select } from '../components/Select'
 import { Slider } from '../components/Slider'
 
 const VOLUMES: ['master' | 'music' | 'sfx', string][] = [['master', 'Master volume'], ['music', 'Music'], ['sfx', 'Sound effects']]
@@ -35,11 +36,11 @@ export function Settings({ session, onClose }: { session?: FiberSession | null; 
           <h3 className="heading">Screen</h3>
           <label className="screen-row">
             Screen shake
-            <select className="field select" value={s.shake} onChange={(e) => set({ shake: e.target.value as S['shake'] })}>
+            <Select value={s.shake} onChange={(e) => set({ shake: e.target.value as S['shake'] })}>
               <option value="full">Full</option>
               <option value="low">Low</option>
               <option value="off">Off</option>
-            </select>
+            </Select>
           </label>
           <label className="screen-row">Screen flashes <input className="lever" type="checkbox" checked={s.flashes} onChange={(e) => set({ flashes: e.target.checked })} /></label>
           <label className="screen-row">Always show key prompts <input className="lever" type="checkbox" checked={s.alwaysShowPrompts} onChange={(e) => set({ alwaysShowPrompts: e.target.checked })} /></label>

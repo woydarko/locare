@@ -51,8 +51,8 @@ export function Summary({ gearId, pricePerMin, asset = 'ckb', rows, pending, onA
             <p className="center">Run over. Rent gear in the Armory to try a new playstyle.</p>
           </>
         )}
-        <div className="receipt-buttons"><Button onClick={onAgain} autoFocus>Play again</Button><Button variant="secondary" onClick={onArmory}>Armory</Button></div>
       </div>
+      <div className="receipt-buttons"><Button onClick={onAgain} autoFocus>Play again</Button><Button variant="secondary" onClick={onArmory}>Armory</Button></div>
     </section>
   )
 }

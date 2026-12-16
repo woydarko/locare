@@ -11,6 +11,7 @@ import { ensureOwnerLoop, onOwnerLoop } from '../../owner/runtime'
 import { Button } from '../components/Button'
 import { GearIcon } from '../components/GearIcon'
 import { Panel } from '../components/Panel'
+import { Select } from '../components/Select'
 import { StatusPill } from '../components/StatusPill'
 
 type Earnings = Awaited<ReturnType<typeof api.earnings>>
@@ -125,13 +126,13 @@ export function Stall({ session, onClose }: { session: FiberSession; onClose: ()
                     <label>{ASSET_LABEL[asset]}/min <input className="field" type="number" min={asset === 'ckb' ? 0.1 : 0.001} max={asset === 'ckb' ? 10 : 1} step={asset === 'ckb' ? 0.1 : 0.001}
                       value={priceText(g.sporeId)}
                       onChange={(e) => setPrices((p) => ({ ...p, [g.sporeId]: e.target.value }))} /></label>
-                    <select className="field select" aria-label="Price asset" value={asset} onChange={(e) => {
+                    <Select aria-label="Price asset" value={asset} onChange={(e) => {
                       setAssets((a) => ({ ...a, [g.sporeId]: e.target.value as Asset }))
                       setPrices((p) => { const next = { ...p }; delete next[g.sporeId]; return next })
                     }}>
                       <option value="ckb">CKB</option>
                       <option value="cwbtc">cWBTC</option>
-                    </select>
+                    </Select>
                     <Button loading={busy === g.sporeId} onClick={() => setStall(g, 'open')}>{l?.status === 'open' ? 'Update' : 'Open'}</Button>
                     {l && <Button variant="secondary" disabled={busy === g.sporeId} onClick={() => setStall(g, 'closed')}>Close</Button>}
                   </div>

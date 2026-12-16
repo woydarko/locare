@@ -34,7 +34,7 @@ const lock = { code_hash: `0x${'11'.repeat(32)}`, hash_type: 'type', args: `0x${
 const id = (i: number) => `0x${String(i + 1).padStart(64, '0')}`
 const OWNER = `0x02${'ab'.repeat(32)}`
 const order: GearId[] = ['storm-spear', 'ember-keris', 'rattan-ward', 'wind-sandals', 'lantern-of-echoes']
-const listing = (i: number, over: Partial<Listing> = {}): Listing => ({ sporeId: id(i), gearId: order[i], rarity: GEAR_CATALOG[order[i]].rarity, asset: 'ckb', pricePerMin: '100000000', status: 'open', ownerFiberPubkey: OWNER, ...over })
+const listing = (i: number, over: Partial<Listing> = {}): Listing => ({ sporeId: id(i), gearId: order[i], rarity: GEAR_CATALOG[order[i]].rarity, asset: 'ckb', pricePerMin: '100000000', status: 'open', ownerFiberPubkey: panel === 'settings' && state !== 'stallopen' ? `0x03${'cd'.repeat(32)}` : OWNER, ...over })
 const many = [listing(0), listing(1, { asset: 'cwbtc', pricePerMin: '1000000' }), listing(2, { status: 'closed', pricePerMin: '50000000' }), listing(3, { pricePerMin: '150000000' }), listing(4, { pricePerMin: '30000000' })]
 const listings = state === 'empty' ? [] : panel === 'armory' && state === '' ? many.slice(0, 3) : state === 'one' ? many.slice(0, 1) : many
 const ticks = state === 'empty' ? [] : Array.from({ length: 8 }, (_, i) => ({ minute: 8 - i, amount: i === 2 ? '1000000' : '100000000', asset: i === 2 ? 'cwbtc' : 'ckb', paidAt: Date.now() - i * 60_000, paymentHash: `0x${i}` }))
@@ -53,12 +53,13 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 
 const channel = (remote: bigint, local: bigint, udt: unknown = null) => ({ channel_id: '0x1', pubkey: BOTTLE.pubkey, state: { state_name: 'CHANNEL_READY' }, remote_balance: `0x${remote.toString(16)}`, local_balance: `0x${local.toString(16)}`, funding_udt_type_script: udt })
 const ckb = channel(state === 'full' ? 0n : 14_700_000_000n, state === 'poor' ? 0n : 39_950_000_000n)
+let closing = 0 // settings-channel: SHUTTING_DOWN once, then CLOSED
 const session = {
-  pubkey: OWNER, fundingLock: lock, ckbKey: new Uint8Array(32).fill(1),
+  pubkey: OWNER, fundingLock: lock, ckbKey: `0x${'01'.repeat(32)}`,
   fundingAddress: 'ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqfzyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3qqqqqq',
   node: {
-    listChannels: async () => ({ channels: state === 'nochannel' ? [] : [ckb, ...(panel === 'stall' && state !== 'empty' ? [channel(100_000_000n, 900_000_000n, CWBTC_TYPE_SCRIPT)] : [])] }),
-    shutdownChannel: async () => {},
+    listChannels: async () => closing ? { channels: [{ ...ckb, state: { state_name: closing++ > 1 ? 'CLOSED' : 'SHUTTING_DOWN' }, shutdown_transaction_hash: `0x${'5e'.repeat(32)}` }] } : ({ channels: state === 'nochannel' ? [] : [ckb, ...(panel === 'stall' && state !== 'empty' ? [channel(100_000_000n, 900_000_000n, CWBTC_TYPE_SCRIPT)] : [])] }),
+    shutdownChannel: async () => { closing = 1 },
   },
 } as unknown as FiberSession
 
@@ -74,7 +75,7 @@ const rows: ReceiptRow[] = state === 'long' ? Array.from({ length: 10 }, (_, i) 
 const noop = () => {}
 
 const PANELS: Record<string, () => ReactNode> = {
-  settings: () => <Settings session={state === 'channel' || state === 'nochannel' ? session : null} onClose={noop} />,
+  settings: () => <Settings session={state ? session : null} onClose={noop} />,
   armory: () => <Armory onRent={noop} onClose={noop} />,
   budget: () => <Budget listing={state === 'cwbtc' ? many[1] : state === 'long' ? many[4] : many[0]} session={session} onStart={noop} onClose={noop} />,
   join: () => <OnboardingView state={{ ...initialOnboarding, ...join[state || 'wallet'] }} address={session.fundingAddress} onRetry={noop} onClose={noop} />,

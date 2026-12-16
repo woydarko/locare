@@ -20,28 +20,35 @@ Proposal - needs approval. Contrast values are to be verified with a checker in 
 | color.success | #7BC96F | Paid, Ready |
 | color.warning | #F2C14E | Pending |
 | color.error | #E5534B | Failed, danger telegraphs (always with a text label) |
-| color.focus | #8FD3FF | Focus ring (2 px outline + 2 px offset) |
+| paper / ink / ink.soft / ink.paid / ink.failed | #F2E9D8 / #221F2B / #592A14 / #274D32 / #8C2727 | Receipt and ledger: dark ink on paper |
+| color.focus | #8FD3FF (on paper #284B7A) | Focus ring (1 kit pixel outline + 1 offset) |
 | rarity.uncommon / rare / epic | #A8D46F / #5AA9E6 / #C17BE8 | Always paired with the rarity word |
 | font.display | "Locare Pixel" 2x the body size (32 to 40 px) | Titles |
 | font.body | "Locare Pixel" 16 to 20 px, set from the device pixel ratio | Body copy |
-| font.mono | "JetBrains Mono" 400, 13/20 px | Payment hashes, addresses |
-| space.unit | 4 px (scale 4, 8, 12, 16, 24, 32, 48) | All spacing |
+| px | `--px` = font size / 10, always a whole number of device pixels | One kit pixel = one font pixel. Every size in the menus is a multiple of it |
+| space.unit | 2 kit pixels (scale 2, 4, 6, 8, 12, 16) | All spacing |
 | radius.control | 0 px (square pixel corners) | Buttons, inputs, cards |
-| border.width | 2 px | All pixel borders |
+| borders | 9-slice PNG from `public/assets/ui/kit` | Frames, buttons, fields, sliders |
 
 ## Layout rules
 - Game canvas: internal 320x180, integer scale to the largest fit (x4 at 1280x720, x6 at 1920x1080), centered, letterboxed with `color.background`.
-- Overlay screens (React) sit above the canvas in a centered column, max width 960 px, 24 px gutters; breakpoints 390, 768, 1280.
-- Grid: Armory uses a responsive card grid (1 column < 768, 2 columns < 1280, 3 columns >= 1280).
+- Overlay screens (React) sit above the canvas in a centered panel of 480 kit pixels (My Stall 600, Join Fiber 440, receipt 380), never wider than the screen. The header stays, the body scrolls. Layouts switch on the width of the panel (container queries); below 600 px the frame gets thinner.
+- Grid: the Armory rack holds as many 130-pixel cards as fit (3 in the full panel, 1 on a phone).
 - Mobile behavior: menus stack vertically; a notice says "Best played on desktop with a keyboard".
 
 ## Components
 All states: default, hover, focus, disabled, loading, success, error.
-- **Primary button**: `color.primary` fill, `color.background` text, 2 px border, 12x24 px padding; hover lightens 8%; focus ring `color.focus`; disabled 40% opacity + `aria-disabled`; loading shows a 3-dot pixel spinner and keeps width.
-- **Secondary button**: transparent, `color.border` outline, `color.text`.
-- **Gear card**: 16x16 sprite at 4x, name, rarity word + color chip, effect one-liner, price "1.0 CKB / min", owner status pill (Open = success, Closed = muted), "Authentic" badge (accent) with tooltip "Verified on CKB: Locare collection".
+- **Kit**: files, sizes and 9-slice borders are in `docs/superpowers/plans/2026-12-17-pixel-panels.md`. Each frame sits over a plain colour, so a missing file leaves a plain box that still works.
+- **Panel**: iron frame, title on a hanging sign, portrait of the person it belongs to (tinker: Settings; blacksmith: Armory, Budget; merchant: My Stall; gatekeeper: Join Fiber, Paying minute 1), `Esc` with a close cross. Text has the same hard one-pixel shadow as in the game.
+- **Recess** (`.inset`): flat dark slot for a group of controls or figures; keeps small text off the planks.
+- **Primary button**: gold; **secondary button**: iron. Hover and pressed are own images; pressed moves the label 1 pixel down. Disabled is dark with muted text. Loading hides the label behind three dots and keeps width and accessible name.
+- **Gear card** (weapon rack): 16x16 sprite at 2 kit pixels in a socket of its rarity, name, rarity word, lantern with Open or Closed, effect, seal with "Authentic" (tooltip "Verified on CKB: Locare collection"), price with coin, one wide button. Closed gear is darkened. Empty places finish the row.
+- **Slider, select, checkbox, number field**: native elements with kit art. Where the browser allows it (`appearance: base-select`) the open list has the pixel look too; Esc closes the list first, then the panel.
+- **Bill**: label, dotted line, amount; the total under a rule. Used in Budget and on the receipt.
 - **Status pill**: icon + word, never color alone.
-- **Stage list** (onboarding/channel opening): ordered steps with done/current/pending markers and plain-language labels.
+- **Stage list** (onboarding/channel opening): a path with a mark per step (done seal, turning hourglass, empty ring); the details of the current step open under it.
+- **Paper**: receipt (Run summary) and ledger (payments in My Stall), dark ink.
+- **Banner**: gold note or red alert frame; errors keep `role="alert"`.
 - **Form field**: label above, helper text below, error text in `color.error` with an icon, `aria-describedby` linking.
 - **Toast**: bottom-right, 4 s, used for payment confirmations outside a run.
 - **HUD rental meter** (in Phaser, not React): 16x16 gear icon + ring that fills over 60 s of active play; coin float "+1 min"; amber pulse when pending.
@@ -50,6 +57,7 @@ All states: default, hover, focus, disabled, loading, success, error.
 - Keyboard: every menu reachable by Tab/Shift+Tab and arrow keys; Enter confirms; Esc closes dialogs and pauses the game; visible focus ring always.
 - Contrast: text >= 4.5:1, large text >= 3:1, verified with a contrast checker in Phase 5 (results recorded below).
 - Semantic labels: buttons have text; icons have `aria-label`; payment statuses are text.
+- Contrast computed 2026-12-17 for the kit colours: muted text 6.2 on planks and 7.1 in a recess, primary button 9.0, paper inks 7.2 and up, key caps 5.3, secondary button hover 7.0.
 - Motion: respect `prefers-reduced-motion` (disable screen shake and menu slide animations by default when set); settings toggles for screen shake and flashes.
 
 ## Screen states
@@ -148,7 +156,7 @@ Base 4 px; scale 4/8/12/16/24/32/48; container 960 px; breakpoints 390/768/1280;
 One pixel icon set drawn at 16x16 (coin, heart, lock, check, clock, warning, chain-link for Fiber). Gear sprites 16x16 original. Base tiles/characters from CC0 packs (license verified and listed in `apps/web/public/assets/LICENSES.md`). Logo: "LOCARE" pixel wordmark with a coin replacing the O.
 
 ### 8. Motion
-Tokens: `motion.fast` 120 ms, `motion.base` 200 ms, easing `steps(4)` for pixel UI, `ease-out` for overlays. Animate: card hover lift (2 px), coin float, stage list progress, toasts. Reduced motion: no lifts, no slides, instant swaps; game screen shake off. Wow moment: split screen, each paid minute fires a coin from the renter's HUD and drops it into the owner's earnings counter at the same moment (W2 + W6).
+Tokens: `motion.fast` 120 ms, `motion.base` 200 ms, easing `steps(4)` for pixel UI, `ease-out` for overlays. Animate: panel drops in (4 steps), gear icon lifts on card hover, hourglass, new ledger lines, coin float. Reduced motion: no lifts, no slides, instant swaps; game screen shake off. Wow moment: split screen, each paid minute fires a coin from the renter's HUD and drops it into the owner's earnings counter at the same moment (W2 + W6).
 
 ### 9. Voice and copy
 Tone: friendly guild clerk, short and clear. Buttons are verbs ("Rent", "Start run", "Open stall"). Errors: what happened + what to do ("Payment for minute 3 didn't go through. Your gear stays until this room is cleared. No more charges."). Never say "transaction failed" without a next step. Wallet copy: "game wallet (test network only)". Payment states: "Paid", "Pending", "Not charged", "Failed".
@@ -157,7 +165,7 @@ Tone: friendly guild clerk, short and clear. Buttons are verbs ("Rent", "Start r
 Laptop 1920x1080 browser at 100% zoom, screen recording at 1080p; two browser profiles side by side for renter and owner (or two machines). Network: hotel/home Wi-Fi; recorded fallback video ready. Text legible at 1080p recording (min 16 px UI text).
 
 ### 11. Component inventory
-UI library: none (plain React + CSS variables for tokens). Custom components in `apps/web/src/ui/components/`: Button, GearCard, StatusPill, StageList, Slider, Toast, Panel, ReceiptList. Game HUD components in `apps/web/src/game/hud/`.
+UI library: none (plain React + CSS variables for tokens). Custom components in `apps/web/src/ui/components/`: Button, GearCard, GearIcon, Panel, Select, Slider, StageList, StatusPill. Every panel in every state, with made-up data: `pnpm -F web dev`, then `/?panels=stall` (names in `src/dev/PanelsPage.tsx`; not in the build). Game HUD components in `apps/web/src/game/hud/`.
 
 ### 12. Do / Don't
 - Do use tokens only (CSS variables / `theme.ts`); no inline hex colors.
@@ -178,3 +186,7 @@ UI library: none (plain React + CSS variables for tokens). Custom components in 
 | 2026-12-13 | React overlays + Phaser canvas | Forms easier in DOM; game in canvas |
 | 2026-12-13 | Pixelify Sans for UI | Replaced on 2026-12-15 |
 | 2026-12-15 | Locare Pixel for menus and game | User report: blurry text. Pixelify Sans read "2" as "8" and "CKB" as "CKG" at menu sizes; canvas text was anti-aliased at 320x180 |
+| 2026-12-17 | Menus are drawn panels that belong to the village people, built from a PNG kit | User report: Settings looked like a web form (flat box, blue sliders, white select). React and native inputs stay; only the look and the layout changed |
+| 2026-12-17 | Spacing and panel widths count in kit pixels, not CSS pixels | Art, text and gaps share one grid at every screen scaling |
+| 2026-12-17 | Hashes and addresses use Locare Pixel too | JetBrains Mono was never shipped, so a smooth system font showed up between pixel text |
+| 2026-12-17 | Budget shows "At most" (cost + fees) and the receipt shows "Total" (spent + fees) | The player sees the final number without adding it up |

@@ -105,7 +105,7 @@ Stats and sprites live in the game client keyed by `gear` and `v`; the chain pro
 
 ## 10. Renting inside the game (UX)
 - **Armory screen** (from title): grid of gear cards (sprite, name, rarity label, effect one-liner, price per minute, owner status: Open / Closed, "Authentic" badge). Selecting a card shows a 3-second looping preview of the effect.
-- **Budget step**: slider "Max minutes" (1-10, default 5); shows "Max cost: 5 CKB + fees about X" and current channel balance. Confirm starts onboarding if needed (PRD F-04), otherwise starts the run.
+- **Budget step**: slider "Max minutes" (1-10, default 5); shows a small bill (max cost, fees about, at most) and current channel balance. Confirm starts onboarding if needed (PRD F-04), otherwise starts the run.
 - **During the run**:
   - HUD bottom-left: gear icon + a small ring that fills over 60 s of *active play*; at each minute a soft coin chime and "+1 min" float.
   - Pause, menus and death screens stop the meter.
