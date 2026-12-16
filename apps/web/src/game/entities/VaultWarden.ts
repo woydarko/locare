@@ -29,6 +29,7 @@ export class VaultWarden extends Phaser.Physics.Arcade.Sprite {
     this.body.setSize(20, 22).setOffset(6, 8).setCollideWorldBounds(true)
     this.play('vault-warden:march')
     this.scheduler = new BossScheduler(scene.time.now)
+    sfx(scene, 'warden-roar')
   }
 
   tick(now: number, player: Phaser.Math.Vector2): WardenEvents {
@@ -38,6 +39,7 @@ export class VaultWarden extends Phaser.Physics.Arcade.Sprite {
       this.phase = phase
       this.scheduler.phase = phase
       shake(this.scene, 'boss')
+      sfx(this.scene, 'warden-roar')
       if (phase === 3) { this.setTint(0xff8f7a); gameEvents.emit('boss:phase3') } // armor cracks + music layer
     }
     const a = this.attack
@@ -60,6 +62,7 @@ export class VaultWarden extends Phaser.Physics.Arcade.Sprite {
       this.marker?.destroy()
       this.marker = undefined
       this.play('vault-warden:slam')
+      sfx(this.scene, 'warden-slam')
       if (at.kind === 'ring') out.ring = true
       if (at.kind === 'summon') out.summon = at.spawn
       if (at.kind === 'sweep') {
@@ -106,6 +109,7 @@ export class VaultWarden extends Phaser.Physics.Arcade.Sprite {
 
   hit(damage: number): 'hit' | 'killed' {
     this.hp = Math.max(0, this.hp - damage)
+    if (this.hp === 0) sfx(this.scene, 'warden-death')
     this.setTintMode(Phaser.TintModes.FILL).setTint(0xffffff)
     this.scene.time.delayedCall(TUNING.juice.flashMs, () => this.active && this.setTintMode(Phaser.TintModes.MULTIPLY).setTint(this.phase === 3 ? 0xff8f7a : 0xffffff))
     return this.hp <= 0 ? 'killed' : 'hit'

@@ -1,6 +1,7 @@
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './ui/App'
+import { installUiSound } from './ui/ui-sound'
 import { menuFontSize } from './game/scale'
 import './ui/theme.css'
 
@@ -12,6 +13,7 @@ const isSpike = SpikePage !== null && new URLSearchParams(location.search).has('
 const setMenuFont = () => document.documentElement.style.setProperty('--font-size', `${menuFontSize(devicePixelRatio)}px`)
 setMenuFont()
 addEventListener('resize', setMenuFont) // also fires when the zoom or the monitor changes
+installUiSound()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

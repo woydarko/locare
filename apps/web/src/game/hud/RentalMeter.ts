@@ -19,6 +19,7 @@ export class RentalMeter {
   private status: Phaser.GameObjects.BitmapText
   private icon?: Phaser.GameObjects.Image
   private lastMinutes = 0
+  private wasActive = false
 
   constructor(private scene: Phaser.Scene) {
     this.ring = scene.add.graphics()
@@ -41,6 +42,7 @@ export class RentalMeter {
     this.status.setMaxWidth(view.right - this.label.x - this.label.width - 12).setText(status)
     this.status.setPosition(this.label.x + this.label.width + 8, this.status.height > 14 ? Y - 8 : Y - 3)
     this.icon?.setAlpha(rentalState.active ? 1 : 0.4)
+    if (rentalState.active !== this.wasActive) sfx(this.scene, (this.wasActive = rentalState.active) ? 'rental-start' : 'rental-end')
     if (rentalState.minutesPaid > this.lastMinutes) {
       this.lastMinutes = rentalState.minutesPaid
       sfx(this.scene, 'coin', 0.6) // one soft chime per paid minute (F-12)

@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { isInvulnerable, nextCombo, tryDodge, type DodgeState, type PlayerTimers } from '../logic/combat'
+import { footsteps, setListener } from '../audio/sound'
 import { InputBuffer } from '../logic/input-buffer'
 import { BLOCK_SPEED_MULTIPLIER } from '../logic/gear-effects'
 import { firstPad, padEdges, readPad, type PadState } from '../logic/gamepad'
@@ -70,6 +71,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   syncPad() { const raw = firstPad(); this.pad = raw ? readPad(raw) : null }
 
   update(now: number) {
+    setListener(this.x, this.y)
     const k = this.keys
     const raw = firstPad()
     const pad = raw ? readPad(raw) : null
@@ -116,6 +118,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setAlpha(this.invulnerable ? 0.5 + 0.5 * Math.sin(now / 40) : 1)
     if (this.facing.x !== 0) this.setFlipX(this.facing.x < 0)
     this.play(input.lengthSq() > 0 ? 'player:walk' : 'player:idle', true)
+    footsteps(this.scene, this.x, this.y)
   }
 
   hurt(halfHearts: number, now: number): boolean {

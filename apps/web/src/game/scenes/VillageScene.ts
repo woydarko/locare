@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { sfx } from '../audio/sound'
+import { ambience, footsteps, positional, setListener, setSurface, sfx, type SfxKey } from '../audio/sound'
 import { gameEvents } from '../events'
 import type { Ambience } from '../fx/ambience'
 import { puff } from '../fx/effects'
@@ -20,6 +20,8 @@ const CHAT_MS = 2600
 const MOVE: Record<string, [number, number]> = {
   KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
 }
+
+const VOICE: Record<string, SfxKey> = { gatekeeper: 'voice-gatekeeper', blacksmith: 'voice-blacksmith', merchant: 'voice-merchant', tinker: 'voice-tinker', cat: 'cat-meow' }
 
 /** Somebody or something the player can talk to. (x, y) is at the feet. */
 export type Actor = {
@@ -92,6 +94,11 @@ export class VillageScene extends Phaser.Scene {
     // First visit: the view starts above the gate, where the logo is, and comes down to the square.
     this.lag.set(0, back || this.calm || this.talked ? 0 : -70)
     this.introUntil = this.time.now + 1200
+    ambience(this, 'amb-village-night')
+    setSurface('grass')
+    for (const p of find('C')) positional(this, 'fire-crackle', p.x, p.y - 8)
+    for (const p of find('A')) positional(this, 'fire-crackle', p.x + 15, p.y - 12)
+    positional(this, 'portal-hum', this.gatekeeper.door!.x, this.gatekeeper.door!.y - 16)
     this.listen()
     const fit = () => { this.cameras.main.setSize(view.width, view.height); this.follow(0) }
     fit()
@@ -166,6 +173,7 @@ export class VillageScene extends Phaser.Scene {
     this.goal = null
     if (again) return who.person.open ? this.open(who) : void (this.speech = null)
     const { lines, open } = who.person
+    sfx(this, VOICE[who.person.id] ?? 'interact')
     this.speech = { who, text: lines[who.next++ % lines.length], until: this.time.now + (open ? GO_ON_MS : CHAT_MS) }
     who.way = []
     who.sprite.setFlipX(this.feet.x < who.x)
@@ -176,6 +184,7 @@ export class VillageScene extends Phaser.Scene {
   private open(who: Actor) {
     this.hush()
     this.opening = who.person.open
+    sfx(this, 'ui-open')
   }
 
   private hush() {
@@ -244,6 +253,8 @@ export class VillageScene extends Phaser.Scene {
     if (this.wasRolling && !rolling) this.air.landing(this.feet.x, this.feet.y)
     this.wasRolling = rolling
     this.hero.setPosition(this.feet.x, this.feet.y).setDepth(this.feet.y)
+    setListener(this.feet.x, this.feet.y)
+    if (!rolling) footsteps(this, this.feet.x, this.feet.y)
     if (this.facing.x !== 0) this.hero.setFlipX(this.facing.x < 0)
     this.hero.play(rolling ? 'player:roll' : moving ? 'player:walk' : 'player:idle', true)
   }

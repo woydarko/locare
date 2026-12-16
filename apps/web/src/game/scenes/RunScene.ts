@@ -4,7 +4,7 @@ import { Player } from '../entities/Player'
 import { VaultWarden } from '../entities/VaultWarden'
 import { gameEvents } from '../events'
 import { getSettings } from '../../settings'
-import { playMusic, sfx, stopMusic } from '../audio/sound'
+import { ambience, playMusic, setSurface, sfx, stopMusic, type AmbienceKey } from '../audio/sound'
 import { damageNumber, lightning, puff, shake } from '../fx/effects'
 import { DungeonFx, type MoodName } from '../fx/lighting-dungeon'
 import { HIT_STOP_MS } from '../fx/juice'
@@ -79,6 +79,7 @@ export class RunScene extends Phaser.Scene {
     gameEvents.on('boss:phase3', onPhase3)
     this.events.once('shutdown', () => { gameEvents.off('boss:phase3', onPhase3); stopMusic() })
     playMusic(this, 'music-dungeon')
+    setSurface('stone')
     this.enterRoom()
 
     const kb = this.input.keyboard!
@@ -113,6 +114,7 @@ export class RunScene extends Phaser.Scene {
     this.player.setPosition(ROOM_ENTRY.x, ROOM_ENTRY.y)
     hud.room = bossHall ? 'Vault Warden' : `${floor.name} ${this.roomIndex + 1}/${floor.rooms.length}`
     this.cameras.main.fadeIn(250)
+    ambience(this, `amb-${floor.name.toLowerCase()}` as AmbienceKey)
     if (this.floor + this.roomIndex > 0 || bossHall) sfx(this, 'door-lock', 0.7)
     if (bossHall) return
     if (this.roomIndex === 0) hud.banner = `Floor ${this.floor + 1}: ${floor.name}`
@@ -198,7 +200,7 @@ export class RunScene extends Phaser.Scene {
     for (const e of hits) landed = this.damageEnemy(e, damage, origin) || landed
     if (this.boss?.active && this.inArc(origin, facing, this.boss, w.range + 10)) {
       landed = true
-      sfx(this, 'hit')
+      sfx(this, 'hit-stone')
       this.fx.hit(this.boss.x, this.boss.y)
       damageNumber(this.scene.get('Hud'), this.boss.x, this.boss.y - 10, damage)
       if (this.boss.hit(damage) === 'killed') this.bossDefeated()
@@ -230,7 +232,7 @@ export class RunScene extends Phaser.Scene {
       shake(this, 'kill')
       this.hitStop(HIT_STOP_MS.kill)
     } else {
-      sfx(this, 'hit')
+      sfx(this, e.kind === 'shieldGolem' ? 'hit-stone' : 'hit')
       this.hitStop(HIT_STOP_MS.hit)
     }
     return true
@@ -310,7 +312,7 @@ export class RunScene extends Phaser.Scene {
       if (p.reflected) {
         const target = [...this.room!.enemies, ...(this.boss?.active ? [this.boss] : [])].find((e) => e.active && Phaser.Math.Distance.Between(e.x, e.y, p.sprite.x, p.sprite.y) < 10)
         if (!target) return true
-        if (target === this.boss) { this.boss.hit(TUNING.gear.rattanWard.reflectDamage) === 'killed' ? this.bossDefeated() : sfx(this, 'hit') }
+        if (target === this.boss) { this.boss.hit(TUNING.gear.rattanWard.reflectDamage) === 'killed' ? this.bossDefeated() : sfx(this, 'hit-stone') }
         else this.damageEnemy(target as Enemy, TUNING.gear.rattanWard.reflectDamage, new Phaser.Math.Vector2(p.sprite.x, p.sprite.y))
         p.sprite.destroy()
         return false
@@ -343,6 +345,7 @@ export class RunScene extends Phaser.Scene {
     if (step === 'cleared') {
       gameEvents.emit('room:cleared')
       sfx(this, 'door-open')
+      sfx(this, 'room-clear')
       this.echoNextRoom()
       if (this.room!.plan.heart !== 'none') {
         const half = this.room!.plan.heart === 'half'
@@ -358,6 +361,7 @@ export class RunScene extends Phaser.Scene {
     const outcome: RunOutcome = { result, floor: this.plan.floors[this.floor].name, room: this.roomIndex + 1 }
     this.registry.set('outcome', outcome)
     stopMusic()
+    if (result !== 'quit') sfx(this, result === 'death' ? 'defeat' : 'victory')
     this.physics.pause()
     this.cameras.main.fadeOut(result === 'death' ? 700 : 400)
     this.cameras.main.once('camerafadeoutcomplete', () => { gameEvents.emit('run:end', outcome); this.scene.start('Title') })

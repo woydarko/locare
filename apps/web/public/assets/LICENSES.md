@@ -1,6 +1,6 @@
 # Locare Asset Licenses
 
-All visual and audio assets under `apps/web/public/assets/` follow CC0 1.0 Universal (`https://creativecommons.org/publicdomain/zero/1.0/`) or are original works generated for Locare. Every dataset sprite is palette-mapped to `Locare-32` (`apps/web/public/assets/palette/locare-32.hex`).
+All assets under `apps/web/public/assets/` follow CC0 1.0 Universal (`https://creativecommons.org/publicdomain/zero/1.0/`) or are original works generated for Locare, except the sound effects and ambience made with ElevenLabs, which are **not CC0** (see Audio). Every dataset sprite is palette-mapped to `Locare-32` (`apps/web/public/assets/palette/locare-32.hex`).
 
 ## Palette & Guides
 | File | Origin / Attribution | License |
@@ -88,24 +88,23 @@ All visual and audio assets under `apps/web/public/assets/` follow CC0 1.0 Unive
 | `ui/logo-locare.png` | Forged-iron wordmark with an hourglass coin, drawn by agy (Gemini) for Locare on `Locare-32` | Original project asset (CC0-1.0 compatible) |
 | `ui/logo-glint.png`, `.json` | 8-frame light sweep over the logo, drawn by agy (Gemini) for Locare on `Locare-32` | Original project asset (CC0-1.0 compatible) |
 
-## Audio (CC0 1.0)
+## Audio
+### Music (CC0 1.0)
 | File | Original Asset & Pack | Author | Source URL | License |
 | --- | --- | --- | --- | --- |
-| `audio/sfx-swing.ogg` | `Weapons/Melee/sfx_wpn_dagger.wav` — *512 Sound Effects (8-bit style)* | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0-1.0 |
-| `audio/sfx-hit.ogg` | `General Sounds/Simple Damage Sounds/sfx_damage_hit1.wav` — *512 Sound Effects (8-bit style)* | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0-1.0 |
-| `audio/sfx-kill.ogg` | `Explosions/Shortest/sfx_exp_shortest_hard1.wav` — *512 Sound Effects (8-bit style)* | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0-1.0 |
-| `audio/sfx-hurt.ogg` | `General Sounds/Negative Sounds/sfx_sounds_damage1.wav` — *512 Sound Effects (8-bit style)* | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0-1.0 |
-| `audio/sfx-dodge.ogg` | `Movement/Jumping and Landing/sfx_movement_jump1.wav` — *512 Sound Effects (8-bit style)* | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0-1.0 |
-| `audio/sfx-pickup.ogg` | `General Sounds/Positive Sounds/sfx_sounds_powerup1.wav` — *512 Sound Effects (8-bit style)* | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0-1.0 |
-| `audio/sfx-door-lock.ogg` | `General Sounds/Impacts/sfx_sounds_impact1.wav` — *512 Sound Effects (8-bit style)* | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0-1.0 |
-| `audio/sfx-door-open.ogg` | `Movement/Opening Doors/sfx_movement_dooropen1.wav` — *512 Sound Effects (8-bit style)* | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0-1.0 |
-| `audio/sfx-telegraph.ogg` | `General Sounds/High Pitched Sounds/sfx_sounds_high1.wav` — *512 Sound Effects (8-bit style)* | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0-1.0 |
-| `audio/sfx-lightning.ogg` | `Weapons/Lasers/sfx_wpn_laser1.wav` — *512 Sound Effects (8-bit style)* | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0-1.0 |
-| `audio/sfx-reflect.ogg` | `General Sounds/High Pitched Sounds/sfx_sounds_high4.wav` — *512 Sound Effects (8-bit style)* | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0-1.0 |
-| `audio/sfx-coin.ogg` | `General Sounds/Coins/sfx_coin_single1.wav` (soft filtered `-6dB, lowpass=7kHz`) — *512 Sound Effects (8-bit style)* | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0-1.0 |
 | `audio/music-dungeon.ogg` | `level1.mp3` (filtered calm loop) — *5 Chiptunes (Action)* | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/5-chiptunes-action | CC0-1.0 |
 | `audio/music-boss.ogg` | `level3.mp3` — *5 Chiptunes (Action)* | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/5-chiptunes-action | CC0-1.0 |
 | `audio/music-boss-phase3.ogg` | `level3.mp3` (Phase-3 highpass intensity layer) — *5 Chiptunes (Action)* | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/5-chiptunes-action | CC0-1.0 |
+
+### Sound effects and ambience (ElevenLabs, not CC0)
+| File | Origin / Attribution | License |
+| --- | --- | --- |
+| `audio/sfx-*.ogg`, `audio/amb-*.ogg`, `audio/fire-crackle.ogg`, `audio/portal-hum.ogg` | Generated for Locare on 2026-12-15 with ElevenLabs Sound Effects (elevenlabs.io, model `eleven_text_to_sound_v2`), then trimmed, levelled and encoded with ffmpeg. Prompt, length and chosen take of every file: `tools/sfx/generate.mjs` | ElevenLabs Terms of Service (https://elevenlabs.io/terms-of-use) and ElevenCreative Terms, Exhibit 4 Sound Effects (https://elevenlabs.io/sound-effects-terms), both last updated 2026-10-09 |
+
+What those terms allow: use inside a game, combined with other material. Not allowed: offering the files on their own, as samples, or as part of a sound library. Commercial use needs a paid subscription plan; these files were made on a `payg` account with its first 10,000 credits, which the pricing page lists together with Free, so treat them as **non-commercial** until ElevenLabs confirms otherwise or they are made again on a paid plan. The terms ask for no attribution line.
+
+### Removed on 2026-12-15
+Replaced by the ElevenLabs sounds and no longer in the game: `audio/sfx-{swing,hit,kill,hurt,dodge,pickup,door-lock,door-open,telegraph,lightning,reflect,coin}.ogg` as they were before that date, from *512 Sound Effects (8-bit style)* by Juhani Junkala (SubspaceAudio), https://opengameart.org/content/512-sound-effects-8-bit-style, CC0-1.0. Files with the same name today are the new ones.
 
 ## Village
 | File | Origin / Attribution | License |

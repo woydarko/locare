@@ -41,7 +41,7 @@ Single source of truth for `/hackaton`. Update at every phase change and checkpo
 
 ## Phase cursor and clock
 Current phase: 6 demo and submit
-Last updated: 2026-12-15 18:30 +0700 (RUN OVER and blurry text fixed and live; demo stall runs headless from the laptop. Phase 6 drafts written by T3 agents and reviewed: README, docs/DEMO.md, PITCH, SUBMISSION, docs/media screenshots; doc drift fixed. Open for the builder: [fill] items (team name, stall hours, mint-for-judges, AI allowance), rewrite SUBMISSION answers in own words, 5 rehearsals + video, CKBoost submit, LICENSE decision. Phase 5 rehearsals and burner backup still open.)
+Last updated: 2026-12-16 00:25 +0700 (Live: village main menu, dungeon lighting, redrawn art, HUD outside the arena (main 33ec59a). The builder decided on 2026-12-17 to ship the ElevenLabs audio. The files are on the live site but gitignored, because the terms forbid sharing them as loose files; they are kept in the local branch local/audio-with-files (never push it) and on the builder's disk. Deploy only from this worktree, or the site loses its sound. RUN OVER and blurry text fixed and live; demo stall runs headless from the laptop. Phase 6 drafts written by T3 agents and reviewed: README, docs/DEMO.md, PITCH, SUBMISSION, docs/media screenshots; doc drift fixed. Open for the builder: [fill] items (team name, stall hours, mint-for-judges, AI allowance), rewrite SUBMISSION answers in own words, 5 rehearsals + video, CKBoost submit, LICENSE decision. Phase 5 rehearsals and burner backup still open.)
 
 | Phase | Status | Budget | Planned start -> end | Actual end | Notes |
 | --- | --- | --- | --- | --- | --- |

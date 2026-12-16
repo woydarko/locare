@@ -1,12 +1,13 @@
 import Phaser from 'phaser'
 import { ENEMY_STATS, desiredVelocity, enemyStep, frontalBlock, spawnEnemy, type EnemyKind, type EnemyState } from '../logic/enemy-ai'
-import { sfx } from '../audio/sound'
+import { sfx, type SfxKey } from '../audio/sound'
 import { rentalState } from '../rental-state'
 import { TUNING } from '../tuning'
 
 const TEXTURE: Record<EnemyKind, string> = { mossCrawler: 'moss-crawler', lanternWisp: 'lantern-wisp', rustHound: 'rust-hound', shieldGolem: 'shield-golem', emberBat: 'ember-bat' }
 const MOVE: Record<EnemyKind, string> = { mossCrawler: 'walk', lanternWisp: 'float', rustHound: 'strafe', shieldGolem: 'march', emberBat: 'float' }
 const ATTACK: Record<EnemyKind, string> = { mossCrawler: 'lunge', lanternWisp: 'cast', rustHound: 'dash', shieldGolem: 'slam', emberBat: 'cast' }
+const VOICE: Record<EnemyKind, { on: 'telegraph' | 'attack'; key: SfxKey }> = { mossCrawler: { on: 'telegraph', key: 'crawler-skitter' }, lanternWisp: { on: 'attack', key: 'wisp-cast' }, rustHound: { on: 'telegraph', key: 'hound-growl' }, shieldGolem: { on: 'attack', key: 'golem-slam' }, emberBat: { on: 'telegraph', key: 'bat-flap' } }
 let nextId = 0
 
 export type EnemyEvents = { fire?: Phaser.Math.Vector2; slam?: boolean }
@@ -52,6 +53,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     if (this.ai.mode !== prev) {
       this.marker?.destroy()
       this.marker = undefined
+      if (this.ai.mode === VOICE[this.kind].on) sfx(this.scene, VOICE[this.kind].key)
       if (this.ai.mode === 'telegraph') this.telegraph()
       else if (this.ai.mode === 'attack') {
         this.play(`${tex}:${ATTACK[this.kind]}`)

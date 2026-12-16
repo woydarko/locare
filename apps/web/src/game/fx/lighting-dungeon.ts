@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import type { Enemy } from '../entities/Enemy'
 import { getSettings } from '../../settings'
+import { positional } from '../audio/sound'
 import type { Player } from '../entities/Player'
 import type { VaultWarden } from '../entities/VaultWarden'
 import type { EnemyKind } from '../logic/enemy-ai'
@@ -85,7 +86,7 @@ type Watched = {
   pickups: () => readonly { sprite: Phaser.GameObjects.Sprite }[]
   boss: () => VaultWarden | undefined
 }
-type Torch = { sprite: Phaser.GameObjects.Sprite | null; light: LightHandle; halo: LightHandle; x: number; y: number; gust: number }
+type Torch = { fire: { destroy: () => void }; sprite: Phaser.GameObjects.Sprite | null; light: LightHandle; halo: LightHandle; x: number; y: number; gust: number }
 
 /** Light, air and small reactions of a run. Only watches the game; nothing here decides anything. */
 export class DungeonFx {
@@ -139,7 +140,7 @@ export class DungeonFx {
 
   clearRoom() {
     for (const l of this.roomLights) l.destroy()
-    for (const t of this.torches) { t.light.destroy(); t.halo.destroy(); t.sprite?.destroy() }
+    for (const t of this.torches) { t.fire.destroy(); t.light.destroy(); t.halo.destroy(); t.sprite?.destroy() }
     for (const o of this.things) o.destroy()
     this.roomLights = []
     this.torches = []
@@ -163,7 +164,7 @@ export class DungeonFx {
     const light = this.lights.addLight({ x, y: kind === 'brazier' ? y - 6 : y + 10, radius: m.radius, color: m.torch, intensity: m.power * (kind === 'brazier' ? 0.85 : 1), flicker: 1, glow: 0.1 })
     // The flame itself: lights the wall it hangs on and blooms.
     const halo = this.lights.addLight({ x, y: y - 3, radius: 34, color: m.torch, intensity: 0.9, flicker: 1, glow: 0.75, shadows: false })
-    this.torches.push({ sprite, light, halo, x: light.x, y, gust: 0 })
+    this.torches.push({ fire: positional(scene, 'fire-crackle', x, y), sprite, light, halo, x: light.x, y, gust: 0 })
     air.every(420, () => air.sparks(x, y - 4, 1))
     air.every(520, () => air.smoke(x, y - 7))
   }

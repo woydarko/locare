@@ -1,1 +1,6 @@
 .vitest/
+# Generated with ElevenLabs: shipped inside the game, never as loose files in this public repository.
+public/assets/audio/sfx-*.ogg
+public/assets/audio/amb-*.ogg
+public/assets/audio/fire-crackle.ogg
+public/assets/audio/portal-hum.ogg

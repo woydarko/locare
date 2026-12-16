@@ -106,7 +106,7 @@ pnpm -F web exec wrangler pages dev dist --binding API_KEY_PEPPER=local-dev-pepp
 Tests and type check:
 
 ```bash
-pnpm -r test            # 2026-12-15: shared 24/24, web 187/187, tools/mint 2/2
+pnpm -r test            # 2026-12-15: shared 24/24, web 206/206, tools/mint 2/2
 pnpm -F web typecheck
 ```
 
@@ -216,12 +216,13 @@ Threat model and trust assumptions: [docs/SECURITY.md](docs/SECURITY.md).
 - T3 Code agent threads: Claude Opus 5.5 as reviewer, Gemini via Antigravity for art direction and sprites.
 - Claude Sonnet 5.5 writer agents drafted README, PITCH and SUBMISSION, and Gemini (Antigravity) drafted the first DEMO script; the builder edits them.
 - Art is a mix of CC0 pack sprites and AI-generated sprites, listed file by file in LICENSES.md.
+- Sound effects and ambience were generated with ElevenLabs; prompts are in `tools/sfx/generate.mjs`.
 - All code was reviewed and understood by the builder.
 
 ## Credits and asset licenses
 
 - Sprites: Pixel Art Atlas 1.4M (CC0) and sprites generated for Locare.
-- Sound and music: Juhani Junkala (SubspaceAudio), CC0, from OpenGameArt.
+- Music: Juhani Junkala (SubspaceAudio), CC0, from OpenGameArt. Sound effects and ambience: generated with ElevenLabs, not CC0 (terms in LICENSES.md). They play on the live site but are not in this repository, so a local build has music only.
 - Font: Locare Pixel, drawn for this game (`apps/web/src/game/pixel-font.ts`; menu web font built by `tools/font/build-webfont.py`).
 - Per-file sources: [apps/web/public/assets/LICENSES.md](apps/web/public/assets/LICENSES.md).
 
