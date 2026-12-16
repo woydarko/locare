@@ -7,6 +7,7 @@ import { GearCard } from '../components/GearCard'
 import { Panel } from '../components/Panel'
 
 type Row = Listing & { authentic: boolean | null }
+const ROW = 3 // cards side by side in the full-width panel
 
 /** Armory (PRD F-05): API listings, each re-checked on CKB (in the Locare cluster, same gear id). Ownership is re-checked by the API at rental start. Refreshes every 10 s. */
 export function Armory({ onRent, onClose }: { onRent: (l: Listing) => void; onClose: () => void }) {
@@ -17,7 +18,8 @@ export function Armory({ onRent, onClose }: { onRent: (l: Listing) => void; onCl
     setError(false)
     try {
       const listings = (await api.listGear()).filter((l) => Object.hasOwn(GEAR_CATALOG, l.gearId))
-      setRows(listings.map((l) => ({ ...l, authentic: null })))
+      // The last verdict stays while the item is checked again, so Rent does not go dark every 10 s.
+      setRows((old) => listings.map((l) => ({ ...l, authentic: old?.find((r) => r.sporeId === l.sporeId && r.gearId === l.gearId)?.authentic ?? null })))
       for (const l of listings) {
         const onChain = await getGear(l.sporeId as `0x${string}`).catch(() => null)
         setRows((rs) => rs?.map((r) => (r.sporeId === l.sporeId ? { ...r, authentic: !!onChain && onChain.gear === l.gearId } : r)) ?? null)
@@ -26,17 +28,20 @@ export function Armory({ onRent, onClose }: { onRent: (l: Listing) => void; onCl
   }
   useEffect(() => { void load(); const id = setInterval(load, 10_000); return () => clearInterval(id) }, [])
 
-  const visible = rows?.filter((r) => r.authentic !== false)
+  const visible = rows?.filter((r) => r.authentic !== false) ?? []
+  const free = visible.length === 0 ? ROW : (ROW - (visible.length % ROW)) % ROW
   return (
-    <Panel title="Armory" onClose={onClose}>
-      {error && <div className="error" role="alert"><p>Rentals unavailable right now. You can still play with the Vault Blade.</p><Button onClick={load}>Retry</Button></div>}
-      {!error && rows === null && <p className="muted">Loading gear...</p>}
-      {!error && visible?.length === 0 && <p>No gear for rent right now. Play with the Vault Blade.</p>}
-      <div className="grid">
-        {visible?.map((r) => (
+    <Panel title="Armory" person="blacksmith" onClose={onClose}>
+      {error && <div className="alert" role="alert"><p>Rentals unavailable right now. You can still play with the Vault Blade.</p><Button onClick={load}>Retry</Button></div>}
+      {!error && rows === null && <p className="waiting">Loading gear...</p>}
+      {!error && rows !== null && visible.length === 0 && <p className="note">No gear for rent right now. Play with the Vault Blade.</p>}
+      <div className="rack">
+        {visible.map((r) => (
           <GearCard key={r.sporeId} gearId={r.gearId as GearId} pricePerMin={r.pricePerMin} asset={r.asset} status={r.status} authentic={r.authentic}
-            action={<Button disabled={r.status !== 'open' || r.authentic !== true} onClick={() => onRent(r)}>{r.status === 'open' ? 'Rent' : 'Unavailable'}</Button>} />
+            action={<Button wide disabled={r.status !== 'open' || r.authentic !== true} onClick={() => onRent(r)}>{r.status === 'open' ? 'Rent' : 'Unavailable'}</Button>} />
         ))}
+        {/* Empty places finish the row, so the rack reads as a rack with one item too. */}
+        {Array.from({ length: free }, (_, i) => <div key={i} className="card card-empty" aria-hidden><span className="slot" /></div>)}
       </div>
     </Panel>
   )

@@ -1,13 +1,16 @@
-export type Stage = { label: string; state: 'done' | 'current' | 'pending'; detail?: string }
+import type { ReactNode } from 'react'
 
+export type Stage = { label: string; state: 'done' | 'current' | 'pending'; detail?: ReactNode }
+
+/** Steps as a path: a mark per step; the details open under the current one. */
 export function StageList({ stages }: { stages: Stage[] }) {
   return (
-    <ol className="stages">
+    <ol>
       {stages.map((s) => (
         <li key={s.label} className={`stage stage-${s.state}`} aria-current={s.state === 'current' ? 'step' : undefined}>
-          <span className="stage-mark" aria-hidden>{s.state === 'done' ? '[x]' : s.state === 'current' ? '[>]' : '[ ]'}</span>
+          <span className="stage-mark" aria-hidden />
           <span>{s.label}</span>
-          {s.detail && <span className="stage-detail">{s.detail}</span>}
+          {s.detail && <div className="stage-detail">{s.detail}</div>}
         </li>
       ))}
     </ol>

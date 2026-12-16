@@ -6,33 +6,56 @@ import { rentalState } from '../../game/rental-state'
 import { Button } from '../components/Button'
 import { getSettings, saveSettings, type Settings as S } from '../../settings'
 import { Panel } from '../components/Panel'
+import { Slider } from '../components/Slider'
 
-const VOLUMES: [keyof S, string][] = [['master', 'Master volume'], ['music', 'Music'], ['sfx', 'Sound effects']]
+const VOLUMES: ['master' | 'music' | 'sfx', string][] = [['master', 'Master volume'], ['music', 'Music'], ['sfx', 'Sound effects']]
+const Key = ({ children }: { children: string }) => <kbd className="key">{children}</kbd>
 
 /** Settings (F-03, F-12): volumes, screen shake, flashes, key prompts. Saved on every change. */
 export function Settings({ session, onClose }: { session?: FiberSession | null; onClose: () => void }) {
   const [s, setS] = useState(getSettings)
   const set = (patch: Partial<S>) => { const next = { ...s, ...patch }; setS(next); saveSettings(next) }
   return (
-    <Panel title="Settings" onClose={onClose}>
-      {VOLUMES.map(([key, label]) => (
-        <label key={key} className="row">
-          {label} {Math.round((s[key] as number) * 100)}%
-          <input type="range" min={0} max={100} value={Math.round((s[key] as number) * 100)} onChange={(e) => set({ [key]: Number(e.target.value) / 100 })} />
-        </label>
-      ))}
-      <label className="row">
-        Screen shake
-        <select value={s.shake} onChange={(e) => set({ shake: e.target.value as S['shake'] })}>
-          <option value="full">Full</option>
-          <option value="low">Low</option>
-          <option value="off">Off</option>
-        </select>
-      </label>
-      <label className="row"><input type="checkbox" checked={s.flashes} onChange={(e) => set({ flashes: e.target.checked })} /> Screen flashes</label>
-      <label className="row"><input type="checkbox" checked={s.alwaysShowPrompts} onChange={(e) => set({ alwaysShowPrompts: e.target.checked })} /> Always show key prompts</label>
-      {session && <CloseChannel session={session} />}
-      <p className="muted">Controls: WASD move, J or left click attack, K or Space dodge, L or right click gear skill, Esc or P pause.</p>
+    <Panel title="Settings" person="tinker" onClose={onClose}>
+      <div className="bench">
+        <section className="inset" aria-label="Sound">
+          <h3 className="heading">Sound</h3>
+          {VOLUMES.map(([key, label]) => {
+            const percent = Math.round(s[key] * 100)
+            return (
+              <label key={key} className="sound-row">
+                <span>{label}</span>
+                <Slider min={0} max={100} value={percent} onChange={(e) => set({ [key]: Number(e.target.value) / 100 })} />
+                <span>{percent}%</span>
+              </label>
+            )
+          })}
+        </section>
+        <section className="inset" aria-label="Screen">
+          <h3 className="heading">Screen</h3>
+          <label className="screen-row">
+            Screen shake
+            <select className="field select" value={s.shake} onChange={(e) => set({ shake: e.target.value as S['shake'] })}>
+              <option value="full">Full</option>
+              <option value="low">Low</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+          <label className="screen-row">Screen flashes <input className="lever" type="checkbox" checked={s.flashes} onChange={(e) => set({ flashes: e.target.checked })} /></label>
+          <label className="screen-row">Always show key prompts <input className="lever" type="checkbox" checked={s.alwaysShowPrompts} onChange={(e) => set({ alwaysShowPrompts: e.target.checked })} /></label>
+        </section>
+        <section className="inset bench-wide" aria-label="Controls">
+          <h3 className="heading">Controls</h3>
+          <ul className="keys">
+            <li><Key>W</Key><Key>A</Key><Key>S</Key><Key>D</Key> move</li>
+            <li><Key>J</Key> or <Key>left click</Key> attack</li>
+            <li><Key>K</Key> or <Key>Space</Key> dodge</li>
+            <li><Key>L</Key> or <Key>right click</Key> gear skill</li>
+            <li><Key>Esc</Key> or <Key>P</Key> pause</li>
+          </ul>
+        </section>
+      </div>
+      {session && <><div className="divider" /><CloseChannel session={session} /></>}
     </Panel>
   )
 }
@@ -65,24 +88,24 @@ function CloseChannel({ session }: { session: FiberSession }) {
   })
   const recheck = (id: string) => run(() => waitClosed(session.node, id, { ...clock, deadlineMs: 120_000 }))
   return (
-    <section aria-label="Channel">
-      <h3>Channel</h3>
+    <section className="channel" aria-label="Channel">
+      <h3 className="heading">Channel</h3>
       {state === 'idle' && <Button variant="secondary" onClick={() => setState('confirm')}>Close channel and get CKB back</Button>}
       {state === 'confirm' && (
         <>
-          <p>This closes your Bottle channel cooperatively. Your balance returns to your CKB address on chain within a few minutes. You cannot rent or earn until you open a new channel (reload the page).</p>
+          <p className="note">This closes your Bottle channel cooperatively. Your balance returns to your CKB address on chain within a few minutes. You cannot rent or earn until you open a new channel (reload the page).</p>
           <div className="row"><Button onClick={() => void close()}>Close channel</Button><Button variant="secondary" onClick={() => setState('idle')}>Keep it open</Button></div>
         </>
       )}
-      {state === 'closing' && <p className="muted">Closing with Bottle... this can take a few minutes.{chState ? ` Channel state: ${chState}.` : ''}</p>}
+      {state === 'closing' && <p className="waiting">Closing with Bottle... this can take a few minutes.{chState ? ` Channel state: ${chState}.` : ''}</p>}
       {typeof state === 'object' && 'tx' in state && (
-        <p>Closed. Refund: {state.tx
+        <p className="note">Closed. Refund: {state.tx
           ? <a href={`https://testnet.explorer.nervos.org/transaction/${state.tx}`} target="_blank" rel="noreferrer">{state.tx.slice(0, 10)}...{state.tx.slice(-6)}</a>
           : <a href={`https://testnet.explorer.nervos.org/address/${session.fundingAddress}`} target="_blank" rel="noreferrer">see your address on the explorer</a>}</p>
       )}
       {typeof state === 'object' && 'error' in state && (
         <>
-          <p className="error" role="alert">{state.error}{chState ? ` Last state: ${chState}.` : ''}</p>
+          <p className="alert" role="alert">{state.error}{chState ? ` Last state: ${chState}.` : ''}</p>
           {state.retryId && <Button variant="secondary" onClick={() => void recheck(state.retryId!)}>Check again</Button>}
         </>
       )}

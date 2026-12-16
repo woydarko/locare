@@ -6,6 +6,7 @@ import { firstPad, readPad } from '../game/logic/gamepad'
 import { startRun } from '../game/start-run'
 import { Button } from './components/Button'
 import { Onboarding } from './onboarding/Onboarding'
+import { Starting } from './onboarding/Starting'
 import { Armory } from './armory/Armory'
 import { Budget, type StartedRental } from './armory/Budget'
 import { Stall } from './stall/Stall'
@@ -120,7 +121,7 @@ export function App() {
     <>
       <div id="game" ref={host} />
       {/* The menu waits for the assets: starting a run before they are loaded breaks the scene until a reload. */}
-      {screen === 'title' && !ready && <p className="title-menu">Loading...</p>}
+      {screen === 'title' && !ready && <div className="loading"><p className="sign"><span className="waiting">Loading...</span></p></div>}
       {screen === 'title' && ready && (
         <nav className="title-menu" aria-label="Quick menu">
           <Button variant="secondary" onClick={openers.play}>Play</Button>
@@ -141,7 +142,7 @@ export function App() {
           onStart={(r) => void startRental(r)} /></div>
       )}
       {screen === 'starting' && (
-        <div className="overlay"><section className="panel"><h2>Paying minute 1...</h2><p className="muted">Your gear unlocks as soon as the first minute is paid over Fiber (a few seconds).</p><Button variant="secondary" onClick={playWithoutGear}>Play without gear</Button></section></div>
+        <div className="overlay"><Starting onSkip={playWithoutGear} /></div>
       )}
       {screen === 'summary' && receipt && (
         <div className="overlay"><Summary gearId={receipt.gearId} pricePerMin={receipt.pricePerMin} asset={receipt.asset} rows={receipt.rows} pending={receipt.pending} onAgain={play} onArmory={() => setScreen('armory')} /></div>
