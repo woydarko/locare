@@ -30,7 +30,9 @@ In Indonesian, for the story: "Sewa senjata per menit. Barang tetap di dompet pe
 - The platform would also have to hold both the item and the money.
 
 ### Evidence someone wants this
-None yet. No interviews, survey or outside playtest has been run. The sources above show that players pay for temporary help and trade accounts at some risk. They do not show demand for renting.
+None yet. No interviews, survey or outside playtest has been run. The sources above show that players pay for temporary help and trade accounts at some risk. They do not show demand for renting from another player.
+
+The closest sign is in a big game: Counter-Strike 2 lets players rent skins from the game itself for 7 days ([ProSettings, Nov 2024](https://prosettings.net/blog/cs2-skin-renting-explained/)). There the seller is the publisher, the skin only changes looks, and the term is fixed.
 
 ## Why now
 
@@ -98,8 +100,25 @@ Money flow today: the renter pays the price per minute (0.1 to 10 CKB, set by th
 - The current build is for desktop browsers (keyboard, mouse, gamepad). In a mobile-first country that is a real gap. Mobile is on the roadmap.
 - Paying with CKB is a second gap: the players in these reports pay with e-wallets, not CKB.
 
-### Size estimate (TAM / SAM)
-Not sized. **Method (Proposal):** PC and browser players in the region x share who play games with tradable items x share willing to rent x rented minutes per month x price. All inputs: [needs source].
+### Size estimate (TAM / SAM / SOM)
+**Estimate.** Only the first row has a source. The rest are assumptions to be tested.
+
+| Step | Players | How |
+| --- | --- | --- |
+| TAM: people who play on PC in Indonesia | about 50 million | 148 million active players x 34% on PC ([Xsolla, Sep 2025](https://xsolla.com/blog/indonesia-has-a-winning-video-game-market)). PC games earn about $270 million a year there (same page, from Newzoo) |
+| SAM: would try a browser game with items they can rent | about 2.5 million | Assumption: 5% of the TAM |
+| SOM: renters per month after one year | 1,000 | Assumption: 0.04% of the SAM |
+
+At 60 rented minutes a month and Rp 100 a minute (both assumptions), 1,000 renters pay about Rp 6 million a month to owners. A 5% platform fee would be about Rp 300,000. One small game is not a business on fees alone. It needs more games on the same gear, which is why that is on the roadmap.
+
+### Alternatives today
+
+| Alternative | What it does | What it lacks |
+| --- | --- | --- |
+| Buying the item or an account | Permanent access | Full price up front, scam risk with accounts |
+| "Joki" boosting | Someone else plays for you | Needs your login, can get the account blocked |
+| Rentals run by the game (CS2 skins) | 7 days from the publisher | Players earn nothing, fixed term |
+| NFT rental protocols (Double, reNFT, IQ Protocol) | Lend NFTs through contracts, for example with [ERC-4907](https://eips.ethereum.org/EIPS/eip-4907) | Built around set rental periods and on-chain transactions, not a payment per played minute |
 
 ### First 100 users (Proposal)
 1. 10 invited testers who play the free run and then one rental.

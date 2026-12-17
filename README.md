@@ -22,6 +22,10 @@ The map before each stage:
 
 *Armory on the live site. One Storm Spear is open; the others show Closed because their owner's tab was not open.*
 
+![A paid rental: the third Storm Spear hit jumps from the boss to its minions](docs/media/boss.png)
+
+*A paid Storm Spear rental on the live site. A test script played this run and jumped straight to the boss.*
+
 ## Problem
 
 - To try a strong item in an online game, a player usually has to buy it or go through risky middlemen. In Indonesia that means escrow accounts ("rekber"), account sharing and "joki", where scams are common.
@@ -59,7 +63,7 @@ If a later minute is not paid, the gear stays until the room is cleared or 20 s 
 
 ## Try it live
 
-Open https://locare-2mm.pages.dev in a desktop browser. It was tested in Chrome.
+Open https://locare-2mm.pages.dev in a desktop browser. It was tested in Chrome and Brave.
 
 ### Play for free
 

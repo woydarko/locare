@@ -41,7 +41,7 @@ Single source of truth for `/hackaton`. Update at every phase change and checkpo
 
 ## Phase cursor and clock
 Current phase: 6 demo and submit
-Last updated: 2026-12-17 01:45 +0700 (Pixel menu panels and talk-after-close live. Live: village main menu, dungeon lighting, redrawn art, HUD outside the arena (main 33ec59a). The builder decided on 2026-12-17 to ship the ElevenLabs audio. The files are on the live site but gitignored, because the terms forbid sharing them as loose files; they are kept in the local branch local/audio-with-files (never push it) and on the builder's disk. Deploy only from this worktree, or the site loses its sound. RUN OVER and blurry text fixed and live; demo stall runs headless from the laptop. Phase 6 drafts written by T3 agents and reviewed: README, docs/DEMO.md, PITCH, SUBMISSION, docs/media screenshots; doc drift fixed. Open for the builder: [fill] items (team name, stall hours, mint-for-judges, AI allowance), rewrite SUBMISSION answers in own words, 5 rehearsals + video, CKBoost submit, LICENSE decision. Phase 5 rehearsals and burner backup still open.)
+Last updated: 2026-12-17 23:15 +0700 (Live `a188266f`: stage map, light only from visible sources, gear visuals, the Storm Spear boss freeze fixed; paid boss fight passed. Real CKBoost form read: Registration 2 fields, project details 15, submission 4; SUBMISSION.md maps them. The connected wallet had not registered yet. The builder decided on 2026-12-17 to ship the ElevenLabs audio. The files are on the live site but gitignored, because the terms forbid sharing them as loose files; they are kept in the local branch local/audio-with-files (never push it) and on the builder's disk. Deploy only from this worktree, or the site loses its sound. RUN OVER and blurry text fixed and live; demo stall runs headless from the laptop. Phase 6 drafts written by T3 agents and reviewed: README, docs/DEMO.md, PITCH, SUBMISSION, docs/media screenshots; doc drift fixed. Open for the builder: [fill] items (team name, stall hours, mint-for-judges, AI allowance), rewrite SUBMISSION answers in own words, 5 rehearsals + video, CKBoost submit, LICENSE decision. Phase 5 rehearsals and burner backup still open.)
 
 | Phase | Status | Budget | Planned start -> end | Actual end | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -113,7 +113,7 @@ Over-budget warnings sent: none
 
 ## Unresolved
 - CKBoost rules read 2026-12-14: nothing on starter code; we use public SDKs as libraries only - closed
-- CKBoost registration and "project details" quest status - owner: user
+- CKBoost: registration not done with the connected wallet on 2026-12-17 - owner: user, first thing
 - Feasibility spikes S-1..S-6: done (DEPLOYMENTS.md) - closed
 - Hosting: Cloudflare Pages + Functions + D1 live at https://locare-2mm.pages.dev - closed
 - Faucet funds: spike-A/B funded with CKB and cWBTC - closed

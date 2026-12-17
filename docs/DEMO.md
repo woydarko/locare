@@ -4,8 +4,8 @@ Script and runbook for Locare. Rehearse at least 5 times before recording the fi
 
 ## Setup before every run
 - [ ] Current `HEAD` (`git rev-parse --short HEAD`) is deployed at `https://locare-2mm.pages.dev`. `GET /api/health` returns `{"api":"ok","db":"ok"}` and `window.crossOriginIsolated === true` in the console.
-- [ ] Back up the `localStorage` keys `locare-spike-A`, `locare-spike-A:apiKey`, `locare-spike-B` and `locare-spike-B:apiKey` from the demo Chrome profile. Burner keys exist only there.
-- [ ] Screen `1920x1080`, two Chrome windows side by side (not two tabs):
+- [ ] Back up the `localStorage` keys `locare-spike-A`, `locare-spike-A:apiKey`, `locare-spike-B` and `locare-spike-B:apiKey` from the demo browser profile (Brave on the builder's laptop). Burner keys exist only there.
+- [ ] Screen `1920x1080`, two browser windows side by side (not two tabs):
   - Left, about 55% wide, renter: `https://locare-2mm.pages.dev/?as=spike-A`
   - Right, about 45% wide, owner: `https://locare-2mm.pages.dev/?as=spike-B`
 - [ ] Keep the owner window visible for the whole run. A background tab slows the 2 s inbox loop; one payment took about 15-20 s, past the 15 s invoice wait.
@@ -14,6 +14,7 @@ Script and runbook for Locare. Rehearse at least 5 times before recording the fi
   - `Can receive` shows enough CKB (a fresh channel shows 150 CKB). For the cWBTC beat it must show cWBTC above 0.01; if it shows 0, click `Send 1 cWBTC to Bottle to receive cWBTC`.
   - `Storm Spear`: asset `CKB`, price `1`, click `Open` (or `Update`). The pill reads `(o) Open`, with `[Authentic]`.
   - Mute the owner browser tab.
+- [ ] Pause the unattended demo stall (stop `tools/stall-keeper/keeper.mjs` and its Chrome). Otherwise the Armory shows two open Storm Spears, and renting the wrong one pays the demo stall, not the owner window on the right. Start it again after recording.
 - [ ] Renter pre-flight: at least 10 CKB spendable on the CKB channel and more than 0.01 cWBTC on the cWBTC channel. In `Settings`: `Master volume` 100%, `Music` 60%, `Sound effects` 80%. Leave the window on the title screen.
 - [ ] Evidence not visible in the hosted UI (CKBoost asks for it):
   - DevTools Network docked, filtered to `invoices` or `ticks`, to show one `fibt...` invoice, payment hash and preimage.

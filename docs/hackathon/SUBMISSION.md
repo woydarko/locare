@@ -8,30 +8,22 @@
 - Quests: Registration, Share your project details, Project submission (links only, no attached media)
 - Deadline: 2026-12-18 23:59 +00:00 (2026-12-19 06:59 +07:00). No extensions.
 - Submit target: 2026-12-18 23:29 +00:00 (2026-12-19 06:29 +07:00)
-- Draft submitted early to see all fields: [fill: timestamp]
+- Read from CKBoost on 2026-12-17: the answers are Markdown text boxes with a word counter and no visible limit. Links only, no uploads.
 
-## Form fields
+## The real form
 
-Field names come from the template. The real CKBoost fields and limits are unknown: [fill: check the form].
+| Quest | Fields | Facts in this file |
+| --- | --- | --- |
+| Registration | Display name, Telegram handle, email | Builder fills in |
+| Share your project details (15) | 1 Team update, 2 Team name | 3 |
+| | 3 Project overview, 4 Problem, 5 Value proposition, 6 Target audience | 1, 2 |
+| | 7 Market research and size, 8 Competition, 9 Product-market fit, 10 Validation and traction | 2, `PITCH.md` |
+| | 11 User experience, onboarding and go-to-market, 12 Revenue model | 2, 4, 7, `PITCH.md` |
+| | 13 Fiber use and system design, 14 Technical implementation and roadmap | 6, 7, working list |
+| | 15 Security, regulation and key risks | 6 (Trust limits), `PITCH.md`, `docs/SECURITY.md` |
+| Project submission (4) | 1 Project pitch, 2 Demo video, 3 Hosted demo and testing instructions, 4 What works now and what comes next | 1, 5, 4, working list, 7 |
 
-| Field | Limit | Draft answer | Final |
-| --- | --- | --- | --- |
-| Project title | [fill] | Locare | |
-| Tagline | [fill] | Rent dungeon gear by the minute. The owner keeps it. | |
-| Short description | [fill] | Section 1 | |
-| Problem | [fill] | Players who want to try a rare item must buy it or share an account. Owners of idle items earn nothing. | |
-| Solution | [fill] | Rent an on-chain item per minute of play, paid over Fiber from the renter's browser node to the owner's. | |
-| How we built it | [fill] | Section 6 | |
-| Challenges | [fill] | See "Challenges" below | |
-| Accomplishments | [fill] | A real Fiber payment for each rented minute, between two browser nodes, inside a playable game. | |
-| What we learned | [fill] | See "What we learned" below | |
-| What is next | [fill] | Section 7 | |
-| Built with | | TypeScript, Phaser, React, Vite, `@fiber-pay/sdk` 0.3.1, `@nervosnetwork/fiber-js` 0.10.1, CCC, Spore, Cloudflare Pages/Functions/D1 | |
-| Track / prize | | Single pool; all projects judged together. Best Team: entered | |
-| Team members | | [fill: name], builder. [fill: contact] | |
-| AI usage disclosure | | Section 8 | |
-| License | | MIT for code (`LICENSE`); assets per `apps/web/public/assets/LICENSES.md` | |
-| Screenshots / GIF | | `docs/media/` in the repo (title, run, Armory). [fill: links after push] | |
+Built with: TypeScript, Phaser, React, Vite, `@fiber-pay/sdk` 0.3.1, `@nervosnetwork/fiber-js` 0.10.1, CCC, Spore, Cloudflare Pages, Functions and D1. License: MIT for code (`LICENSE`); assets per `apps/web/public/assets/LICENSES.md`.
 
 ### Challenges (draft)
 - Calling `openChannel` right after `connectPeer` failed with "waiting for peer to send Init message". We retry until the peer is ready.
@@ -62,12 +54,14 @@ We call this the "Buka Lapak" (open stall) model. There is no LSP and no server 
 ### Market research
 This is desk research only. No interviews, survey or outside playtest has been run.
 
+- Games already rent items: Counter-Strike 2 itself lets players rent skins for 7 days ([ProSettings, Nov 2024](https://prosettings.net/blog/cs2-skin-renting-explained/)).
+- About 34% of Indonesian players play on PC, and PC games earn about $270 million a year there ([Xsolla, Sep 2025](https://xsolla.com/blog/indonesia-has-a-winning-video-game-market), revenue from Newzoo).
 - Indonesia has more than 126 million gamers, the most in Southeast Asia, and is forecast to reach $1.5 billion in player spending by 2030 ([Niko Partners, Aug 2026](https://substack.nikopartners.com/p/7-billion-in-2030-opportunities-in)).
 - Players already pay for temporary help. "Joki" boosters need the customer's login, and the account can be blocked ([Dunia Games, Dec 2025](https://duniagames.co.id/amp/discover/article/pro-kontra-jasa-joki-di-game-online/en)).
 - Account trades can use "rekber" escrow, often for a fee ([IDN Times, May 2025](https://www.idntimes.com/tech/games/scam-penipuan-jual-beli-akun-game-online-c1c2-01-nzv4h-yj4jrz)), and fraud cases happen ([iNews, Aug 2023](https://www.inews.id/regional/jabar/penipu-modus-jual-beli-akun-game-mobile-legends-kuras-uang-puluhan-juta-korban-di-bandung)).
 - Card fees have a fixed part, for example 2.9% + $0.30 ([Stripe pricing](https://stripe.com/pricing)), which does not fit per-minute rent. Our measured Fiber fee was 0.5%.
 
-Limits: the market figures cover all games, not Locare's segment. Indonesia is mostly mobile, and Locare is desktop only today. We have not sized our own addressable market.
+Limits: the market figures cover all games, not Locare's segment. Indonesia is mostly mobile, and Locare is desktop only today. Our own size estimate, with its assumptions, is in `PITCH.md`.
 
 ### Product-market fit
 Hypothesis: players who enjoy the free run will pay for a few minutes of rented gear, and enough owners will keep a stall open. **Not tested yet.**
@@ -96,7 +90,7 @@ Main risk: a channel takes 500 CKB, while a run costs a few CKB. Testnet faucets
 
 - Live: https://locare-2mm.pages.dev
 - Repo: https://github.com/woydarko/locare
-- Tested in desktop Chrome. Other browsers are not verified.
+- Tested in desktop Chrome and Brave. Other browsers are not verified.
 
 ### How to try it
 1. **Free, under a minute to start:** open the link and press Play. No wallet.
@@ -122,12 +116,10 @@ A judge with one browser and no gear sees only the renter side. The video should
 6. **Explorer transactions**: channel funding, channel close refund and the Storm Spear mint.
 7. A cWBTC minute, if the running time allows.
 
-The chain-lightning effect has not been run live in a paid rental yet. Run it before recording.
-
 Payment hashes from the recorded run: [fill: minute 1], [fill: minute 2].
 
 ### On-chain evidence (CKB testnet)
-All transactions below returned `committed` from the public testnet RPC on 2026-12-14. Fiber payments are off-chain and do not appear in the explorer.
+All transactions below returned `committed` from the public testnet RPC again on 2026-12-17. Fiber payments are off-chain and do not appear in the explorer.
 
 | What | Transaction |
 | --- | --- |
@@ -239,19 +231,20 @@ Revenue: none today. A platform fee per paid minute is a future option (proposal
 
 ## What is fully working vs mocked or simulated
 
-Source: `docs/TESTING.md` (Results) and `docs/hackathon/DEPLOYMENTS.md`, as of 2026-12-14. Update this list and the README before submitting.
+Source: `docs/TESTING.md` (Results) and `docs/hackathon/DEPLOYMENTS.md`, as of 2026-12-17.
 
 ### Working, run live on testnet
 - Free run starts with no wallet.
 - Browser Fiber nodes and channels to Bottle.
 - Gear listing with a signed stall and on-chain ownership check.
-- Per-minute rental in CKB: 2 minutes paid, proofs verified, owner earnings 2 CKB.
+- Per-minute rental in CKB: several runs of 1 to 2 minutes, proofs verified. The unattended demo stall has earned 15 CKB in 15 paid minutes.
+- The stage map during a rental: 88 s on the map with no charge.
+- Storm Spear in paid rentals: the third-hit lightning, and the Vault Warden beaten with it (a test script played and jumped to the boss).
 - cWBTC rental: 1 minute paid.
 - Cooperative channel close, refund confirmed on chain.
 - Cluster and 6 gear items minted (5 kinds).
 
 ### Built, not run live
-- Chain-lightning effect in a paid rental.
 - Fade after a failed payment, and owner closing the stall mid-rental.
 - Ember Keris fire trail and Rattan Ward reflect in a paid rental.
 - Wind Sandals and Lantern of Echoes rentals.
@@ -260,10 +253,10 @@ Source: `docs/TESTING.md` (Results) and `docs/hackathon/DEPLOYMENTS.md`, as of 2
 - Gamepad on real hardware.
 
 ### Not tested
-- Renter and owner on two machines or two browser profiles. Live runs used two identities in two tabs of one Chrome profile.
+- Renter and owner on two machines or two browser profiles. Live runs used two identities on one computer, in one browser or in two.
 - A brand new profile funded by a new faucet grant.
 - A full human playthrough for difficulty, and outside playtesters.
-- Safari and Firefox.
+- Safari and Firefox. Chrome and Brave were used.
 
 ### Simulated or limited by design
 - No part of the payment path is mocked in the live product. Unit tests mock the node.
@@ -308,12 +301,12 @@ Nine criteria, no weights published.
 
 ## Links
 
-Checked by anonymous command-line request, not yet in a private browser window.
+Checked by anonymous command-line request on 2026-12-17: every link in this file, the README, PITCH and DEMO answered 200, except the explorer, which answers 429 to scripts. Not yet opened in a private browser window.
 
 | Link | Purpose | Opens logged out | Checked at |
 | --- | --- | --- | --- |
-| https://github.com/woydarko/locare | Source | Yes (HTTP 200). MIT LICENSE added 2026-12-15. Root README was not yet committed at check time. Re-check after push | 2026-12-14 15:05 UTC |
-| https://locare-2mm.pages.dev | Working app | Yes (HTTP 200; `/api/health` ok) | 2026-12-14 15:05 UTC |
+| https://github.com/woydarko/locare | Source | Yes (HTTP 200). A fresh clone installed, built and passed all 249 tests | 2026-12-17 16:10 UTC |
+| https://locare-2mm.pages.dev | Working app | Yes (HTTP 200; `/api/health` ok) | 2026-12-17 16:10 UTC |
 | [fill: video URL] | Demo video, plays to the end | Not checked | |
 | Deck | Not listed as a deliverable | n/a | |
 | Explorer links (section 5) | On-chain proof | Not checked: the explorer answered 429 to the script. Transactions confirmed by RPC. Open them in a browser | 2026-12-14 15:05 UTC |
@@ -325,11 +318,11 @@ The seven rules from the official announcement.
 | # | Rule | Evidence | OK |
 | --- | --- | --- | --- |
 | 1 | Individuals and teams may enter | Solo entry | Yes |
-| 2 | Only new projects; no pre-existing or repurposed ones | Hackathon runs 4 to 18 December. First commit `4af5a57` on 2026-12-13 19:41 +07:00; history runs from there to the current HEAD. [fill: update range] | Yes |
+| 2 | Only new projects; no pre-existing or repurposed ones | Hackathon runs 4 to 18 December. First commit `4af5a57` on 2026-12-13 19:41 +07:00; history runs from there to the current HEAD. | Yes |
 | 3 | Viable user-facing product, not infrastructure | A playable game at the live link | Yes |
 | 4 | Code privately available to judges | Public repo | Yes |
 | 5 | No plagiarism | Public SDKs used as libraries; assets CC0 or generated for Locare (`LICENSES.md`) | [fill: confirm] |
-| 6 | Submit through CKBoost | Registration status unknown | [fill] |
+| 6 | Submit through CKBoost | Registration quest first, then the other two | [fill] |
 | 7 | No deadline extensions | Submit by 2026-12-18 23:29 UTC | [fill] |
 
 Related point: there is no shared public LSP, and teams run the Fiber service they need. Locare uses no LSP. It runs a Fiber node in every browser and routes through the public Bottle node.
