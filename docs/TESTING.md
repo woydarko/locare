@@ -99,4 +99,6 @@ Before the demo: the golden path (PRD F-04 -> F-05 -> F-06/F-07 -> F-09 -> F-10)
 
 - 2026-12-17 05:55 +0700 Village music (`music-village`, ElevenLabs, gitignored like the sound effects): web 214/214, typecheck and build Passed. Traced in headless Chrome: plays with the night ambience at 0.30, drops to 0.19 while a panel is open and goes on from the same place, fades to the dungeon track, returns after the run summary. Not run: listening test by a person; the wait for the first click has only a unit test.
 
+- 2026-12-17 19:05 +0700 Stage map and lights with a visible source only, live (`beed41a5`): web 218/218, shared 24/24, typecheck and build Passed. Headless Chrome: Play -> map -> Cellar by key and by mouse; walking through the last door of a floor with D held opens the map and leaves it open; Forge, Reliquary and the Vault Warden follow; play time does not grow while the map is open; Esc and a hidden tab on the map do not pause; a second run shows the stages reached before. Live: village, map and Cellar load without errors; the demo stall is open again. Not run: a paid rental through the map (Claude in Chrome was not connected), gamepad on the map, a full human run, an independent review.
+
 Record each execution here: date, command, result, failures, untested limitations. Keep Not run distinct from Passed.
