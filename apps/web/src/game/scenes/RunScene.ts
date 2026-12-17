@@ -15,6 +15,7 @@ import { firstPad, readPad } from '../logic/gamepad'
 import { buildRun, type RunPlan } from '../logic/run-builder'
 import { createPauseController } from '../pause'
 import { rentalState } from '../rental-state'
+import { heartSpot, ROOM_TEMPLATES } from '../rooms/templates'
 import { GAME_WIDTH } from '../scale'
 import { TUNING } from '../tuning'
 import { fitArena } from '../view'
@@ -362,7 +363,8 @@ export class RunScene extends Phaser.Scene {
       this.echoNextRoom()
       if (this.room!.plan.heart !== 'none') {
         const half = this.room!.plan.heart === 'half'
-        this.pickups.push({ sprite: this.add.sprite(160, 88, 'heart', half ? 'half' : 'full').setDepth(3), halfHearts: half ? 1 : 2 })
+        const at = heartSpot(ROOM_TEMPLATES[this.room!.plan.template])
+        this.pickups.push({ sprite: this.add.sprite(at.x, at.y, 'heart', half ? 'half' : 'full').setDepth(3), halfHearts: half ? 1 : 2 })
       }
     }
     if (this.room!.cleared && this.player.x > GAME_WIDTH - 12) this.nextRoom()

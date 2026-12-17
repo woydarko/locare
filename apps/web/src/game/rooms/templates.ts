@@ -196,3 +196,6 @@ export const ROOM_TEMPLATES: readonly (readonly string[])[] = [
     '####################',
   ],
 ]
+
+/** Where a cleared room drops its heart: the centre, or just south of it when a pillar stands there. */
+export const heartSpot = (t: readonly string[]) => ({ x: 160, y: t[5].slice(9, 11) === '..' ? 88 : 104 })
