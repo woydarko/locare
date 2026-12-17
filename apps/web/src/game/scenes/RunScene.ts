@@ -5,7 +5,8 @@ import { VaultWarden } from '../entities/VaultWarden'
 import { gameEvents } from '../events'
 import { getSettings } from '../../settings'
 import { ambience, playMusic, setSurface, sfx, stopMusic, type AmbienceKey } from '../audio/sound'
-import { damageNumber, lightning, puff, shake } from '../fx/effects'
+import { damageNumber, puff, shake } from '../fx/effects'
+import { GearFx } from '../fx/gear-fx'
 import { DungeonFx, type MoodName } from '../fx/lighting-dungeon'
 import { HIT_STOP_MS } from '../fx/juice'
 import { hud, resetHud, type Prompt } from '../hud/hud-state'
@@ -22,7 +23,7 @@ import { ROOM_ENTRY, RoomController } from './RoomController'
 
 type Weapon = { id: string; range: number; swingMs: number }
 type Projectile = { sprite: Phaser.Physics.Arcade.Sprite; damage: number; bornMs: number; reflected?: boolean }
-type TrailSpot = { sprite: Phaser.GameObjects.Sprite; untilMs: number; nextTickMs: number }
+type TrailSpot = { x: number; y: number; untilMs: number; nextTickMs: number }
 export type RunOutcome = { result: 'victory' | 'death' | 'quit'; floor: string; room: number }
 
 /** A full run: 3 seeded floors of rooms, waves of telegraphing enemies, hearts, rental meter. */
@@ -31,6 +32,7 @@ export class RunScene extends Phaser.Scene {
   private plan!: RunPlan
   private room?: RoomController
   private fx!: DungeonFx
+  private gear!: GearFx
   private colliders: Phaser.Physics.Arcade.Collider[] = []
   private floor = 0
   private roomIndex = 0
@@ -64,12 +66,14 @@ export class RunScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, GAME_WIDTH, 176)
     this.player = new Player(this, ROOM_ENTRY.x, ROOM_ENTRY.y)
     this.player.setDepth(5)
-    this.fx = new DungeonFx(this, { player: this.player, enemies: () => this.room?.enemies ?? [], projectiles: () => this.projectiles, fire: () => this.trail })
+    this.fx = new DungeonFx(this, { player: this.player, enemies: () => this.room?.enemies ?? [], projectiles: () => this.projectiles, fire: () => this.gear.fires })
+    this.gear = new GearFx(this, this.player, this.fx, () => [...(this.room?.enemies ?? []), ...(this.boss ? [this.boss] : [])])
     this.player.onAttack.on('swing', (origin: Phaser.Math.Vector2, facing: Phaser.Math.Vector2, damage: number, w: Weapon) => this.swing(origin, facing, damage, w))
     const onDodge = () => {
       sfx(this, 'dodge')
       puff(this, this.player.x, this.player.y + 4, 'dust')
       this.fx.roll(this.player)
+      this.gear.roll(!this.player.rolledOnce, TUNING.gear.emberKeris.trailMs)
       this.usedPrompt('dodge')
       // Ember Keris: the roll leaves a fire trail (a few spots along the path).
       if (rentalState.active && rentalState.gearId === 'ember-keris') for (let i = 0; i < 3; i++) this.time.delayedCall(i * 100, () => this.dropFire())
@@ -112,7 +116,6 @@ export class RunScene extends Phaser.Scene {
     this.colliders = []
     for (const p of this.projectiles) p.sprite.destroy()
     for (const p of this.pickups) p.sprite.destroy()
-    for (const t of this.trail) t.sprite.destroy()
     hud.echo = ''
     this.trail = []
     this.projectiles = []
@@ -122,6 +125,7 @@ export class RunScene extends Phaser.Scene {
     this.room = room
     this.colliders.push(this.physics.add.collider(this.player, room.layer))
     this.player.setPosition(ROOM_ENTRY.x, ROOM_ENTRY.y)
+    this.gear.clear()
     hud.room = bossHall ? 'Vault Warden' : `${floor.name} ${this.roomIndex + 1}/${floor.rooms.length}`
     this.cameras.main.fadeIn(250)
     ambience(this, `amb-${floor.name.toLowerCase()}` as AmbienceKey)
@@ -162,16 +166,15 @@ export class RunScene extends Phaser.Scene {
 
   private dropFire() {
     const k = TUNING.gear.emberKeris
-    const sprite = this.add.sprite(this.player.x, this.player.y + 2, 'weapon-fx').play({ key: 'weapon-fx:fire-trail', repeat: -1 }).setDepth(1)
-    this.trail.push({ sprite, untilMs: this.time.now + k.trailMs, nextTickMs: this.time.now + k.trailTickMs })
+    this.trail.push({ x: this.player.x, y: this.player.y + 2, untilMs: this.time.now + k.trailMs, nextTickMs: this.time.now + k.trailTickMs })
   }
 
   private updateTrail(now: number) {
     this.trail = this.trail.filter((t) => {
-      if (now >= t.untilMs) { t.sprite.destroy(); return false }
+      if (now >= t.untilMs) return false
       if (now >= t.nextTickMs) {
         t.nextTickMs += TUNING.gear.emberKeris.trailTickMs
-        for (const e of this.room!.enemies) if (e.active && Phaser.Math.Distance.Between(e.x, e.y, t.sprite.x, t.sprite.y) < 12) this.damageEnemy(e, TUNING.gear.emberKeris.damage, new Phaser.Math.Vector2(t.sprite.x, t.sprite.y))
+        for (const e of this.room!.enemies) if (e.active && Phaser.Math.Distance.Between(e.x, e.y, t.x, t.y) < 12) this.damageEnemy(e, TUNING.gear.emberKeris.damage, new Phaser.Math.Vector2(t.x, t.y))
       }
       return true
     })
@@ -202,14 +205,17 @@ export class RunScene extends Phaser.Scene {
   private swing(origin: Phaser.Math.Vector2, facing: Phaser.Math.Vector2, damage: number, w: Weapon) {
     sfx(this, 'swing')
     this.usedPrompt('attack')
-    const fx = w.id === 'storm-spear' ? 'spear-thrust' : w.id === 'ember-keris' ? 'keris-stab' : damage === 2 ? 'vault-lunge' : 'vault-slash'
-    const s = this.add.sprite(origin.x + facing.x * w.range * 0.6, origin.y + facing.y * w.range * 0.6, 'weapon-fx').play(`weapon-fx:${fx}`).setRotation(Math.atan2(facing.y, facing.x)).setDepth(6)
-    s.once('animationcomplete', () => s.destroy())
+    const heavy = damage === 2 && w.id === 'vault-blade'
+    this.gear.swing(w.id, facing, heavy)
     const hits = this.room!.enemies.filter((e) => e.active && this.inArc(origin, facing, e, w.range))
     let landed = false
-    for (const e of hits) landed = this.damageEnemy(e, damage, origin) || landed
+    for (const e of hits) if (this.damageEnemy(e, damage, origin)) {
+      landed = true
+      this.gear.hit(w.id, e.x, e.y, heavy)
+    }
     if (this.boss?.active && this.inArc(origin, facing, this.boss, w.range + 10)) {
       landed = true
+      this.gear.hit(w.id, this.boss.x, this.boss.y, heavy)
       sfx(this, 'hit-stone')
       damageNumber(this.scene.get('Hud'), this.boss.x, this.boss.y - 10, damage)
       if (this.boss.hit(damage) === 'killed') this.bossDefeated()
@@ -218,6 +224,7 @@ export class RunScene extends Phaser.Scene {
     if (landed && w.id === 'storm-spear') {
       const r = stormSpearHit(this.spearCount, rentalState.active)
       this.spearCount = r.count
+      this.gear.charge(r.count)
       if (r.chain) this.chain(hits[0], origin)
     }
   }
@@ -268,15 +275,9 @@ export class RunScene extends Phaser.Scene {
     const s = TUNING.gear.stormSpear
     const live = this.room!.enemies.filter((e) => e.active)
     const targets = chainTargets(struck.id, [struck, ...live.filter((e) => e !== struck)].map((e) => ({ id: e.id, pos: { x: e.x, y: e.y } })), s.chainTargets, s.chainRadius)
-    let from = { x: struck.x, y: struck.y }
-    for (const id of targets) {
-      const to = live.find((e) => e.id === id)
-      if (!to) continue
-      lightning(this, from, to)
-      this.fx.bolt(to.x, to.y)
-      from = { x: to.x, y: to.y }
-      this.damageEnemy(to, s.chainDamage, origin)
-    }
+    const victims = targets.flatMap((id) => live.find((e) => e.id === id) ?? [])
+    this.gear.storm([struck, ...victims])
+    for (const to of victims) this.damageEnemy(to, s.chainDamage, origin)
     sfx(this, 'lightning')
     shake(this, 'kill')
   }
@@ -329,6 +330,7 @@ export class RunScene extends Phaser.Scene {
       if (this.player.blocking && Phaser.Math.Distance.Between(p.sprite.x, p.sprite.y, pos.x, pos.y) < 14 && reflects(this.player.facing, { x: v.x, y: v.y })) {
         p.reflected = true
         p.sprite.setVelocity(-v.x * 1.4, -v.y * 1.4).play('projectiles:reflected-orb')
+        this.gear.reflected(p.sprite)
         sfx(this, 'reflect')
         return true
       }

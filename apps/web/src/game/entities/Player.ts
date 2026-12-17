@@ -22,7 +22,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private dodgeDir = new Phaser.Math.Vector2()
   private buffer = new InputBuffer<Action>(TUNING.player.inputBufferMs)
   private keys: Record<string, Phaser.Input.Keyboard.Key>
-  private guard: Phaser.GameObjects.Sprite
   private pad: PadState | null = null
   readonly onAttack = new Phaser.Events.EventEmitter() // 'swing' (origin, facing, damage), 'skill' (facing)
 
@@ -32,8 +31,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this)
     this.body.setSize(10, 12).setOffset(3, 4).setCollideWorldBounds(true)
     this.play('player:idle')
-    this.guard = scene.add.sprite(x, y, 'weapon-fx').play('weapon-fx:rattan-guard').setVisible(false).setDepth(6)
-    this.once('destroy', () => this.guard.destroy())
     this.keys = scene.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,K,L,SPACE') as Record<string, Phaser.Input.Keyboard.Key>
     scene.input.keyboard!.on('keydown-J', () => this.buffer.push('attack', scene.time.now))
     scene.input.keyboard!.on('keydown-K', () => this.buffer.push('dodge', scene.time.now))
@@ -65,7 +62,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   get invulnerable() { return isInvulnerable(this.timers, this.scene.time.now) }
-  private get dodging() { return this.scene.time.now - this.timers.dodgeStartMs < TUNING.player.dodge.durationMs }
+  get dodging() { return this.scene.time.now - this.timers.dodgeStartMs < TUNING.player.dodge.durationMs }
+
+  private get rollWindow() { return this.scene.time.now - this.dodgeState.lastDodgeMs <= TUNING.player.dodge.durationMs + TUNING.player.dodge.cooldownMs }
+  /** Wind Sandals: the extra roll is not used up. */
+  get secondRollReady() { return !this.dodgeState.extraSpent || !this.rollWindow }
+  /** The first roll just happened and only the extra roll of the Wind Sandals is possible now. */
+  get rolledOnce() { return !this.dodgeState.extraSpent && this.rollWindow }
 
   /** While paused: track held buttons so one held through the pause is not a fresh press on resume. */
   syncPad() { const raw = firstPad(); this.pad = raw ? readPad(raw) : null }
@@ -87,7 +90,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (input.lengthSq() === 0 && pad) input.set(pad.move.x, pad.move.y)
     if (input.lengthSq() > 0) this.facing.copy(input)
 
-    this.guard.setVisible(this.blocking).setPosition(this.x + this.facing.x * 8, this.y + this.facing.y * 8).setRotation(this.facing.angle())
     if (this.dodging) {
       this.play('player:roll', true)
       const d = TUNING.player.dodge
