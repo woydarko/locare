@@ -98,6 +98,15 @@ Gear exists as Spore DOB items in the Locare cluster on CKB testnet. It never le
 | **Wind Sandals** | Trinket | Rare | Second dodge-roll before cooldown (double dash) |
 | **Lantern of Echoes** | Trinket | Uncommon | Reveals enemy telegraphs 0.15 s earlier and shows the next room's enemy count |
 
+### How each item shows itself (art `vfx/gear-fx`, code `game/fx/gear-fx.ts`)
+Looks only: damage, range and timing stay in the tables above. The item is seen in the hero's hand and is gone in the frame the rental ends.
+- **Vault Blade (free)**: the sword sweeps down, then up, with a steel crescent behind it; the third hit is bigger and gold.
+- **Storm Spear**: pulls back and thrusts. The tip crackles now and then after hit 1 and all the time after hit 2. Hit 3 calls lightning from above, then bolts jump from enemy to enemy 40 ms apart.
+- **Ember Keris**: quick S-shaped flame cuts with flying embers; the roll leaves one connected burning path that dies in the order it was lit and leaves scorch marks.
+- **Rattan Ward**: carried on the back arm, snaps up in front; a reflected shot gives a teal shock ring, rattan splinters and a bright trail on the orb.
+- **Wind Sandals**: wings at the ankles while the second roll is there, beating fast when it is the moment to use it. Roll 1: light streaks. Roll 2: swirl ring, feathers, afterimages.
+- **Lantern of Echoes**: floats beside the hero and gives real light. A warning sends a ring and sparks over the floor, and a flame-eye sign stays above that enemy until it strikes.
+
 Balance rule: a rented weapon should cut average run time by about 15-25% for an average player (*tune*), never make the player invulnerable, and never be required to beat the boss.
 
 ### On-chain content of a gear item (DOB content, JSON, proposal)
