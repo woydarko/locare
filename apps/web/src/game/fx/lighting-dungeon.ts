@@ -78,7 +78,7 @@ type Watched = {
   player: Player
   enemies: () => readonly Enemy[]
   projectiles: () => readonly { sprite: Phaser.GameObjects.Sprite }[]
-  fire: () => readonly { sprite: Phaser.GameObjects.Sprite }[]
+  fire: () => readonly { x: number; y: number }[]
 }
 type Torch = { fire: { destroy: () => void }; sprite: Phaser.GameObjects.Sprite | null; light: LightHandle; halo: LightHandle; x: number; y: number; gust: number }
 
@@ -270,7 +270,7 @@ export class DungeonFx {
       const anim = (p.sprite.anims.currentAnim?.key ?? '').split(':')[1]
       add({ x: p.sprite.x, y: p.sprite.y, radius: 22, color: ORB[anim] ?? DANGER, intensity: 0.9, glow: 0.5, shadows: false })
     }
-    for (const t of fire()) add({ x: t.sprite.x, y: t.sprite.y, radius: 28, color: 0xff8a30, intensity: 0.9, glow: 0.4, shadows: false })
+    for (const t of fire()) add({ x: t.x, y: t.y, radius: 28, color: 0xff8a30, intensity: 0.9, glow: 0.4, shadows: false })
   }
 
   /** A drop falls from the ceiling and breaks on the floor. */
