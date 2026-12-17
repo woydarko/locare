@@ -38,7 +38,7 @@ Technical constraints:
 | Gear identity, ownership, authenticity | On-chain (Spore DOB in Locare cluster) | Needs trust; anyone can verify |
 | Rent payments | Fiber channels via Bottle (off-chain) | Micropayments per minute |
 | Prices, stall status, heartbeats, rentals, tick proofs | Off-chain (D1) | Changes often; proofs are self-verifying |
-| Game state, scores | Browser localStorage | Single-player; no value at stake |
+| Game state, scores, deepest stage reached | Browser localStorage | Single-player; no value at stake |
 
 ### Chain configuration
 - CKB Testnet (Pudge), address prefix `ckt`, explorer https://pudge.explorer.nervos.org/, faucet https://faucet.nervos.org/ (max 300,000 CKB per address per month).

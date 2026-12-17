@@ -79,6 +79,7 @@ Design owner: user. Source of truth: this file and `docs/GDD.md` (art direction)
 | Screen | PRD journey / feature | Purpose | Key components | States | Wireframe |
 | --- | --- | --- | --- | --- | --- |
 | Village (main menu) | J1 / F-01 | Start playing fast | Night village to walk through: gatekeeper (Play), blacksmith (Armory), merchant (My Stall), tinker (Settings); the same four as a quiet DOM quick menu; logo on first load | first visit (hint), default, back from a run (at the gate) | W1 |
+| Stage map | J1 / F-01 | Show progress before each stage | Paper map with four small rooms, footprints, room marks, player figure, one line with the key to press | here, cleared, known from an earlier run, unexplored | - |
 | Run (HUD) | J1, J2 / F-01, F-02, F-07 | Play | Hearts, floor/room, rental meter, pause | playing, paused, pending, faded | W2 |
 | Armory | J2 / F-05 | Choose gear to rent | Gear cards, filter by slot, preview | empty, loading, error, populated | W3 |
 | Budget + Onboarding | J2 / F-04, F-06 | Set max minutes; join Fiber if needed | Slider, cost box, stage list, faucet link | waiting funds, opening, ready, error | W4 |
@@ -189,4 +190,5 @@ UI library: none (plain React + CSS variables for tokens). Custom components in 
 | 2026-12-17 | Menus are drawn panels that belong to the village people, built from a PNG kit | User report: Settings looked like a web form (flat box, blue sliders, white select). React and native inputs stay; only the look and the layout changed |
 | 2026-12-17 | Spacing and panel widths count in kit pixels, not CSS pixels | Art, text and gaps share one grid at every screen scaling |
 | 2026-12-17 | Hashes and addresses use Locare Pixel too | JetBrains Mono was never shipped, so a smooth system font showed up between pixel text |
+| 2026-12-17 | Every light belongs to something that visibly burns or glows; no carried light, no light shafts, no fog, no glow under enemies or warnings | User report: too much light with no clear source |
 | 2026-12-17 | Budget shows "At most" (cost + fees) and the receipt shows "Total" (spent + fees) | The player sees the final number without adding it up |

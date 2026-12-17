@@ -12,6 +12,10 @@ Live: https://locare-2mm.pages.dev
 
 ![A free run with the base kit, Reliquary room 2 of 5](docs/media/run.png)
 
+The map before each stage:
+
+![The stage map: Cellar cleared, Forge next](docs/media/map.png)
+
 *A free run with the base kit (no rental), third floor.*
 
 ![Armory with one Storm Spear open for rent](docs/media/armory.png)
@@ -106,7 +110,7 @@ pnpm -F web exec wrangler pages dev dist --binding API_KEY_PEPPER=local-dev-pepp
 Tests and type check:
 
 ```bash
-pnpm -r test            # 2026-12-15: shared 24/24, web 214/214, tools/mint 2/2
+pnpm -r test            # 2026-12-17: shared 24/24, web 218/218, tools/mint 2/2
 pnpm -F web typecheck
 ```
 

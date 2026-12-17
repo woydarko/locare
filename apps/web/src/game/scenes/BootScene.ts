@@ -14,6 +14,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('village-tiles', '/assets/village/tiles.png')
     this.load.json('village-tiles', '/assets/village/tiles.json')
     for (const t of ['cellar', 'forge', 'reliquary']) this.load.spritesheet(t, `/assets/tiles/${t}.png`, { frameWidth: 16, frameHeight: 16 })
+    this.load.image('map-paper', '/assets/ui/kit/paper.png')
     this.load.image('logo', '/assets/ui/logo-locare.png')
     preloadAudio(this)
   }

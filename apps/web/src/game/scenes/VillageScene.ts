@@ -88,7 +88,7 @@ export class VillageScene extends Phaser.Scene {
     this.anims.resumeAll() // shared by all scenes, and still paused after quitting from the pause panel
     this.roll.until = 0
     this.facing.set(0, back ? 1 : -1)
-    const { buildings, update, air, lights } = decorate(this, this.calm)
+    const { buildings, update, air } = decorate(this, this.calm)
     this.living = update
     this.air = air
     this.hero = this.add.sprite(this.feet.x, this.feet.y, 'player').setOrigin(0.5, 1)
@@ -96,8 +96,6 @@ export class VillageScene extends Phaser.Scene {
     this.actors = CAST.map((p) => this.cast(p, buildings))
     if (back) this.speaksNext = this.gatekeeper
     for (const s of [this.hero, ...this.actors.filter((a) => a.person.id !== 'board').map((a) => a.sprite)]) air.shadow(s, s.height > 12 ? 'm' : 's', -1)
-    // The player carries a faint light, so nobody gets lost in the dark.
-    lights.everyFrame((add) => add({ x: this.feet.x, y: this.feet.y - 8, radius: 46, color: 0xffe0b0, intensity: 0.2, glow: 0, shadows: false }))
     // First visit: the view starts above the gate, where the logo is, and comes down to the square.
     this.lag.set(0, back || this.calm || this.talked ? 0 : -70)
     this.introUntil = this.time.now + 1200

@@ -109,21 +109,16 @@ export type Light = Spot & { radius: number; color: number; intensity: number; f
 const near = (c: string, dx: number, dy: number, radius: number, color: number, intensity: number, flicker: number): Light[] =>
   find(c).map((p) => ({ x: p.x + dx, y: p.y + dy, radius, color, intensity, flicker }))
 
-/** Every light in the village, measured from the foot of what carries it. The four places to go are the brightest things in the night. */
+/** Every light in the village, measured from the foot of what carries it. Each one belongs to a flame, a lamp, a lit window or the portal, and stays close to it. */
 export const LIGHTS: Light[] = [
-  ...near('G', 0, -20, 120, 0x58d8cc, 1.15, 0.25), // portal
-  ...near('G', -40, -42, 34, 0xffc8a0, 0.7, 0), // banners
-  ...near('G', 40, -42, 34, 0xffc8a0, 0.7, 0),
-  ...near('C', 0, -8, 130, 0xffb04a, 0.75, 1), // campfire
-  ...near('A', 15, -8, 76, 0xff9a50, 0.9, 1), // forge
-  ...near('A', -22, -20, 40, 0xffc060, 0.7, 0.1), // window
-  ...near('M', 0, -20, 84, 0xffd080, 1, 0.25), // counter
-  ...near('K', -10, -15, 58, 0x8fd3ff, 0.8, 0.1), // workshop window
-  ...near('K', 6, -7, 56, 0xffc860, 0.35, 0.2),
-  ...near('H', -14, -15, 44, 0xffb450, 0.8, 0.1),
-  ...near('H', 14, -15, 44, 0xffb450, 0.8, 0.1),
-  ...near('I', 7, -11, 50, 0xffb450, 0.9, 0.1),
-  ...near('L', 0, -23, 80, 0xffb868, 0.5, 0.5), // street lamps
+  ...near('G', 0, -16, 64, 0x58d8cc, 0.9, 0.25), // portal
+  ...near('C', 0, -8, 92, 0xffb04a, 0.8, 1), // campfire
+  ...near('A', 15, -8, 48, 0xff9a50, 0.9, 1), // forge
+  ...near('A', -22, -16, 26, 0xffc060, 0.6, 0.1), // window
+  ...near('M', 0, -12, 46, 0xffd080, 0.8, 0.25), // counter
+  ...near('K', -10, -15, 28, 0x8fd3ff, 0.6, 0.1), // workshop window
+  ...near('H', -14, -13, 28, 0xffb450, 0.7, 0.1),
+  ...near('H', 14, -13, 28, 0xffb450, 0.7, 0.1),
+  ...near('I', 7, -11, 30, 0xffb450, 0.7, 0.1),
+  ...near('L', 0, -23, 48, 0xffb868, 0.7, 0.3), // street lamps
 ]
-/** How much a tile holds back light. Low walls and trees let some past: this is a picture, not a floor plan. */
-export const opacity = (x: number, y: number) => (({ T: 0.35, O: 0.35, G: 0.5, A: 0.5, K: 0.5, H: 0.5, I: 0.5, M: 0.3, W: 0.4, h: 0.3, b: 0.3, c: 0.3 }) as Record<string, number>)[VILLAGE[y][x]] ?? 0

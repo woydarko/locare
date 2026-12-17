@@ -17,6 +17,7 @@ import { rentalState } from '../rental-state'
 import { GAME_WIDTH } from '../scale'
 import { TUNING } from '../tuning'
 import { fitArena } from '../view'
+import type { MapData } from './MapScene'
 import { ROOM_ENTRY, RoomController } from './RoomController'
 
 type Weapon = { id: string; range: number; swingMs: number }
@@ -38,6 +39,7 @@ export class RunScene extends Phaser.Scene {
   private projectiles: Projectile[] = []
   private pickups: { sprite: Phaser.GameObjects.Sprite; halfHearts: number }[] = []
   private ended = false
+  private mapOpen = false
   private boss?: VaultWarden
   private frozenUntil = 0
   private trail: TrailSpot[] = []
@@ -52,7 +54,7 @@ export class RunScene extends Phaser.Scene {
     resetHud(TUNING.player.hearts)
     fitArena(this)
     this.scene.launch('Hud')
-    this.events.once('shutdown', () => this.scene.stop('Hud'))
+    this.events.once('shutdown', () => { this.scene.stop('Hud'); this.scene.stop('Map') })
     // A restarted scene must not touch the previous run's room: its layer died with the old scene.
     this.room = undefined
     this.events.once('shutdown', () => { this.room?.destroy(); this.room = undefined })
@@ -62,7 +64,7 @@ export class RunScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, GAME_WIDTH, 176)
     this.player = new Player(this, ROOM_ENTRY.x, ROOM_ENTRY.y)
     this.player.setDepth(5)
-    this.fx = new DungeonFx(this, { player: this.player, enemies: () => this.room?.enemies ?? [], projectiles: () => this.projectiles, fire: () => this.trail, pickups: () => this.pickups, boss: () => this.boss })
+    this.fx = new DungeonFx(this, { player: this.player, enemies: () => this.room?.enemies ?? [], projectiles: () => this.projectiles, fire: () => this.trail })
     this.player.onAttack.on('swing', (origin: Phaser.Math.Vector2, facing: Phaser.Math.Vector2, damage: number, w: Weapon) => this.swing(origin, facing, damage, w))
     const onDodge = () => {
       sfx(this, 'dodge')
@@ -80,20 +82,28 @@ export class RunScene extends Phaser.Scene {
     this.events.once('shutdown', () => { gameEvents.off('boss:phase3', onPhase3); stopMusic() })
     playMusic(this, 'music-dungeon')
     setSurface('stone')
-    this.enterRoom()
+    this.showMap(() => this.enterRoom())
 
     const kb = this.input.keyboard!
-    kb.on('keydown-ESC', () => !this.ended && this.pause.toggle())
-    kb.on('keydown-P', () => !this.ended && this.pause.toggle())
+    kb.on('keydown-ESC', () => !this.ended && !this.mapOpen && this.pause.toggle())
+    kb.on('keydown-P', () => !this.ended && !this.mapOpen && this.pause.toggle())
     kb.on('keydown-Q', () => this.pause.paused && this.pause.quit())
     // Auto-pause only when the tab is hidden (not on window blur): the split-screen demo clicks the owner window mid-run.
-    const onHidden = () => { if (document.hidden) this.pause.onHidden() }
+    const onHidden = () => { if (document.hidden && !this.mapOpen) this.pause.onHidden() }
     document.addEventListener('visibilitychange', onHidden)
     this.events.once('shutdown', () => document.removeEventListener('visibilitychange', onHidden))
     gameEvents.emit('run:start')
   }
 
   private get playerPos() { return new Phaser.Math.Vector2(this.player.x, this.player.y) }
+
+  /** The map before a stage. Nothing moves and no rental time counts until the player walks on. */
+  private showMap(go: () => void, stage = this.floor) {
+    this.mapOpen = true
+    this.physics.pause()
+    const data: MapData = { stage, rooms: this.plan.floors.map((f) => f.rooms.length), onGo: () => { this.mapOpen = false; this.physics.resume(); go() } }
+    this.scene.launch('Map', data)
+  }
 
   private enterRoom(bossHall = false) {
     const floor = this.plan.floors[this.floor]
@@ -184,8 +194,8 @@ export class RunScene extends Phaser.Scene {
   private nextRoom() {
     const floor = this.plan.floors[this.floor]
     if (this.roomIndex + 1 < floor.rooms.length) this.roomIndex++
-    else if (this.floor + 1 < this.plan.floors.length) { this.floor++; this.roomIndex = 0 }
-    else if (!this.boss) return this.enterBossRoom()
+    else if (this.floor + 1 < this.plan.floors.length) { this.floor++; this.roomIndex = 0; return this.showMap(() => this.enterRoom()) }
+    else if (!this.boss) return this.showMap(() => this.enterBossRoom(), this.plan.floors.length)
     this.enterRoom()
   }
 
@@ -201,7 +211,6 @@ export class RunScene extends Phaser.Scene {
     if (this.boss?.active && this.inArc(origin, facing, this.boss, w.range + 10)) {
       landed = true
       sfx(this, 'hit-stone')
-      this.fx.hit(this.boss.x, this.boss.y)
       damageNumber(this.scene.get('Hud'), this.boss.x, this.boss.y - 10, damage)
       if (this.boss.hit(damage) === 'killed') this.bossDefeated()
       else this.hitStop(HIT_STOP_MS.hit)
@@ -222,7 +231,6 @@ export class RunScene extends Phaser.Scene {
       return false
     }
     puff(this, e.x, e.y, 'spark')
-    this.fx.hit(e.x, e.y)
     damageNumber(this.scene.get('Hud'), e.x, e.y, damage)
     if (r === 'killed') {
       puff(this, e.x, e.y, 'soul-wisp')
@@ -387,14 +395,15 @@ export class RunScene extends Phaser.Scene {
     const raw = firstPad()
     const held = raw ? readPad(raw).held : null
     const start = held?.pause ?? false
-    if (start && !this.padPause && !this.ended) this.pause.toggle()
+    if (start && !this.padPause && !this.ended && !this.mapOpen) this.pause.toggle()
     this.padPause = start
     if (this.pause.paused && !this.ended) {
       if (held?.quit && !this.padQuit) this.pause.quit()
       this.player.syncPad()
     }
     this.padQuit = held?.quit ?? false
-    const playing = !this.pause.paused && !this.ended
+    const playing = !this.pause.paused && !this.ended && !this.mapOpen
+    if (this.mapOpen) this.player.syncPad()
     // The rental runtime counts only active play (it clamps big deltas itself).
     gameEvents.emit('frame', delta, playing)
     if (!playing) return

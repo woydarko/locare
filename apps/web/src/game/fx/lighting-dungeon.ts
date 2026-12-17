@@ -1,23 +1,21 @@
 import Phaser from 'phaser'
 import type { Enemy } from '../entities/Enemy'
-import { getSettings } from '../../settings'
 import { positional } from '../audio/sound'
 import type { Player } from '../entities/Player'
-import type { VaultWarden } from '../entities/VaultWarden'
 import type { EnemyKind } from '../logic/enemy-ai'
-import { Ambience, ditherTexture } from './ambience'
+import { Ambience } from './ambience'
 import type { Decal } from '../rooms/decals'
 import { createLighting, type Lighting, type LightHandle, type LightOptions } from './lighting'
 import type { Rgb } from './lighting-grid'
 
 export type MoodName = 'Cellar' | 'Forge' | 'Reliquary' | 'Boss'
-type Mood = { ambient: number; outside: number; torch: number; power: number; radius: number; bounce: number; shimmer: number; vignette: number }
-/** Cool ambient, warm fire. One look per floor. */
+type Mood = { ambient: number; torch: number; power: number; radius: number; shimmer: number }
+/** Even, cool room light plus warm fire. One look per floor. Only things that are drawn burning or glowing give light: no lights without a source. */
 export const MOODS: Record<MoodName, Mood> = {
-  Cellar: { ambient: 0x265866, outside: 0x24444c, torch: 0xffac48, power: 2.5, radius: 98, bounce: 1, shimmer: 0, vignette: 0.55 },
-  Forge: { ambient: 0x50405c, outside: 0x4a2a20, torch: 0xff9a40, power: 1.7, radius: 94, bounce: 0.9, shimmer: 1, vignette: 0.55 },
-  Reliquary: { ambient: 0x374a6c, outside: 0x22344e, torch: 0xffbe5c, power: 2.1, radius: 100, bounce: 0.9, shimmer: 0, vignette: 0.5 },
-  Boss: { ambient: 0x222c54, outside: 0x1c2240, torch: 0xffa440, power: 2.5, radius: 88, bounce: 0.9, shimmer: 0, vignette: 0.8 },
+  Cellar: { ambient: 0x94c0cc, torch: 0xffac48, power: 1.3, radius: 76, shimmer: 0 },
+  Forge: { ambient: 0xd0a8b0, torch: 0xff9a40, power: 1, radius: 76, shimmer: 1 },
+  Reliquary: { ambient: 0xa4b8e0, torch: 0xffbe5c, power: 1.1, radius: 76, shimmer: 0 },
+  Boss: { ambient: 0x8c98cc, torch: 0xffa440, power: 1.3, radius: 76, shimmer: 0 },
 }
 
 const DEBRIS: Record<EnemyKind, readonly number[]> = {
@@ -71,20 +69,16 @@ function repaint(scene: Phaser.Scene, key: string, name: string, paint: (color: 
   return name
 }
 
-/** How the moving decals run and shine. */
-const LIVE: Record<string, { fps: number; light?: Pick<LightOptions, 'color' | 'radius' | 'intensity' | 'flicker' | 'glow'> }> = {
-  puddle: { fps: 2.5 },
-  'ember-crack': { fps: 4, light: { color: 0xff5a20, radius: 22, intensity: 1, flicker: 0.8, glow: 0.12 } },
-  rune: { fps: 3, light: { color: 0x4fb3d9, radius: 26, intensity: 0.7, flicker: 0.3, glow: 0.08 } },
-}
+/** Frames per second of the moving decals. */
+const LIVE: Record<string, number> = { puddle: 2.5, 'ember-crack': 4, rune: 3 }
+/** What surrounds the arena: dark rock that no light reaches. [x, y, width, height] */
+const ROCK = [[-320, -176, 960, 176], [-320, 176, 960, 176], [-320, 0, 320, 176], [320, 0, 320, 176]] as const
 
 type Watched = {
   player: Player
   enemies: () => readonly Enemy[]
   projectiles: () => readonly { sprite: Phaser.GameObjects.Sprite }[]
   fire: () => readonly { sprite: Phaser.GameObjects.Sprite }[]
-  pickups: () => readonly { sprite: Phaser.GameObjects.Sprite }[]
-  boss: () => VaultWarden | undefined
 }
 type Torch = { fire: { destroy: () => void }; sprite: Phaser.GameObjects.Sprite | null; light: LightHandle; halo: LightHandle; x: number; y: number; gust: number }
 
@@ -95,21 +89,20 @@ export class DungeonFx {
   private torches: Torch[] = []
   private roomLights: LightHandle[] = []
   private things: Phaser.GameObjects.GameObject[] = []
-  private runes: { sprite: Phaser.GameObjects.Sprite; light: LightHandle }[] = []
+  private runes: Phaser.GameObjects.Sprite[] = []
   private lastStep = 0
   private rollEnd = 0
 
   constructor(private scene: Phaser.Scene, private watch: Watched) {
-    this.lights = createLighting(scene, { ambient: MOODS.Cellar.ambient })
+    this.lights = createLighting(scene, { ambient: MOODS.Cellar.ambient, bounce: 0.6, vignette: 0 })
     this.air = new Ambience(scene, this.lights)
-    // Dark rock around the arena, so torch light that leaks out has something to fall on.
     if (scene.textures.exists('cellar')) {
-      const rock = scene.add.tileSprite(-320, -176, 960, 528, 'cellar', 1).setOrigin(0).setDepth(-20).setTint(0x9a9ab0)
-      scene.events.on('room:tiles', (key: string) => scene.textures.exists(key) && rock.setTexture(key, 1))
+      const rock = ROCK.map(([x, y, w, h]) => scene.add.tileSprite(x, y, w, h, 'cellar', 1).setOrigin(0).setDepth(-3).setTint(0x74708a)) // above the light
+      scene.events.on('room:tiles', (key: string) => { if (scene.textures.exists(key)) for (const r of rock) r.setTexture(key, 1) })
       scene.events.once('shutdown', () => scene.events.off('room:tiles'))
     }
     this.join(watch.player, 'm', 0.82)
-    this.lights.everyFrame((add, now) => this.combatLights(add, now))
+    this.lights.everyFrame((add) => this.combatLights(add))
     const step = () => this.react()
     scene.events.on('postupdate', step)
     scene.events.once('shutdown', () => scene.events.off('postupdate', step))
@@ -152,7 +145,7 @@ export class DungeonFx {
   mood(name: MoodName) {
     const m = MOODS[name]
     this.lights.setAmbient(m.ambient)
-    this.lights.configure({ outside: m.outside, bounce: m.bounce, shimmer: m.shimmer, vignette: m.vignette })
+    this.lights.configure({ shimmer: m.shimmer })
   }
 
   /** A burning torch or brazier: animated flame, light, sparks and thin smoke. */
@@ -163,7 +156,7 @@ export class DungeonFx {
     const sprite = scene.anims.exists(anim) ? scene.add.sprite(x, y, 'props').play({ key: anim, startFrame: Math.floor(Math.random() * 3), frameRate: 7 + Math.random() * 3 }).setDepth(-4.5) : null
     const light = this.lights.addLight({ x, y: kind === 'brazier' ? y - 6 : y + 10, radius: m.radius, color: m.torch, intensity: m.power * (kind === 'brazier' ? 0.85 : 1), flicker: 1, glow: 0.1 })
     // The flame itself: lights the wall it hangs on and blooms.
-    const halo = this.lights.addLight({ x, y: y - 3, radius: 34, color: m.torch, intensity: 0.9, flicker: 1, glow: 0.75, shadows: false })
+    const halo = this.lights.addLight({ x, y: y - 3, radius: 26, color: m.torch, intensity: 0.7, flicker: 1, glow: 0.6, shadows: false })
     this.torches.push({ fire: positional(scene, 'fire-crackle', x, y), sprite, light, halo, x: light.x, y, gust: 0 })
     air.every(420, () => air.sparks(x, y - 4, 1))
     air.every(520, () => air.smoke(x, y - 7))
@@ -180,19 +173,15 @@ export class DungeonFx {
     }
     if (name === 'Cellar') {
       air.every(260, mote([0xa79f8f], 0.7))
-      air.fogBank(16, 40, 288, 120, 5, 0x4fb3a9, 0.16)
       air.every(900, () => this.drip(spot()))
     } else if (name === 'Forge') {
       const ember = (p: { x: number; y: number }) => air.dot(p.x, p.y, { vx: -3 + Math.random() * 6, vy: -14 - Math.random() * 16, sway: 9, ttl: 1600 + Math.random() * 1600, colors: [0xf2c14e, 0xf2a541, 0xff8b73, 0xe5534b, 0x8c2727], size: Math.random() < 0.15 ? 2 : 1 })
       air.every(95, () => ember(spot()))
-      for (const m of marks.slice(0, 10)) this.light({ x: m.x, y: m.y, radius: 22, color: 0xff5a20, intensity: 1.5, flicker: 0.8, glow: 0.18, shadows: false })
       if (marks.length) air.every(240, () => ember(marks[Math.floor(Math.random() * marks.length)]))
     } else if (name === 'Reliquary') {
       air.every(85, mote([0xf2e9d8, 0xf2c14e, 0xf2e9d8], 0.95))
-      for (const x of [74, 168, 262]) this.shaft(x)
     } else {
       air.every(150, mote([0xa79f8f, 0xf2a541], 0.8))
-      air.fogBank(16, 60, 288, 100, 5, 0x6d6882, 0.16)
     }
   }
 
@@ -207,27 +196,22 @@ export class DungeonFx {
       this.things.push(sprite)
       const live = LIVE[d.kind]
       if (!live) continue
-      if (!air.calm) sprite.play({ key: `decals:${d.kind}`, startFrame: first, frameRate: live.fps })
-      if (!live.light) continue
-      const light = this.light({ x: d.x, y: d.y, shadows: false, ...live.light })
-      if (d.kind === 'rune') this.runes.push({ sprite, light })
+      if (!air.calm) sprite.play({ key: `decals:${d.kind}`, startFrame: first, frameRate: live })
+      if (d.kind === 'rune') this.runes.push(sprite)
     }
   }
 
   /** Phase 3: the hall turns red, and the fires and runes with it. */
   rage() {
-    this.lights.setAmbient(0x4c1c30, 900)
+    this.lights.setAmbient(0xd07078, 900)
     for (const t of this.torches) t.light.color = t.halo.color = 0xff4426
     const red = this.runes.length ? repaint(this.scene, 'decals', 'decals-red', (c) => RED[c] ?? c) : null
     if (red && !this.scene.anims.exists('decals:rune-red')) this.scene.anims.create({ key: 'decals:rune-red', frames: [0, 1, 2, 3].map((n) => ({ key: red, frame: `rune-${n}` })), repeat: -1 })
     for (const r of this.runes) {
-      r.light.color = 0xff4426
-      r.light.intensity = 1.1
-      r.sprite.setAlpha(1)
-      if (red) r.sprite.stop().setTexture(red, r.sprite.frame.name)
-      if (red && !this.air.calm) r.sprite.play({ key: 'decals:rune-red', frameRate: 5 })
+      r.setAlpha(1)
+      if (red) r.stop().setTexture(red, r.frame.name)
+      if (red && !this.air.calm) r.play({ key: 'decals:rune-red', frameRate: 5 })
     }
-    this.lights.flash(160, 88, 0xff4426, 190, 700, 2)
     const { air } = this
     air.every(60, () => air.dot(20 + Math.random() * 280, 30 + Math.random() * 140, { vy: -20 - Math.random() * 20, sway: 10, ttl: 1600, colors: [0xf2c14e, 0xff8b73, 0xe5534b, 0x8c2727] }))
   }
@@ -237,30 +221,22 @@ export class DungeonFx {
     const { scene } = this
     const halves = [0, 8].map((top) => scene.add.image(x, y, tiles, frame).setOrigin(0).setCrop(0, top, 16, 8).setDepth(-4.6))
     this.things.push(...halves)
-    const light = this.light({ x: x - 4, y: y + 8, radius: 84, color: 0xffe0b0, intensity: 0, glow: 0.35 })
+    const light = this.light({ x: x - 4, y: y + 8, radius: 56, color: 0xffe0b0, intensity: 0, glow: 0.2 })
     const state = { gap: 0 }
     scene.tweens.add({ targets: state, gap: 8, duration: 420, onUpdate: () => {
       const g = Math.floor(state.gap)
       halves[0].setCrop(0, g, 16, 8 - g).setY(y - g)
       halves[1].setCrop(0, 8, 16, 8 - g).setY(y + g)
-      light.intensity = state.gap * 0.19
+      light.intensity = state.gap * 0.12
     }, onComplete: () => { for (const h of halves) h.setVisible(false) } })
     for (let i = 0; i < 10; i++) this.air.dot(x + 2 + Math.random() * 8, y + Math.random() * 16, { vx: -10 - Math.random() * 18, vy: -8 + Math.random() * 10, ttl: 500 + Math.random() * 400, colors: [0xa79f8f, 0x6e6559], alpha: 0.8 })
   }
 
-  died(e: Enemy) {
-    this.air.debris(e.x, e.y, DEBRIS[e.kind])
-    this.lights.flash(e.x, e.y, 0x9ce8dc, 44, 260, 1)
-  }
+  died(e: Enemy) { this.air.debris(e.x, e.y, DEBRIS[e.kind]) }
 
-  hit(x: number, y: number) { this.lights.flash(x, y, 0xfff0d0, 34, 120, 1.1) }
+  slam(x: number, y: number) { this.air.landing(x, y + 8) }
 
-  slam(x: number, y: number) {
-    this.lights.flash(x, y, 0xff9a60, 80, 320, 1.8)
-    this.air.landing(x, y + 8)
-  }
-
-  bolt(x: number, y: number) { this.lights.flash(x, y, 0x8fd3ff, 72, 240, 2.2) }
+  bolt(x: number, y: number) { this.lights.flash(x, y, 0x8fd3ff, 48, 200, 1.4) }
 
   /** Flames near a rolling player lean with the draught. */
   roll(p: Player) {
@@ -286,40 +262,15 @@ export class DungeonFx {
     }
   }
 
-  private combatLights(add: (o: LightOptions) => void, now: number) {
-    const { player, enemies, projectiles, fire, pickups, boss } = this.watch
-    if (player.active) add({ x: player.x, y: player.y, radius: 70, color: 0xffcf96, intensity: 0.55, glow: 0 })
-    const pulse = getSettings().flashes && !this.air.calm ? 0.75 + 0.25 * Math.sin(now / 60) : 1
-    for (const e of enemies()) {
-      if (!e.active) continue
-      const warns = e.ai.mode === 'telegraph'
-      // Pale ground under every enemy: its dark outline stands out in the darkest corner.
-      add({ x: e.x, y: e.y + 2, radius: 30, color: 0xa8bce0, intensity: 0.6 * e.alpha, glow: 0, shadows: false })
-      if (e.kind === 'lanternWisp') add({ x: e.x, y: e.y, radius: warns ? 56 : 36, color: 0xffb860, intensity: (warns ? 1.6 * pulse : 0.8) * e.alpha, glow: warns ? 0.6 : 0.3, shadows: false })
-      else if (e.kind === 'emberBat') add({ x: e.x, y: e.y, radius: warns ? 46 : 30, color: 0xff7a38, intensity: (warns ? 1.6 * pulse : 0.9) * e.alpha, glow: warns ? 0.6 : 0.3, shadows: false })
-      if (!warns) continue
-      // The warning itself shines: the ground that will be hit is the reddest, brightest ground in the room.
-      if (e.kind === 'rustHound') for (const d of [12, 34, 56]) add({ x: e.x + e.ai.attackDir.x * d, y: e.y + e.ai.attackDir.y * d, radius: 26, color: DANGER, intensity: 1.5 * pulse, glow: 0.2, shadows: false })
-      else if (e.kind === 'shieldGolem') add({ x: e.x, y: e.y, radius: 42, color: DANGER, intensity: 2 * pulse, glow: 0.3, shadows: false })
-      else if (e.kind === 'mossCrawler') add({ x: e.x, y: e.y, radius: 30, color: DANGER, intensity: 1.5 * pulse, glow: 0.25, shadows: false })
-    }
+  /** Only what burns or glows by itself: the lantern of a wisp, magic orbs, a trail of fire. Warnings are red marks on the floor, not light. */
+  private combatLights(add: (o: LightOptions) => void) {
+    const { enemies, projectiles, fire } = this.watch
+    for (const e of enemies()) if (e.active && e.kind === 'lanternWisp') add({ x: e.x, y: e.y, radius: 32, color: 0xffb860, intensity: 0.6 * e.alpha, glow: 0.2, shadows: false })
     for (const p of projectiles()) if (p.sprite.active) {
       const anim = (p.sprite.anims.currentAnim?.key ?? '').split(':')[1]
-      add({ x: p.sprite.x, y: p.sprite.y, radius: 34, color: ORB[anim] ?? DANGER, intensity: 1.5, glow: 0.7, shadows: false })
+      add({ x: p.sprite.x, y: p.sprite.y, radius: 22, color: ORB[anim] ?? DANGER, intensity: 0.9, glow: 0.5, shadows: false })
     }
-    for (const t of fire()) add({ x: t.sprite.x, y: t.sprite.y, radius: 38, color: 0xff8a30, intensity: 1.3 + 0.3 * Math.sin(now / 60 + t.sprite.x), glow: 0.5, shadows: false })
-    for (const h of pickups()) add({ x: h.sprite.x, y: h.sprite.y, radius: 34, color: 0xff8b9a, intensity: 1 + 0.3 * Math.sin(now / 280), glow: 0.5, shadows: false })
-    const b = boss()
-    if (!b?.active) return
-    const w = b.warning
-    add({ x: b.x, y: b.y, radius: 60, color: b.hp < b.maxHp * 0.25 ? 0xff5030 : 0xb8a0ff, intensity: 0.7, glow: 0.15 })
-    if (!w) return
-    if (w.kind === 'charge') for (let d = 16; d <= 120; d += 26) add({ x: b.x + w.x * d, y: b.y + w.y * d, radius: 30, color: DANGER, intensity: 1.7 * pulse, glow: 0.25, shadows: false })
-    else if (w.kind === 'sweep') for (const a of [-0.8, 0, 0.8]) {
-      const c = Math.cos(a), s = Math.sin(a)
-      add({ x: b.x + (w.x * c - w.y * s) * 30, y: b.y + (w.x * s + w.y * c) * 30, radius: 34, color: DANGER, intensity: 1.3 * pulse, glow: 0.2, shadows: false })
-    }
-    else add({ x: b.x, y: b.y, radius: 64, color: DANGER, intensity: 1.8 * pulse, glow: 0.3, shadows: false })
+    for (const t of fire()) add({ x: t.sprite.x, y: t.sprite.y, radius: 28, color: 0xff8a30, intensity: 0.9, glow: 0.4, shadows: false })
   }
 
   /** A drop falls from the ceiling and breaks on the floor. */
@@ -329,20 +280,5 @@ export class DungeonFx {
     scene.time.delayedCall(330, () => {
       for (const s of [-1, 1]) air.dot(p.x, p.y, { vx: s * 14, vy: -22, gravity: 160, floor: p.y + 1, ttl: 300, colors: [0x9ce8dc, 0x4fb3a9], depth: -1 })
     })
-  }
-
-  private shaft(x: number) {
-    const { scene } = this
-    const W = 92, H = 140
-    const key = ditherTexture(scene, 'fx-shaft', W, H, (px, py) => {
-      const middle = 22 + (py / H) * 48, half = 9 + (py / H) * 9
-      const edge = 1 - Math.abs(px - middle) / half
-      return edge <= 0 ? 0 : Math.min(0.5, edge * 0.8) * (1 - py / H) ** 0.6
-    })
-    const beam = scene.add.image(x, 16, key).setOrigin(0.25, 0).setTint(0x8fd3ff).setAlpha(0.34).setBlendMode(Phaser.BlendModes.ADD).setDepth(24)
-    if (!this.air.calm) scene.tweens.add({ targets: beam, alpha: 0.14, duration: 2600 + x * 9, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [6] })
-    this.things.push(beam)
-    this.light({ x: x + 34, y: 112, radius: 52, color: 0x8fd3ff, intensity: 0.8, glow: 0.08, shadows: false })
-    this.light({ x: x + 4, y: 40, radius: 40, color: 0xc8e8ff, intensity: 0.5, glow: 0.05, shadows: false })
   }
 }

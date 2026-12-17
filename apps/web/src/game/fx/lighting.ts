@@ -102,9 +102,8 @@ void main ()
   float level = max(light.r, max(light.g, light.b));
   if (uBloom > 0.5) {
     float glow = bands(min(1.0, cell.a), 6.0, d);
-    float haze = bands(min(1.0, level * 0.35), 7.0, d);
     vec3 hue = light / max(level, 0.001);
-    gl_FragColor = vec4(hue * hue * (glow * glow * 0.42 + haze * 0.075), 0.0);
+    gl_FragColor = vec4(hue * hue * glow * glow * 0.42, 0.0);
     return;
   }
   vec2 at = gl_FragCoord.xy;
