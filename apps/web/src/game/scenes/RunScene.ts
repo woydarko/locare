@@ -170,6 +170,7 @@ export class RunScene extends Phaser.Scene {
   }
 
   private updateTrail(now: number) {
+    if (!rentalState.active) this.trail = [] // the flames go out with the rental, and so does their damage
     this.trail = this.trail.filter((t) => {
       if (now >= t.untilMs) return false
       if (now >= t.nextTickMs) {
@@ -225,7 +226,7 @@ export class RunScene extends Phaser.Scene {
       const r = stormSpearHit(this.spearCount, rentalState.active)
       this.spearCount = r.count
       this.gear.charge(r.count)
-      if (r.chain) this.chain(hits[0], origin)
+      if (r.chain) this.chain(hits[0] ?? this.boss!, origin) // only the boss was hit: the lightning starts there
     }
   }
 
@@ -271,10 +272,11 @@ export class RunScene extends Phaser.Scene {
     return Phaser.Math.RadToDeg(Math.acos(Phaser.Math.Clamp(to.normalize().dot(facing), -1, 1))) <= TUNING.player.vaultBlade.arcDeg / 2
   }
 
-  private chain(struck: Enemy, origin: Phaser.Math.Vector2) {
+  private chain(struck: Enemy | VaultWarden, origin: Phaser.Math.Vector2) {
     const s = TUNING.gear.stormSpear
     const live = this.room!.enemies.filter((e) => e.active)
-    const targets = chainTargets(struck.id, [struck, ...live.filter((e) => e !== struck)].map((e) => ({ id: e.id, pos: { x: e.x, y: e.y } })), s.chainTargets, s.chainRadius)
+    const spots = live.filter((e) => e !== struck).map((e) => ({ id: e.id, pos: { x: e.x, y: e.y } }))
+    const targets = chainTargets('struck', [{ id: 'struck', pos: { x: struck.x, y: struck.y } }, ...spots], s.chainTargets, s.chainRadius)
     const victims = targets.flatMap((id) => live.find((e) => e.id === id) ?? [])
     this.gear.storm([struck, ...victims])
     for (const to of victims) this.damageEnemy(to, s.chainDamage, origin)
