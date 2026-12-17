@@ -76,7 +76,8 @@ export class RunScene extends Phaser.Scene {
       this.gear.roll(!this.player.rolledOnce, TUNING.gear.emberKeris.trailMs)
       this.usedPrompt('dodge')
       // Ember Keris: the roll leaves a fire trail (a few spots along the path).
-      if (rentalState.active && rentalState.gearId === 'ember-keris') for (let i = 0; i < 3; i++) this.time.delayedCall(i * 100, () => this.dropFire())
+      const room = this.room
+      if (rentalState.active && rentalState.gearId === 'ember-keris') for (let i = 0; i < 3; i++) this.time.delayedCall(i * 100, () => room === this.room && this.dropFire())
     }
     // Scene events survive a restart: remove the handler or every new run stacks another one.
     this.events.on('player:dodge', onDodge)

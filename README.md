@@ -10,7 +10,7 @@ Live: https://locare-2mm.pages.dev
 
 *The main menu is a village: the gatekeeper starts a run, the blacksmith opens the Armory, the merchant opens My Stall, the tinker opens Settings.*
 
-![A free run with the base kit, Reliquary room 2 of 5](docs/media/run.png)
+![A free run with the base kit, Reliquary room 2 of 6](docs/media/run.png)
 
 The map before each stage:
 
@@ -110,7 +110,7 @@ pnpm -F web exec wrangler pages dev dist --binding API_KEY_PEPPER=local-dev-pepp
 Tests and type check:
 
 ```bash
-pnpm -r test            # 2026-12-17: shared 24/24, web 218/218, tools/mint 2/2
+pnpm -r test            # 2026-12-17: shared 24/24, web 223/223, tools/mint 2/2
 pnpm -F web typecheck
 ```
 
