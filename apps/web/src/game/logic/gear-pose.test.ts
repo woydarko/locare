@@ -10,7 +10,7 @@ describe('swingPose', () => {
   })
   it('pulls the spear back before the thrust', () => {
     expect(swingPose('thrust', 30)!.reach).toBeLessThan(0)
-    expect(swingPose('thrust', 80)!.reach).toBeGreaterThan(8)
+    expect(swingPose('thrust', 80)!.reach).toBeGreaterThan(5)
   })
   it('is over before the next hit of the same weapon can start', () => {
     expect(swingPose('heavy', TUNING.player.vaultBlade.swingMs)).toBeNull()

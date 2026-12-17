@@ -121,18 +121,21 @@ export class GearFx {
 
   /** Storm Spear, third hit: lightning strikes the first target and jumps through the others one by one. */
   storm(targets: readonly Sprite[]) {
-    const at = targets.map((t) => ({ x: t.x, y: t.y }))
-    const struck = at[0]
+    const start = targets.map((t) => ({ x: t.x, y: t.y }))
+    // The hit throws its victims back, so every bolt aims at where they are by then.
+    const at = (i: number): Point => (targets[i].active ? { x: targets[i].x, y: targets[i].y } : start[i])
     this.after(40, () => {
-      this.play('storm-strike', struck.x, struck.y + 7, { origin: [0.5, 1], depth: 7 })
-      this.fx.bolt(struck.x, struck.y)
+      const p = at(0)
+      this.play('storm-strike', p.x, p.y + 7, { origin: [0.5, 1], depth: 7 })
+      this.fx.bolt(p.x, p.y)
     })
-    this.after(70, () => { this.play('storm-burst', struck.x, struck.y, { depth: 7.1 }); this.ring(struck, 12, 100, STORM); this.crackle(targets[0], struck) })
-    for (let i = 1; i < at.length; i++) this.after(90 + i * BOLT_GAP_MS, () => {
-      this.bolt(at[i - 1], at[i])
-      this.fx.bolt(at[i].x, at[i].y)
-      this.ring(at[i], 6, 70, STORM)
-      this.crackle(targets[i], at[i])
+    this.after(70, () => { const p = at(0); this.play('storm-burst', p.x, p.y, { depth: 7.1 }); this.ring(p, 12, 100, STORM); this.crackle(targets[0], p) })
+    for (let i = 1; i < targets.length; i++) this.after(90 + i * BOLT_GAP_MS, () => {
+      const p = at(i)
+      this.bolt(at(i - 1), p)
+      this.fx.bolt(p.x, p.y)
+      this.ring(p, 6, 70, STORM)
+      this.crackle(targets[i], p)
     })
   }
 
